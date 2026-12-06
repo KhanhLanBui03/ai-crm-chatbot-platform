@@ -69,10 +69,16 @@ public class AdminStatsService {
                 .forEach(r -> theoTrangThai.put((String) r[0], (Long) r[1]));
         long tong = theoTrangThai.values().stream().mapToLong(Long::longValue).sum();
 
+        // Chi dem CHU KY MOI NHAT cua moi tenant — giong AdminTenantService dung
+        // findFirstByTenantIdOrderByCreatedAtDesc. Khong co bo loc nay thi chu ky cu da het han
+        // (canceledAt van NULL) bi dem lan nua: mot doanh nghiep nhieu chu ky bi dem nhieu lan,
+        // phan bo goi phinh len vuot ca tong so doanh nghiep (do 23 > 15 ngay 06/12/2026).
         List<Object[]> goiDangDung = em.createQuery("""
                 SELECT p.code, p.name, p.monthlyPriceVnd, count(s), t.status
                 FROM TenantSubscription s, SubscriptionPlan p, Tenant t
                 WHERE p.id = s.planId AND t.id = s.tenantId AND s.canceledAt IS NULL
+                  AND s.createdAt = (SELECT max(s2.createdAt) FROM TenantSubscription s2
+                                     WHERE s2.tenantId = s.tenantId AND s2.canceledAt IS NULL)
                 GROUP BY p.code, p.name, p.monthlyPriceVnd, t.status
                 """, Object[].class).getResultList();
 
@@ -198,6 +204,8 @@ public class AdminStatsService {
                 SELECT s.tenantId, p.code, p.aiTokenQuota
                 FROM TenantSubscription s, SubscriptionPlan p
                 WHERE p.id = s.planId AND s.canceledAt IS NULL
+                  AND s.createdAt = (SELECT max(s2.createdAt) FROM TenantSubscription s2
+                                     WHERE s2.tenantId = s.tenantId AND s2.canceledAt IS NULL)
                 """, Object[].class).getResultList().forEach(r -> {
             goiTenant.put((UUID) r[0], (String) r[1]);
             hanMuc.put((UUID) r[0], (Long) r[2]);
