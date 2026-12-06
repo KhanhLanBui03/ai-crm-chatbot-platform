@@ -7,6 +7,7 @@ import com.thesis.crm.platform.dto.UpdateUserRequest;
 import com.thesis.crm.platform.dto.UserDto;
 import com.thesis.crm.platform.entity.*;
 import com.thesis.crm.platform.repository.*;
+import com.thesis.crm.security.TenantTransactionScope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -35,6 +36,7 @@ public class UserService {
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final TenantTransactionScope tenantTransactionScope;
 
     public UserService(
             UserRepository userRepository,
@@ -44,7 +46,8 @@ public class UserService {
             SubscriptionPlanRepository planRepository,
             TenantRepository tenantRepository,
             PasswordEncoder passwordEncoder,
-            EmailService emailService
+            EmailService emailService,
+            TenantTransactionScope tenantTransactionScope
     ) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -54,6 +57,7 @@ public class UserService {
         this.tenantRepository = tenantRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+        this.tenantTransactionScope = tenantTransactionScope;
     }
 
     @Transactional(readOnly = true)
@@ -66,6 +70,7 @@ public class UserService {
             int size,
             String sort
     ) {
+        tenantTransactionScope.apply(tenantId);
         Sort sortObj = Sort.by(Sort.Direction.DESC, "createdAt");
         if (sort != null && !sort.isBlank()) {
             boolean isDesc = sort.startsWith("-");
@@ -94,6 +99,7 @@ public class UserService {
 
     @Transactional
     public UserDto moiNguoiDung(UUID tenantId, UUID grantedBy, InviteUserRequest req) {
+        tenantTransactionScope.apply(tenantId);
         String normalizedEmail = req.email().trim().toLowerCase();
 
         if (userRepository.existsByTenantIdAndEmailIgnoreCaseAndDeletedAtIsNull(tenantId, normalizedEmail)) {
@@ -152,6 +158,7 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public UserDto layChiTietNguoiDung(UUID tenantId, UUID userId) {
+        tenantTransactionScope.apply(tenantId);
         User user = userRepository.findByIdAndTenantIdAndDeletedAtIsNull(userId, tenantId)
                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
         return toDto(user);
@@ -159,6 +166,7 @@ public class UserService {
 
     @Transactional
     public UserDto capNhatNguoiDung(UUID tenantId, UUID userId, UpdateUserRequest req) {
+        tenantTransactionScope.apply(tenantId);
         User user = userRepository.findByIdAndTenantIdAndDeletedAtIsNull(userId, tenantId)
                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
 
@@ -196,6 +204,7 @@ public class UserService {
 
     @Transactional
     public UserDto voHieuHoaNguoiDung(UUID tenantId, UUID userId) {
+        tenantTransactionScope.apply(tenantId);
         User user = userRepository.findByIdAndTenantIdAndDeletedAtIsNull(userId, tenantId)
                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
 
@@ -208,6 +217,7 @@ public class UserService {
 
     @Transactional
     public UserDto kichHoatNguoiDung(UUID tenantId, UUID userId) {
+        tenantTransactionScope.apply(tenantId);
         User user = userRepository.findByIdAndTenantIdAndDeletedAtIsNull(userId, tenantId)
                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
 
@@ -220,6 +230,7 @@ public class UserService {
 
     @Transactional
     public void guiLaiLoiMoi(UUID tenantId, UUID userId) {
+        tenantTransactionScope.apply(tenantId);
         User user = userRepository.findByIdAndTenantIdAndDeletedAtIsNull(userId, tenantId)
                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
 
@@ -237,6 +248,7 @@ public class UserService {
 
     @Transactional
     public void xoaNguoiDung(UUID tenantId, UUID userId) {
+        tenantTransactionScope.apply(tenantId);
         User user = userRepository.findByIdAndTenantIdAndDeletedAtIsNull(userId, tenantId)
                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
 

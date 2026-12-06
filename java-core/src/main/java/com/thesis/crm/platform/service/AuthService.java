@@ -3,6 +3,7 @@ package com.thesis.crm.platform.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.thesis.crm.common.exception.AppException;
+import com.thesis.crm.security.SecurityUtils;
 import com.thesis.crm.platform.dto.*;
 import com.thesis.crm.platform.entity.*;
 import com.thesis.crm.platform.repository.*;
@@ -611,21 +612,38 @@ public class AuthService {
         return new TwoFactorStatusResponse(false, null);
     }
 
+    /**
+     * Đặt ngữ cảnh RLS cho người dùng đang đăng nhập (dùng ở {@code /me} và ba phương thức 2FA).
+     *
+     * <p>Cổng cấp cờ {@code app.is_platform_admin} phải TƯỜNG MINH theo vai trò đã xác thực, KHÔNG
+     * suy ra từ "thiếu tenant". Trước 06/12/2026 hàm này cấp cờ chỉ vì {@code tenantId == null};
+     * cổng thật ({@code role == PLATFORM_ADMIN}) nằm ở {@code TenantRlsFilter}, mà filter đã bị gỡ
+     * cùng ngày. Để nguyên thì bất kỳ token thiếu claim {@code tenant_id} — vì lỗi phát hành, vì
+     * đường mã mới, vì gì cũng vậy — đều được nâng thành quyền xem liên tenant. Cờ này là thứ các
+     * policy RLS dùng để BỎ QUA cách ly tenant nên không được cấp theo suy luận.
+     */
     private void setRlsForUser(UUID tenantId) {
         if (tenantId != null) {
             tenantContextExecutor.setTenantContext(tenantId);
-        } else {
-            tenantContextExecutor.setPlatformAdminContext();
+            return;
         }
+        if (!"PLATFORM_ADMIN".equalsIgnoreCase(SecurityUtils.getCurrentRole())) {
+            throw new AppException(
+                    "Tài khoản này không thuộc doanh nghiệp nào nên không dùng được chức năng của doanh nghiệp.",
+                    HttpStatus.FORBIDDEN);
+        }
+        tenantContextExecutor.setPlatformAdminContext();
     }
 
     @Transactional(readOnly = true)
-    public NguoiDungHienTaiDto layHoSoCuaToi(UUID userId) {
-        User user = null;
-        try {
-            user = userRepository.findById(userId).orElse(null);
-        } catch (Exception ignored) {}
-        UUID tenantId = user != null ? user.getTenantId() : null;
+    public NguoiDungHienTaiDto layHoSoCuaToi(UUID userId, UUID tenantId) {
+        // Đặt ngữ cảnh RLS TRƯỚC mọi truy vấn, lấy tenant từ JWT đã xác thực — KHÔNG suy ra từ
+        // findById (findById cần có ngữ cảnh thì mới chạy đúng). Đây là gốc của finding #3: bản cũ
+        // đọc trước khi có ngữ cảnh và dựa vào filter (mức session, thường khác kết nối) nên findById
+        // lúc được lúc không; khi hỏng thì tenantId bị suy ra là null ⇒ người dùng tenant bị coi
+        // nhầm là PLATFORM_ADMIN. Giờ ngữ cảnh đặt transaction-local trên đúng kết nối → ổn định.
+        setRlsForUser(tenantId);
+        User user = userRepository.findById(userId).orElse(null);
         String email = user != null ? user.getEmail() : "admin@platform.vn";
         List<Role> roles = tenantId != null ? roleRepository.findRolesByUserId(userId) : List.of();
         return buildUserInfo(userId, tenantId, email, roles);

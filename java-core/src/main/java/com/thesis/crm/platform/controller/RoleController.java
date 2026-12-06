@@ -1,11 +1,9 @@
 package com.thesis.crm.platform.controller;
 
-import com.thesis.crm.common.exception.AppException;
 import com.thesis.crm.common.response.ApiResponse;
 import com.thesis.crm.platform.dto.RoleDto;
 import com.thesis.crm.platform.service.RoleService;
-import com.thesis.crm.security.SecurityUtils;
-import org.springframework.http.HttpStatus;
+import com.thesis.crm.security.CurrentActor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,10 +24,7 @@ public class RoleController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<RoleDto>>> layDanhSachVaiTro() {
-        UUID tenantId = SecurityUtils.getCurrentTenantId();
-        if (tenantId == null) {
-            throw new AppException("Phiên làm việc không hợp lệ hoặc thiếu thông tin doanh nghiệp.", HttpStatus.UNAUTHORIZED);
-        }
+        UUID tenantId = CurrentActor.requireTenantId();
         List<RoleDto> roles = roleService.layDanhSachVaiTro(tenantId);
         return ResponseEntity.ok(ApiResponse.ok(roles));
     }

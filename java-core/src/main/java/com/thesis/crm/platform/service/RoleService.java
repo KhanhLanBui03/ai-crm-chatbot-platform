@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.thesis.crm.platform.dto.RoleDto;
 import com.thesis.crm.platform.entity.Role;
 import com.thesis.crm.platform.repository.RoleRepository;
+import com.thesis.crm.security.TenantTransactionScope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -19,14 +20,18 @@ public class RoleService {
 
     private final RoleRepository roleRepository;
     private final ObjectMapper objectMapper;
+    private final TenantTransactionScope tenantTransactionScope;
 
-    public RoleService(RoleRepository roleRepository, ObjectMapper objectMapper) {
+    public RoleService(RoleRepository roleRepository, ObjectMapper objectMapper,
+                       TenantTransactionScope tenantTransactionScope) {
         this.roleRepository = roleRepository;
         this.objectMapper = objectMapper;
+        this.tenantTransactionScope = tenantTransactionScope;
     }
 
     @Transactional(readOnly = true)
     public List<RoleDto> layDanhSachVaiTro(UUID tenantId) {
+        tenantTransactionScope.apply(tenantId);
         List<Role> roles = roleRepository.findAllByTenantIdOrSystem(tenantId);
         List<RoleDto> dtos = new ArrayList<>();
 

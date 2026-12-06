@@ -8,7 +8,9 @@ import com.thesis.crm.platform.dto.response.TenantProfileResponse;
 import com.thesis.crm.platform.entity.Tenant;
 import com.thesis.crm.platform.repository.TenantRepository;
 import com.thesis.crm.platform.service.TenantService;
+import com.thesis.crm.security.CurrentActor;
 import com.thesis.crm.security.SecurityUtils;
+import com.thesis.crm.security.TenantTransactionScope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -30,19 +32,20 @@ public class TenantServiceImpl implements TenantService {
 
     private final TenantRepository tenantRepository;
     private final ObjectMapper objectMapper;
+    private final TenantTransactionScope tenantTransactionScope;
 
-    public TenantServiceImpl(TenantRepository tenantRepository, ObjectMapper objectMapper) {
+    public TenantServiceImpl(TenantRepository tenantRepository, ObjectMapper objectMapper,
+                             TenantTransactionScope tenantTransactionScope) {
         this.tenantRepository = tenantRepository;
         this.objectMapper = objectMapper;
+        this.tenantTransactionScope = tenantTransactionScope;
     }
 
     @Override
     @Transactional(readOnly = true)
     public TenantProfileResponse getProfile() {
-        UUID tenantId = SecurityUtils.getCurrentTenantId();
-        if (tenantId == null) {
-            throw new AppException("Phiên đăng nhập không hợp lệ hoặc thiếu mã doanh nghiệp.", HttpStatus.UNAUTHORIZED);
-        }
+        UUID tenantId = CurrentActor.requireTenantId();
+        tenantTransactionScope.apply(tenantId);
 
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new AppException("Không tìm thấy doanh nghiệp trong hệ thống.", HttpStatus.NOT_FOUND));
@@ -57,10 +60,8 @@ public class TenantServiceImpl implements TenantService {
             throw new AppException("Chỉ quản trị viên doanh nghiệp mới có quyền cập nhật hồ sơ doanh nghiệp.", HttpStatus.FORBIDDEN);
         }
 
-        UUID tenantId = SecurityUtils.getCurrentTenantId();
-        if (tenantId == null) {
-            throw new AppException("Phiên đăng nhập không hợp lệ hoặc thiếu mã doanh nghiệp.", HttpStatus.UNAUTHORIZED);
-        }
+        UUID tenantId = CurrentActor.requireTenantId();
+        tenantTransactionScope.apply(tenantId);
 
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new AppException("Không tìm thấy doanh nghiệp trong hệ thống.", HttpStatus.NOT_FOUND));
