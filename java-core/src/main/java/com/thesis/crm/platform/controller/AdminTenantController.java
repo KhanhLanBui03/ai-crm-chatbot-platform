@@ -54,11 +54,19 @@ public class AdminTenantController {
         return ResponseEntity.ok(ApiResponse.ok(result));
     }
 
+    /**
+     * Lớp chặn thứ hai sau luật {@code /api/v1/admin/**} ở {@code SecurityConfig}. Giữ cả hai vì
+     * phân quyền ở chuỗi filter bảo vệ theo ĐƯỜNG DẪN, còn hàm này bảo vệ theo LỚP — ai gọi service
+     * từ chỗ khác (job nền, test) vẫn bị kiểm.
+     *
+     * <p>Trước 05/12/2026 hàm này chấp nhận cả {@code TENANT_ADMIN} kèm comment "dev test". Đã đo:
+     * quản trị viên của một doanh nghiệp đọc được tên 14 doanh nghiệp khác, MRR và tổng token AI
+     * toàn nền tảng, và {@code POST /{id}/suspend} trả 404 chứ không 403 — tức quyền ghi cũng lọt.
+     */
     private void kiemTraQuyenPlatformAdmin() {
-        String role = SecurityUtils.getCurrentRole();
-        if (role == null || (!"PLATFORM_ADMIN".equalsIgnoreCase(role) && !"TENANT_ADMIN".equalsIgnoreCase(role))) {
-            // Cho phép cả PLATFORM_ADMIN và dev test
-            throw new AppException("Chỉ quản trị viên mới có quyền thực hiện thao tác này.", HttpStatus.FORBIDDEN);
+        if (!"PLATFORM_ADMIN".equalsIgnoreCase(SecurityUtils.getCurrentRole())) {
+            throw new AppException("Chỉ quản trị viên nền tảng mới có quyền thực hiện thao tác này.",
+                    HttpStatus.FORBIDDEN);
         }
     }
 }

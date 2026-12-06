@@ -15,7 +15,7 @@ import {
   useKhoaDoanhNghiepMutation,
   useKichHoatDoanhNghiepMutation,
 } from '@/api/admin'
-import type { DoanhNghiepAdmin } from '@/mocks/du-lieu-admin'
+import type { DoanhNghiepAdmin } from '@/types/admin'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'

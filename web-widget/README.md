@@ -33,7 +33,7 @@ npm install && npm run dev        # http://localhost:5174/?key=<widget_key>&api=
 npm run typecheck && npm run build   # ra dist/widget.js (một file IIFE ~12 kB)
 ```
 
-`index.html` là trang dev — nạp `/src/main.ts`, lấy khoá từ địa chỉ trang.
+`index.html` ở chế độ này nạp `/src/main.ts` và lấy khoá từ địa chỉ trang.
 
 **Như doanh nghiệp thật nhúng** (image Docker — bản đã build):
 
@@ -44,11 +44,27 @@ docker compose up -d web-widget   # hoặc: docker build -t crm-web-widget . && 
 | Cổng | Vai | Nội dung |
 |---|---|---|
 | `5174` | máy chủ phục vụ widget | chỉ `/widget.js` (+ `/healthz`); mọi đường khác 404, không phục vụ sourcemap |
-| `3000` | website doanh nghiệp giả | `demo/index.html` — trang "Cửa hàng Demo" chỉ có MỘT thẻ `<script>` y như mã nhúng |
+| `3000` | website doanh nghiệp giả | **cùng `index.html`** — nhưng nhúng `widget.js` đã build bằng đúng MỘT thẻ `<script>`, y như mã nhúng |
+
+### Một trang, hai đường chạy
+
+Chỉ có **một** trang demo: `index.html`, mang tên doanh nghiệp hư cấu *Siêu Thị Điện Máy Ngân Hà* —
+đúng doanh nghiệp mà bộ tài liệu mẫu `data/kb_samples/` viết cho. Trước đây có thêm `demo/index.html`
+mang tên khác; đã gộp để không phải sửa hai nơi và để không demo bằng trang có tên không khớp kho tri
+thức (hỏi gì cũng rơi vào nhánh từ chối).
+
+Trang tự nhận ra nó đang chạy ở đâu, qua khối `CAU_HINH_NHUNG` ở cuối trang:
+
+| | Vite dev (5174) | Docker (3000) |
+|---|---|---|
+| Nguồn mã widget | `/src/main.ts` | `widget.js` đã build |
+| Nguồn khoá | `?key=` trên địa chỉ | viết trong trang, như doanh nghiệp thật |
+| Dải trạng thái dev | hiện | ẩn |
 
 Biến môi trường của container: `DEMO_WIDGET_KEY` (khoá công khai lấy ở dashboard sau khi "Sinh mã nhúng"),
-`WIDGET_SCRIPT_URL`, `WIDGET_PUBLIC_API_URL`. Script `demo/40-dien-ma-nhung.sh` điền chúng vào trang lúc
-khởi động và **từ chối khoá có ký tự lạ** (chống chèn mã vào HTML).
+`WIDGET_SCRIPT_URL`, `WIDGET_PUBLIC_API_URL`. Script `nginx/40-dien-ma-nhung.sh` điền chúng vào trang lúc
+khởi động và **từ chối khoá có ký tự lạ** (chống chèn mã vào HTML). Chưa điền thì ba biến còn nguyên dạng
+`${...}` và trang tự chuyển sang lấy khoá từ địa chỉ trang.
 
 Trong dashboard, khai tên miền được phép là `localhost`. Muốn demo tên miền riêng: thêm
 `127.0.0.1 cuahangdemo.vn` vào file `hosts` của Windows rồi khai `cuahangdemo.vn`.

@@ -83,6 +83,15 @@ _CAU_B = _p(KB_SEARCH=0.3931, GREETING=0.1903, PRICING_POLICY=0.1292, HANDOFF_HU
     (_p(GREETING=0.70, KB_SEARCH=0.30), Branch.RAG),
     # Ý định lạ (router sau này thêm nhãn) tính vào ô tri thức — giữ mặc định "còn lại đi RAG"
     (_p(Y_DINH_MOI=0.50, KB_SEARCH=0.20, GREETING=0.30), Branch.RAG),
+    # Câu hỏi trả góp thực tế: chia xác suất giữa ô tri thức và BUYING_INTENT nhưng tổng >= τ → RAG
+    (_p(PRICING_POLICY=0.36, BUYING_INTENT=0.24, HANDOFF_HUMAN=0.17,
+        COMPLAINT_SUPPORT=0.10, GREETING=0.05, TECH_ERROR=0.04, KB_SEARCH=0.03), Branch.RAG),
+    (_p(COMPLAINT_SUPPORT=0.31, BUYING_INTENT=0.30, KB_SEARCH=0.19,
+        GREETING=0.12, PRICING_POLICY=0.04, HANDOFF_HUMAN=0.03, TECH_ERROR=0.01), Branch.RAG),
+    (_p(BUYING_INTENT=0.27, GREETING=0.25, COMPLAINT_SUPPORT=0.22,
+        TECH_ERROR=0.10, KB_SEARCH=0.08, PRICING_POLICY=0.05, HANDOFF_HUMAN=0.03), Branch.RAG),
+    # Safeguard: HANDOFF_HUMAN cao và không đạt ngưỡng → vẫn CLARIFY, không đẩy sang RAG
+    (_p(HANDOFF_HUMAN=0.33, BUYING_INTENT=0.31, KB_SEARCH=0.32, GREETING=0.04), Branch.CLARIFY),
 ])
 def test_cong_xac_suat_theo_o(c: Classification, branch: Branch):
     assert _decide(c).branch is branch

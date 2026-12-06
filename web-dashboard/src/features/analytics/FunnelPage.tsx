@@ -1,3 +1,4 @@
+import { format, subDays } from 'date-fns'
 import { TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -11,6 +12,7 @@ import { cn } from '@/utils/cn'
 
 const so = (v: number) => new Intl.NumberFormat('vi-VN').format(v)
 const tien = (v: number) => new Intl.NumberFormat('vi-VN').format(Math.round(v)) + ' ₫'
+const NGAY_THEO_KHOANG: Record<string, number> = { '7d': 7, '30d': 30, '90d': 90, 'ky-nay': 21 }
 
 /**
  * SCR050 — phễu chuyển đổi. Mẫu M5.
@@ -26,7 +28,15 @@ const tien = (v: number) => new Intl.NumberFormat('vi-VN').format(Math.round(v))
 export function FunnelPage() {
   const [khoang, datKhoang] = useState('30d')
   const [nguon, datNguon] = useState<string | undefined>()
-  const truyVan = usePheuChuyenDoiQuery({ nguonLead: nguon })
+  const soNgay = NGAY_THEO_KHOANG[khoang] ?? 30
+  const { tuNgay, denNgay } = useMemo(() => {
+    const homNay = new Date()
+    return {
+      tuNgay: format(subDays(homNay, soNgay - 1), 'yyyy-MM-dd'),
+      denNgay: format(homNay, 'yyyy-MM-dd'),
+    }
+  }, [soNgay])
+  const truyVan = usePheuChuyenDoiQuery({ tuNgay, denNgay, nguonLead: nguon })
   const [xuatBaoCao] = useYeuCauXuatBaoCaoMutation()
 
   const { bac, coNgayChuaChamDiem, tongDauVao, tongGiaTri } = useMemo(() => {
@@ -87,8 +97,30 @@ export function FunnelPage() {
       dangTai={truyVan.isLoading}
       khoangThoiGian={{ giaTri: khoang, onDoi: datKhoang }}
       onXuatBaoCao={async () => {
-        await xuatBaoCao({ reportType: 'FUNNEL', format: 'CSV' }).unwrap()
-        toast.success('Đã xếp hàng xuất báo cáo.')
+        try {
+          const ketQua = await xuatBaoCao({
+            reportType: 'FUNNEL',
+            format: 'CSV',
+            params: { from: tuNgay, to: denNgay, leadSource: nguon },
+          }).unwrap()
+          const blob =
+            ketQua instanceof Blob
+              ? ketQua
+              : new Blob([typeof ketQua === 'string' ? ketQua : String(ketQua ?? '')], {
+                  type: 'text/csv;charset=utf-8',
+                })
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = `pheu-chuyen-doi-${denNgay}.csv`
+          document.body.appendChild(a)
+          a.click()
+          a.remove()
+          URL.revokeObjectURL(url)
+          toast.success('Đã xuất và tải xuống báo cáo phễu chuyển đổi.')
+        } catch {
+          toast.error('Không xuất được báo cáo phễu chuyển đổi, vui lòng thử lại.')
+        }
       }}
     >
       <div className="flex flex-wrap gap-1.5">

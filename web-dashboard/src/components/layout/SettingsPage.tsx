@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { laLoiTruyVan } from '@/api/baseQuery'
+import { cn } from '@/utils/cn'
 
 export interface MucCaiDat {
   tieuDe: string
@@ -25,6 +26,13 @@ export interface SettingsPageProps {
   dangTai?: boolean
   /** Khoá toàn bộ khi người dùng không đủ quyền, kèm lý do hiển thị ở đầu trang. */
   chiDoc?: { lyDo: string }
+  /**
+   * Nội dung cột phải, dính theo khi cuộn (từ `lg`). Có thì trang thành hai cột: các mục cài đặt
+   * bên trái, panel này bên phải lấp khoảng trống. Không truyền thì trang giữ nguyên một cột.
+   * Trang hẹp (dưới `lg`) panel xuống dưới các mục. Không bị `chiDoc` khoá — panel là công cụ,
+   * không phải ô nhập cấu hình.
+   */
+  panelPhai?: React.ReactNode
 }
 
 /**
@@ -44,6 +52,7 @@ export function SettingsPage({
   onHuy,
   dangTai = false,
   chiDoc,
+  panelPhai,
 }: SettingsPageProps) {
   const thongDiepLoi = laLoiTruyVan(loi) ? loi.message : null
 
@@ -60,33 +69,46 @@ export function SettingsPage({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex max-w-3xl flex-col gap-6 p-4 pb-8">
-          <div className="flex flex-col gap-0.5">
-            <h1 className="text-xl font-semibold tracking-tight">{tieuDe}</h1>
-            {moTa && <p className="text-muted-foreground text-[13px]">{moTa}</p>}
+        <div
+          className={cn(
+            'flex flex-col gap-6 p-4 pb-8',
+            panelPhai ? 'max-w-[100rem] lg:flex-row lg:items-start' : 'max-w-3xl',
+          )}
+        >
+          <div className={cn('flex flex-col gap-6', panelPhai && 'min-w-0 flex-1 lg:max-w-3xl')}>
+            <div className="flex flex-col gap-0.5">
+              <h1 className="text-xl font-semibold tracking-tight">{tieuDe}</h1>
+              {moTa && <p className="text-muted-foreground text-[13px]">{moTa}</p>}
+            </div>
+
+            {chiDoc && (
+              <Alert>
+                <AlertCircle />
+                <AlertDescription>{chiDoc.lyDo}</AlertDescription>
+              </Alert>
+            )}
+
+            {muc.map((m, i) => (
+              <section key={m.tieuDe} className="flex flex-col gap-3">
+                {i > 0 && <Separator className="mb-3" />}
+                <div className="flex flex-col gap-0.5">
+                  <h2 className="text-[15px] font-medium">{m.tieuDe}</h2>
+                  {m.moTa && (
+                    <p className="text-muted-foreground text-[13px] leading-relaxed">{m.moTa}</p>
+                  )}
+                </div>
+                <fieldset disabled={Boolean(chiDoc)} className="flex flex-col gap-4">
+                  {m.noiDung}
+                </fieldset>
+              </section>
+            ))}
           </div>
 
-          {chiDoc && (
-            <Alert>
-              <AlertCircle />
-              <AlertDescription>{chiDoc.lyDo}</AlertDescription>
-            </Alert>
+          {panelPhai && (
+            <aside className="w-full lg:sticky lg:top-4 lg:h-[calc(100dvh-5.5rem)] lg:min-w-[20rem] lg:max-w-[44rem] lg:flex-1">
+              {panelPhai}
+            </aside>
           )}
-
-          {muc.map((m, i) => (
-            <section key={m.tieuDe} className="flex flex-col gap-3">
-              {i > 0 && <Separator className="mb-3" />}
-              <div className="flex flex-col gap-0.5">
-                <h2 className="text-[15px] font-medium">{m.tieuDe}</h2>
-                {m.moTa && (
-                  <p className="text-muted-foreground text-[13px] leading-relaxed">{m.moTa}</p>
-                )}
-              </div>
-              <fieldset disabled={Boolean(chiDoc)} className="flex flex-col gap-4">
-                {m.noiDung}
-              </fieldset>
-            </section>
-          ))}
         </div>
       </div>
 

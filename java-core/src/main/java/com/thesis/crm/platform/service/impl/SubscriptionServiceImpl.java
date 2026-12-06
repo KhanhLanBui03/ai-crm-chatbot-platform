@@ -170,6 +170,36 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 
     @Override
     @Transactional
+    public ThueBaoResponse activatePaidPlan(UUID tenantId, UUID targetPlanId, UUID actorUserId) {
+        SubscriptionPlan targetPlan = subscriptionPlanRepository.findById(targetPlanId)
+                .orElseThrow(() -> new AppException("Không tìm thấy gói dịch vụ để kích hoạt.", HttpStatus.NOT_FOUND));
+        TenantSubscription sub = getOrCreateSubscription(tenantId);
+
+        Instant now = Instant.now();
+        if (!sub.getPeriodEnd().isAfter(now)) {
+            sub.setScheduledPlanId(targetPlan.getId());
+            sub.setScheduledEffectiveAt(now);
+            sub.setChangedBy(actorUserId);
+            TenantSubscription moi = cycleService.moChuKyTiep(sub, now, now);
+            log.info("Kích hoạt gói {} sau thanh toán (chu kỳ mới) cho tenantId={}", targetPlan.getCode(), tenantId);
+            return toThueBaoResponse(moi, targetPlan, null);
+        }
+
+        sub.setPlanId(targetPlan.getId());
+        sub.setScheduledPlanId(null);
+        sub.setScheduledEffectiveAt(null);
+        sub.setStatus("ACTIVE");
+        sub.setChangedBy(actorUserId);
+        sub.setUpdatedAt(now);
+        tenantSubscriptionRepository.save(sub);
+        syncUsageRecordQuotas(tenantId, sub.getId(), targetPlan);
+
+        log.info("Kích hoạt gói {} sau thanh toán cho tenantId={}", targetPlan.getCode(), tenantId);
+        return toThueBaoResponse(sub, targetPlan, null);
+    }
+
+    @Override
+    @Transactional
     public HanMucSuDungResponse getCurrentUsage() {
         UUID tenantId = requireCurrentTenantId();
         TenantSubscription sub = getOrCreateSubscription(tenantId);

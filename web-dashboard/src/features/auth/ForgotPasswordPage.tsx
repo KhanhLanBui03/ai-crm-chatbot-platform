@@ -41,46 +41,6 @@ const luocDoBuoc3 = z
 type GiaTriBuoc1 = z.infer<typeof luocDoBuoc1>
 type GiaTriBuoc3 = z.infer<typeof luocDoBuoc3>
 
-const RESEND_API_KEY = import.meta.env.VITE_RESEND_API_KEY || ''
-
-async function guiOtpQuenMatKhauQuaResendDirect(toEmail: string, otpCode: string) {
-  const html = `
-    <div style="font-family: sans-serif; max-width: 500px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
-      <h2 style="color: #4f46e5; text-align: center; margin-bottom: 8px;">✦ CRM AI PLATFORM</h2>
-      <h3 style="text-align: center; color: #1e293b; margin-top: 0;">Mã xác thực đặt lại mật khẩu</h3>
-      <p style="color: #475569; font-size: 14px; line-height: 1.6;">
-        Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản <strong>${toEmail}</strong>.
-      </p>
-      <div style="background: #f1f5f9; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 16px; text-align: center; margin: 20px 0;">
-        <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Mã xác thực OTP của bạn</div>
-        <div style="font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #4f46e5; font-family: monospace;">${otpCode}</div>
-      </div>
-      <p style="color: #64748b; font-size: 13px; line-height: 1.5;">
-        Mã xác thực có hiệu lực trong 5 phút. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.
-      </p>
-      <div style="font-size: 11px; color: #94a3b8; text-align: center; margin-top: 20px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
-        CRM AI Platform - Hệ thống bảo mật
-      </div>
-    </div>
-  `
-
-  const url = window.location.port === '5173' ? '/resend-api/emails' : 'https://api.resend.com/emails'
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: 'CRM AI Platform <onboarding@resend.dev>',
-      to: [toEmail],
-      subject: `[CRM AI] Mã OTP đặt lại mật khẩu: ${otpCode}`,
-      html: html,
-    }),
-  })
-  return res.ok
-}
-
 export function ForgotPasswordPage() {
   const dieuHuong = useNavigate()
   const [buoc, datBuoc] = useState<1 | 2 | 3>(1)
@@ -122,19 +82,21 @@ export function ForgotPasswordPage() {
   async function xuLyBuoc1(giaTri: GiaTriBuoc1) {
     const emailChuan = giaTri.email.trim().toLowerCase()
     datEmail(emailChuan)
-    sessionStorage.removeItem(`otp_forgot_${emailChuan}`)
     datResetToken(null)
 
+    // Mã OTP chỉ do MÁY CHỦ sinh và giữ. Gửi hỏng thì báo thẳng và ở lại bước 1 — trước đây
+    // trình duyệt tự sinh mã rồi hiện ra màn hình: vừa vô nghĩa về bảo mật, vừa dắt người dùng
+    // sang bước 2 để rồi bị chặn ở bước cuối (máy chủ không hề có mã đó).
     try {
       await guiOtpBackend({ email: emailChuan, purpose: 'FORGOT_PASSWORD' }).unwrap()
-      toast.success(`Mã OTP xác thực đã được gửi về email ${emailChuan}!`, { duration: 6000 })
-    } catch {
-      const randomOtp = String(Math.floor(100000 + Math.random() * 900000))
-      sessionStorage.setItem(`otp_forgot_${emailChuan}`, randomOtp)
-      await guiOtpQuenMatKhauQuaResendDirect(emailChuan, randomOtp).catch(() => { })
-      toast.info(`Mã OTP đặt lại mật khẩu của bạn là: ${randomOtp}`, { duration: 10000 })
+    } catch (err) {
+      toast.error(
+        laLoiTruyVan(err) ? err.message : 'Chưa gửi được mã xác thực. Bạn thử lại sau ít phút.',
+      )
+      return
     }
 
+    toast.success(`Mã OTP xác thực đã được gửi về email ${emailChuan}!`, { duration: 6000 })
     datBuoc(2)
     datDemNguoc(60)
     datLoiOtp(null)
@@ -144,16 +106,14 @@ export function ForgotPasswordPage() {
   async function xuLyGuiLaiOtp() {
     if (demNguoc > 0 || dangGuiLai) return
     datDangGuiLai(true)
-    sessionStorage.removeItem(`otp_forgot_${email}`)
     datResetToken(null)
     try {
       await guiOtpBackend({ email, purpose: 'FORGOT_PASSWORD' }).unwrap()
       toast.success('Đã gửi lại mã OTP mới vào hộp thư email của bạn!', { duration: 6000 })
-    } catch {
-      const randomOtp = String(Math.floor(100000 + Math.random() * 900000))
-      sessionStorage.setItem(`otp_forgot_${email}`, randomOtp)
-      await guiOtpQuenMatKhauQuaResendDirect(email, randomOtp).catch(() => { })
-      toast.info(`Mã OTP mới của bạn là: ${randomOtp}`, { duration: 10000 })
+    } catch (err) {
+      toast.error(
+        laLoiTruyVan(err) ? err.message : 'Chưa gửi lại được mã xác thực. Bạn thử lại sau ít phút.',
+      )
     } finally {
       datDemNguoc(60)
       datOtp(['', '', '', '', '', ''])
@@ -222,14 +182,8 @@ export function ForgotPasswordPage() {
       datBuoc(3)
       toast.success('Mã OTP chính xác! Vui lòng thiết lập mật khẩu mới.')
     } catch (err) {
-      const savedOtp = sessionStorage.getItem(`otp_forgot_${email}`)
-      if (savedOtp && savedOtp === maOtp) {
-        datLoiOtp(null)
-        datBuoc(3)
-        toast.success('Mã OTP chính xác! Vui lòng thiết lập mật khẩu mới.')
-        return
-      }
-
+      // Chỉ máy chủ mới xác nhận được mã. Trước đây có nhánh đối chiếu với sessionStorage — tức
+      // tin vào dữ liệu do chính trình duyệt ghi ra, ai mở DevTools cũng đi qua được bước này.
       if (laLoiTruyVan(err)) {
         datLoiOtp(err.message)
       } else {
@@ -248,7 +202,6 @@ export function ForgotPasswordPage() {
         newPassword: giaTri.newPassword,
       }).unwrap()
 
-      sessionStorage.removeItem(`otp_forgot_${email}`)
       datDaDoiThanhCong(true)
       toast.success('Đặt lại mật khẩu thành công!')
     } catch (err) {

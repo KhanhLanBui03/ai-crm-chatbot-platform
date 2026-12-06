@@ -125,6 +125,20 @@ export function WidgetConfigPage() {
         await luu(nhap).unwrap()
         toast.success('Đã lưu. Website áp dụng cấu hình mới ở lần mở khung chat kế tiếp.')
       }}
+      panelPhai={
+        laQuanTri ? (
+          <div className="bg-card flex flex-col gap-3 rounded-xl border p-4 lg:h-full">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="text-[15px] font-medium">Thử chatbot</h2>
+              <p className="text-muted-foreground text-[13px] leading-relaxed">
+                Hỏi thử như một khách trước khi dán mã lên website. Cuộc thử không vào Hộp thư,
+                không tạo hồ sơ khách và không tính vào hạn mức hội thoại.
+              </p>
+            </div>
+            <WidgetTestChat />
+          </div>
+        ) : undefined
+      }
       muc={[
         {
           tieuDe: 'Trạng thái',
@@ -274,17 +288,6 @@ export function WidgetConfigPage() {
             </div>
           ),
         },
-        ...(laQuanTri
-          ? [
-              {
-                tieuDe: 'Thử chatbot',
-                moTa:
-                  'Hỏi thử như một khách trước khi dán mã lên website. Cuộc thử không vào Hộp thư, ' +
-                  'không tạo hồ sơ khách và không tính vào hạn mức hội thoại.',
-                noiDung: <WidgetTestChat />,
-              },
-            ]
-          : []),
       ]}
     />
   )

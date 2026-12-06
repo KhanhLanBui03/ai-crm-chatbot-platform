@@ -23,6 +23,8 @@ public class SecurityConfig {
                         "/ai/v1/widget/**",
                         // UC009/UC010 — khách vãng lai, java-core tự xác thực bằng token widget
                         "/api/v1/widget/**",
+                        // SePay payment webhook (xác thực bằng header Authorization: Apikey <key> tại java-core)
+                        "/api/v1/payments/webhook/sepay",
                         "/ws/**"
                 ))
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)

@@ -1,7 +1,7 @@
 # 4.3 Kiểm thử hệ thống
 
 > Bản thảo nội dung chữ để chèn vào `NhomX_...docx`.
-> Mọi con số đếm trực tiếp từ mã nguồn ngày 21/11/2026; số nào chưa chạy đo thì ghi rõ.
+> Mọi con số đếm trực tiếp từ mã nguồn ngày 29/11/2026; số nào chưa chạy đo thì ghi rõ.
 
 ---
 
@@ -10,11 +10,11 @@
 Bộ kiểm thử được tổ chức theo ba tầng quen thuộc — kiểm thử đơn vị, kiểm thử tích hợp, kiểm thử
 đầu-cuối — nhưng có một lựa chọn đi ngược thông lệ cần giải thích.
 
-**Kiểm thử tích hợp chạy trên PostgreSQL và Kafka thật, không dùng bản giả lập.** Hệ thống dùng
+Kiểm thử tích hợp chạy trên PostgreSQL và Kafka thật, không dùng bản giả lập. Hệ thống dùng
 Testcontainers để dựng cơ sở dữ liệu và hàng đợi thật trong vùng chứa cho mỗi lần chạy.
 
 Lựa chọn này làm bộ kiểm thử chậm hơn đáng kể so với dùng bản giả lập trong bộ nhớ. Lý do chấp
-nhận cái giá đó: **cách ly dữ liệu giữa các doanh nghiệp là một tính năng của PostgreSQL**, chứ
+nhận cái giá đó: cách ly dữ liệu giữa các doanh nghiệp là một tính năng của PostgreSQL, chứ
 không phải của mã ứng dụng. Chính sách Row Level Security, biến phiên `app.tenant_id`, sự khác
 nhau giữa vai trò `crm_app` và `crm_owner` — không có thứ nào trong số đó tồn tại ở một cơ sở dữ
 liệu giả lập. Nếu thay PostgreSQL bằng bản giả lập, bộ kiểm thử vẫn xanh nhưng không còn chứng
@@ -26,27 +26,27 @@ của bộ tiêu thụ Kafka.
 
 ## 4.3.2 Quy mô bộ kiểm thử
 
-**Bảng 4.5 — Số lượng kiểm thử theo mô-đun** (đếm trực tiếp từ mã nguồn, 21/11/2026)
+**Bảng 4.5 — Số lượng kiểm thử theo mô-đun** (đếm trực tiếp từ mã nguồn, 29/11/2026)
 
 | Mô-đun | Số tệp | Số hàm kiểm thử | Ghi chú |
 |---|---|---|---|
-| `java-core` | 26 | 270 | 264 `@Test` + 6 `@ParameterizedTest` |
-| `ai-service` | 52 | 487 | 328 đơn vị + 159 tích hợp |
+| `java-core` | 32 | 291 | 285 `@Test` + 6 `@ParameterizedTest` |
+| `ai-service` | 48 | 487 | 328 đơn vị + 159 tích hợp |
 | `inference` | 5 | 30 | Thuật toán phân cụm, phân loại |
-| **Tổng** | **83** | **785** | |
+| **Tổng** | **85** | **808** | |
 
-Kết quả chạy thực tế của `java-core` ngày 21/11/2026, trên nhánh tích hợp đã gộp các thay đổi
+Kết quả chạy thực tế của `java-core` ngày 29/11/2026, trên nhánh tích hợp đã gộp các thay đổi
 mới nhất:
 
 ```
-mvn -B -ntp -f java-core/pom.xml test
-→ Tests run: 312, Failures: 0, Errors: 0, Skipped: 0
-→ BUILD SUCCESS (05:54 min)
+mvn -o -f java-core/pom.xml test
+→ Tests run: 321, Failures: 0, Errors: 0, Skipped: 0
+→ BUILD SUCCESS
 ```
 
-Con số 312 lớn hơn 270 vì sáu phương thức tham số hoá bung thành nhiều trường hợp khi chạy.
+Con số 321 lớn hơn 291 vì sáu phương thức tham số hoá bung thành nhiều trường hợp khi chạy.
 
-**Bộ kiểm thử của `ai-service` hiện chưa có số liệu chạy trọn bộ.** Máy phát triển dùng Windows,
+Bộ kiểm thử của `ai-service` hiện chưa có số liệu chạy trọn bộ. Máy phát triển dùng Windows,
 mà thư viện `psycopg` không chạy được ở chế độ bất đồng bộ trên vòng lặp sự kiện mặc định của
 Windows, nên phần kiểm thử tích hợp không thực thi được tại chỗ. Số liệu này cần đo lại trên
 môi trường Linux trước khi nộp.
@@ -114,12 +114,11 @@ môi trường Linux trước khi nộp.
 
 ## 4.3.4 Kiểm thử cách ly giữa các doanh nghiệp
 
-Phần kiểm thử này được tách thành **một công việc riêng** trong quy trình tích hợp liên tục,
+Phần kiểm thử này được tách thành một công việc riêng trong quy trình tích hợp liên tục,
 không gộp chung với kiểm thử chức năng. Mục đích là khi đỏ thì nhìn tên công việc biết ngay đỏ ở
 cách ly dữ liệu hay đỏ ở chức năng.
 
-Trong tệp cấu hình quy trình có ghi một yêu cầu bắt buộc bằng lời: **công việc này phải đỏ
-được**. Cách kiểm chứng là cố tình làm hỏng một trường hợp rồi đẩy lên một nhánh nháp; nếu công
+Trong tệp cấu hình quy trình có ghi một yêu cầu bắt buộc bằng lời: công việc này phải đỏ được. Cách kiểm chứng là cố tình làm hỏng một trường hợp rồi đẩy lên một nhánh nháp; nếu công
 việc vẫn xanh thì nó không kiểm được gì và phải sửa lại. Một bộ kiểm thử không bao giờ đỏ được
 là một bộ kiểm thử vô dụng, và nguy hiểm hơn là nó tạo cảm giác an toàn giả.
 
@@ -140,7 +139,7 @@ phải đo bằng chỉ số thống kê trên một tập dữ liệu tách bi�
 
 ### a) Bộ phân loại ý định
 
-Tập kiểm thử gồm **200 câu do người gõ tay**, 28–30 câu mỗi ý định, không trùng và không sinh ra
+Tập kiểm thử gồm 200 câu do người gõ tay, 28–30 câu mỗi ý định, không trùng và không sinh ra
 từ tập huấn luyện. Tập này được đóng băng và ghi mã băm SHA-256 vào sổ `artifacts/DATA_HASHES.txt`
 để bảo đảm không ai sửa dữ liệu nhằm cải thiện điểm số.
 
@@ -165,19 +164,19 @@ Ngưỡng τ = 0,65 được chọn từ đường cong này, không phải ch�
 
 Kết quả số đã trình bày ở Bảng 4.3 (mục 4.1.5). Điểm cần nhắc lại: bản tìm kiếm lai thấp hơn bản
 chỉ dùng vector 6,0 điểm recall@5, nhưng khoảng tin cậy 95% của hiệu số là [−13 ; +1] nên
-**chênh lệch chưa có ý nghĩa thống kê**.
+chênh lệch chưa có ý nghĩa thống kê.
 
 ### c) Những gì chưa đo được
 
 Phần này nêu thẳng để người đọc không hiểu nhầm phạm vi đã kiểm chứng.
 
-- **Đồng thuận gán nhãn (Cohen's Kappa): chưa đo.** Phiếu gán nhãn mù đã chuẩn bị, cần người thứ
+- *Đồng thuận gán nhãn (Cohen's Kappa): chưa đo.* Phiếu gán nhãn mù đã chuẩn bị, cần người thứ
   hai hoàn tất. Chưa có chỉ số này thì chưa biết trần chất lượng của tập kiểm thử là bao nhiêu —
   nghĩa là chưa biết Macro-F1 0,712 còn cách trần bao xa.
-- **Chất lượng cụm chủ đề: chưa đánh giá định lượng.** Cơ chế phân cụm đã có kiểm thử luồng
+- *Chất lượng cụm chủ đề: chưa đánh giá định lượng.* Cơ chế phân cụm đã có kiểm thử luồng
   (ngưỡng, nguồn vector, đặt tên, cô lập doanh nghiệp), nhưng chưa có đủ hội thoại thật để đánh
   giá cụm sinh ra có ý nghĩa nghiệp vụ hay không.
-- **Kiểm thử tải: chưa thực hiện.** Dự án có thư mục `loadtest/` nhưng chưa chạy để lấy số.
+- *Kiểm thử tải: chưa thực hiện.* Dự án có thư mục `loadtest/` nhưng chưa chạy để lấy số.
   Toàn bộ số đo độ trễ trong báo cáo là đo một yêu cầu tại một thời điểm, không phải dưới tải.
 
 ---
@@ -185,13 +184,43 @@ Phần này nêu thẳng để người đọc không hiểu nhầm phạm vi đ
 ## 4.3.6 Cổng chặn tự động
 
 Ngoài bộ kiểm thử, quy trình tích hợp liên tục còn bốn cổng chặn đã mô tả ở Bảng 4.4 (mục
-4.1.6). Điểm đáng nói về mặt kiểm thử là **các cổng này kiểm những thứ mà bộ kiểm thử đơn vị
-không kiểm được**: thành phần của ảnh Docker, dung lượng ảnh, và sự tồn tại của một thư viện
-trong môi trường chạy.
+4.1.6). Điểm đáng nói về mặt kiểm thử là các cổng này kiểm những thứ mà bộ kiểm thử đơn vị không
+kiểm được: thành phần của ảnh Docker, dung lượng ảnh, và sự tồn tại của một thư viện trong môi
+trường chạy. Một bộ kiểm thử đơn vị chạy trong môi trường phát triển không thể biết ảnh đem
+triển khai có gì trong đó.
 
 Sự cố ngày 13/11/2026 đã chứng minh giá trị của chúng: thư viện `pymupdf` tự lên phiên bản mới và
 kéo `onnxruntime` vào ảnh `ai-service`, làm ảnh phình từ 232 MB lên 1,3 GB. Không có dòng mã nào
 thay đổi nên không bộ kiểm thử đơn vị nào phát hiện được; chỉ cổng chặn ở tầng ảnh mới bắt được.
+
+Kết quả chạy lại hai cổng liên quan tới ảnh `ai-service` ngày 29/11/2026 như sau. Cổng thứ nhất
+đạt: lệnh tìm `onnxruntime`, `torch`, `xgboost` trong ảnh trả về rỗng, xác nhận việc ghim
+`pymupdf>=1.24,<2` đã bịt đúng đường rò. Cổng thứ hai chưa đạt: ảnh hiện nặng khoảng 1,05 GB
+trong khi ngưỡng đặt ra là 400 MB. Phần lớn dung lượng đến từ các thư viện xử lý văn bản vốn đã
+cồng kềnh — `scipy` 113 MB, `pymupdf` 65 MB, `scikit-learn` 51 MB, `numpy` 45 MB — chứ không
+phải từ thư viện máy học. Hai cổng này kiểm hai điều khác nhau, và việc cổng thứ nhất xanh không
+kéo theo cổng thứ hai xanh.
+
+---
+
+## 4.3.7 Kiểm thử Cổng Quản trị Nền tảng
+
+Phần số liệu tổng hợp của Cổng Quản trị Nền tảng có một đặc điểm khiến nó dễ sai mà khó phát
+hiện: toàn bộ chỉ số đều là kết quả của các câu truy vấn gộp xuyên doanh nghiệp, viết bằng JPQL.
+Hibernate chỉ phân tích cú pháp những câu này lúc chạy, không phải lúc biên dịch, nên một tên
+trường gõ sai hay một phép gộp trả về kiểu khác với kiểu đang ép vẫn qua được bước biên dịch rồi
+mới nổ khi có người mở màn hình.
+
+Bộ kiểm thử `AdminStatsServiceIntegrationTest` được viết để đóng khoảng trống đó. Bốn trường hợp
+của nó gọi lần lượt bốn phương thức của lớp dịch vụ trên một PostgreSQL thật dựng bằng
+Testcontainers, qua đó chạy hết mười câu truy vấn của lớp này. Ngoài việc bảo đảm các câu truy
+vấn hợp lệ, bộ kiểm thử còn khoá lại hai tính chất của kết quả:
+
+- Tổng số doanh nghiệp phải đúng bằng tổng các nhóm trạng thái cộng lại. Nếu về sau có thêm một
+  trạng thái mới mà quên gộp vào, phép kiểm này đỏ ngay.
+- Khi chưa có lượt xử lý nào, các chỉ số cần mẫu số — như độ trễ trung bình hay tỉ lệ từ chối —
+  phải trả về giá trị rỗng chứ không phải số không. Đây chính là tính chất bảo đảm giao diện
+  hiển thị "chưa đo được" thay vì trình bày một số không như thể đã đo.
 
 ---
 
@@ -203,3 +232,5 @@ thay đổi nên không bộ kiểm thử đơn vị nào phát hiện được;
 >    (`ruff`, bộ kiểm thử `ai-service`, biên dịch `java-core` trên môi trường CI). Bộ kiểm thử
 >    `java-core` chạy tại máy cho kết quả xanh hoàn toàn. Cần xử lý dứt điểm hoặc nêu rõ ở mục
 >    Hạn chế (5.2) — không ghi "Đạt" cho hạng mục chưa chạy được.
+> 3. Cổng chặn dung lượng ảnh (cổng 2) đang đỏ. Bảng 4.4 ở mục 4.1.6 đã ghi đúng trạng thái
+>    này; không được ghi "Đạt" cho cả bốn cổng.

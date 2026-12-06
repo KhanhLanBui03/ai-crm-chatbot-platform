@@ -71,7 +71,8 @@ public class TurnMetricsService {
 
         scope.apply(tenantId);
         // Native có chủ đích: chống trùng cần INSERT … ON CONFLICT DO NOTHING (docs/events/README.md quy ước
-        // 5) — persist() thì lần trùng vấp khoá chính và hỏng cả transaction.
+        // 5) — persist() thì lần trùng vấp khoá chính và hỏng cả transaction. Lược đồ của bảng khai ở
+        // Entity ProcessedEvent; chỉ riêng câu chèn này không đi qua nó, lý do ghi trong Javadoc của Entity.
         int moi = em.createNativeQuery("""
                 INSERT INTO analytics.processed_events (consumer_group, event_id, tenant_id)
                 VALUES (:g, :e, :t) ON CONFLICT DO NOTHING""")

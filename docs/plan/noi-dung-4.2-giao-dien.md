@@ -5,14 +5,14 @@
 
 Hệ thống có hai giao diện tách biệt, phục vụ hai nhóm người dùng khác nhau.
 
-**Khung chat nhúng** (`web-widget`) là thứ khách hàng cuối nhìn thấy. Nó được nhúng vào website
+Khung chat nhúng (`web-widget`) là thứ khách hàng cuối nhìn thấy. Nó được nhúng vào website
 của doanh nghiệp bằng một đoạn mã ngắn, không yêu cầu khách đăng nhập hay cài đặt gì.
 
-**Màn hình làm việc** (`web-dashboard`) là nơi nhân viên của doanh nghiệp theo dõi hội thoại,
+Màn hình làm việc (`web-dashboard`) là nơi nhân viên của doanh nghiệp theo dõi hội thoại,
 chăm sóc khách và quản lý cơ hội bán hàng. Giao diện xây bằng React và Vite (ADR-0008), có hai
 chế độ sáng và tối.
 
-Mục này trình bày giao diện theo **hành trình sử dụng** — từ lúc khách gặp chatbot, qua lúc nhân
+Mục này trình bày giao diện theo hành trình sử dụng — từ lúc khách gặp chatbot, qua lúc nhân
 viên tiếp nhận, tới lúc quản lý xem số liệu — chứ không liệt kê theo màn hình, vì cách sắp xếp
 theo hành trình cho thấy rõ hơn các màn hình nối vào nhau như thế nào.
 
@@ -38,7 +38,7 @@ hoặc quay lại sau đó, hội thoại cũ được khôi phục thay vì b�
 ở trình duyệt của khách và gắn với doanh nghiệp, nên khách không phải kể lại câu chuyện.
 
 Ảnh (f) đáng được giải thích riêng, vì nhìn qua dễ tưởng là lỗi hiển thị. Đây thực chất là
-**kiểm soát truy cập ở phía khách**: mỗi khung chat chỉ hoạt động trên những tên miền mà doanh
+kiểm soát truy cập ở phía khách: mỗi khung chat chỉ hoạt động trên những tên miền mà doanh
 nghiệp đã đăng ký. Nếu ai đó sao chép đoạn mã nhúng sang website khác, máy chủ trả về mã lỗi 403
 và khung chat tự gỡ khỏi trang. Nếu không có cơ chế này, bất kỳ ai xem mã nguồn trang web cũng
 có thể dùng chatbot của doanh nghiệp khác và tiêu hết hạn mức của họ.
@@ -63,8 +63,8 @@ viên. Đúng lúc đó — không sớm hơn — hệ thống bật ô mời kh
 điểm này được chọn có chủ ý: hỏi thông tin ngay khi khách vừa mở khung chat thì phần lớn sẽ bỏ
 đi, còn hỏi lúc khách đã cần tới người thật thì tỉ lệ đồng ý cao hơn nhiều.
 
-Ảnh (e) là kết quả: thông tin khách để lại không nằm yên trong khung chat mà **tự động trở thành
-một liên hệ trong danh bạ**, kèm theo toàn bộ lịch sử trò chuyện. Nhân viên không phải gõ lại gì.
+Ảnh (e) là kết quả: thông tin khách để lại không nằm yên trong khung chat mà tự động trở thành
+một liên hệ trong danh bạ, kèm theo toàn bộ lịch sử trò chuyện. Nhân viên không phải gõ lại gì.
 
 ---
 
@@ -85,7 +85,7 @@ Hộp thư là màn hình nhân viên dùng nhiều nhất trong ngày, nên đ�
 hội thoại mà không phải chuyển trang. Danh sách bên trái, nội dung ở giữa, thông tin khách bên
 phải.
 
-Ảnh (e) cho thấy hệ thống **đánh dấu rõ những lượt chatbot từ chối trả lời**, thay vì giấu đi.
+Ảnh (e) cho thấy hệ thống đánh dấu rõ những lượt chatbot từ chối trả lời, thay vì giấu đi.
 Nhân viên nhìn vào biết ngay chỗ nào chatbot đã bó tay để vào xử lý, còn người quản lý thì có
 dữ liệu để biết kho tri thức đang thiếu gì.
 
@@ -126,8 +126,7 @@ người đang nghỉ phép sẽ nằm im vô thời hạn mà không ai biết.
 
 Ảnh (c) đáng một đoạn riêng vì nó giải quyết một vấn đề đặc thù của tiếng Việt. Nhân viên gõ
 `giao hang` thì hệ thống vẫn tìm ra `giao hàng`. Việc này không xử lý ở tầng ứng dụng bằng cách
-bỏ dấu rồi so chuỗi, mà làm ở tầng cơ sở dữ liệu: mỗi bảng có một cột bỏ dấu được **sinh tự
-động** từ cột gốc, và chỉ mục toàn văn đặt trên cột đó. Nhờ vậy việc tìm kiếm vẫn nhanh khi dữ
+bỏ dấu rồi so chuỗi, mà làm ở tầng cơ sở dữ liệu: mỗi bảng có một cột bỏ dấu được sinh tự động từ cột gốc, và chỉ mục toàn văn đặt trên cột đó. Nhờ vậy việc tìm kiếm vẫn nhanh khi dữ
 liệu lớn, và không có nguy cơ cột bỏ dấu lệch với cột gốc.
 
 Ảnh (d) là cảnh báo trùng lặp. Khi nhân viên tạo một liên hệ mới mà số điện thoại hoặc thư điện
@@ -151,13 +150,12 @@ thống quản lý khách hàng, và chi phí dọn dẹp về sau lớn hơn nh
 | (h) | `scr045-chi-tiet-deal-lich-su` | Lịch sử chuyển giai đoạn của giao dịch |
 | (i) | `scr047-viec-cua-toi` | Danh sách việc của nhân viên |
 
-Ảnh (a) là ảnh quan trọng nhất trong toàn mục này: **một lead được tạo ra từ hội thoại với
-chatbot**, giữ nguyên liên kết ngược về cuộc trò chuyện gốc. Người bán hàng mở lead ra là đọc
+Ảnh (a) là ảnh quan trọng nhất trong toàn mục này: một lead được tạo ra từ hội thoại với
+chatbot, giữ nguyên liên kết ngược về cuộc trò chuyện gốc. Người bán hàng mở lead ra là đọc
 được khách đã hỏi gì, chatbot đã trả lời gì, và vì sao hội thoại này được đánh giá là có tiềm
 năng.
 
-Ảnh (d) và (g) thể hiện cùng một nguyên tắc thiết kế: **bắt buộc ghi lý do khi kết thúc tiêu
-cực**. Loại một lead hay đánh dấu một giao dịch là thua đều phải chọn lý do từ danh sách định
+Ảnh (d) và (g) thể hiện cùng một nguyên tắc thiết kế: bắt buộc ghi lý do khi kết thúc tiêu cực. Loại một lead hay đánh dấu một giao dịch là thua đều phải chọn lý do từ danh sách định
 sẵn. Nếu để trường này tuỳ chọn, phần lớn sẽ bỏ trống, và sau sáu tháng doanh nghiệp có một kho
 dữ liệu thất bại mà không rút ra được bài học nào.
 
@@ -180,13 +178,100 @@ dữ liệu thất bại mà không rút ra được bài học nào.
 | (g) | `scr054-nhat-ky-kiem-toan` | Nhật ký kiểm toán |
 
 Ảnh (c) minh hoạ một hành vi có chủ ý chứ không phải lỗi: khi số hội thoại trong kỳ chưa đạt
-ngưỡng tối thiểu, hệ thống **bỏ qua kỳ phân cụm và ghi rõ lý do**, thay vì cố gom cụm trên quá ít
+ngưỡng tối thiểu, hệ thống bỏ qua kỳ phân cụm và ghi rõ lý do, thay vì cố gom cụm trên quá ít
 dữ liệu rồi đưa ra những "chủ đề" vô nghĩa. Ngưỡng này cấu hình được cho từng doanh nghiệp.
 
 Ảnh (e) và (f) là màn hình hạn mức. Mỗi gói thuê bao có hạn mức về số hội thoại, số token, số
 tài liệu và dung lượng lưu trữ. Khi mức dùng chạm 80%, hệ thống cảnh báo; khi chạm 100%, chatbot
 ngừng trả lời tự động và chuyển toàn bộ hội thoại sang nhân viên thay vì âm thầm phát sinh thêm
 chi phí.
+
+---
+
+## 4.2.8 Cổng Quản trị Nền tảng
+
+Bảy mục trên đều là giao diện của nhân viên của một doanh nghiệp: họ chỉ thấy dữ liệu của chính
+doanh nghiệp mình. Nhưng một nền tảng cho nhiều doanh nghiệp dùng chung còn cần một lớp nữa —
+nơi người vận hành nền tảng nhìn được toàn cảnh.
+
+Hệ thống phân biệt hai phạm vi tài khoản ngay trong bảng `platform.users`:
+
+| Phạm vi | Thấy được gì | Đăng nhập vào |
+|---|---|---|
+| `TENANT` | Chỉ dữ liệu của doanh nghiệp mình | Bảy mục trên |
+| `PLATFORM` | Toàn bộ doanh nghiệp trên nền tảng | Cổng Quản trị Nền tảng |
+
+Cổng này gồm năm màn, đặt dưới đường dẫn `/admin/**`.
+
+**Hình 4.17 — Cổng Quản trị Nền tảng**
+| | Tệp ảnh | Nội dung |
+|---|---|---|
+| (a) | `scr060-admin-tong-quan` | Tổng quan: số doanh nghiệp, doanh thu định kỳ, phân bổ theo gói |
+| (b) | `scr061-admin-doanh-nghiep` | Danh sách doanh nghiệp, lọc theo trạng thái và gói |
+| (c) | `scr062-admin-dinh-chi` | Đình chỉ một doanh nghiệp, bắt buộc nhập lý do |
+| (d) | `scr063-admin-goi-dich-vu` | Danh mục gói dịch vụ và hạn mức từng gói |
+| (e) | `scr064-admin-tai-nguyen-ai` | Mức tiêu thụ token của từng doanh nghiệp |
+| (f) | `scr065-admin-phan-tich` | Phân tích chuyên sâu xuyên doanh nghiệp |
+
+Ảnh (c) thể hiện một nguyên tắc đã gặp ở mục 4.2.6: bắt buộc ghi lý do khi làm điều tiêu cực.
+Đình chỉ một doanh nghiệp là cắt dịch vụ của toàn bộ nhân viên họ, nên thao tác này không cho
+bấm nếu chưa điền lý do, và lý do được lưu vào cột `tenants.suspended_reason` để tra lại về sau.
+
+Màn (d) chỉ cho xem, không cho sửa. Đây không phải thiếu sót mà là hệ quả của một rào chắn đặt
+ra có chủ đích ở tầng cơ sở dữ liệu; lý do và hướng xử lý trình bày ở mục Hạn chế (5.2).
+
+### Một bài học thiết kế rút ra từ chính cổng này
+
+Phần này được giữ lại trong báo cáo vì nó minh hoạ một dạng lỗi khó thấy hơn lỗi chạy sai, và
+cách xử lý nó cho thấy rõ quan điểm kỹ thuật của nhóm.
+
+Khi rà soát, bốn trong năm màn của cổng quản trị đang hiển thị số liệu bịa sẵn trong mã nguồn mà
+nhìn vào không thể phân biệt với số thật. Nguyên nhân nằm ở tầng gọi giao diện lập trình: mỗi
+lời gọi được bọc trong một khối bắt lỗi âm thầm rơi về bộ dữ liệu mẫu khi máy chủ không trả lời.
+
+```
+try  { return await goiMayChu() }
+catch { return DU_LIEU_MAU }        // hỏng mà vẫn hiện số đẹp
+```
+
+Điều làm cho sai sót này nguy hiểm là nó không để lại dấu vết nào trên màn hình. Một màn hình
+trắng hay một thông báo lỗi thì ai nhìn cũng biết là hỏng; còn một bảng số đầy đủ, định dạng đẹp,
+có cả biểu đồ tăng trưởng thì không ai nghi ngờ. Rà ngược vào mã nguồn mới thấy bốn đường dẫn
+máy chủ tương ứng khi đó chưa hề được viết — màn nào cũng "chạy" nhưng không màn nào nói thật.
+
+Nhóm xử lý theo hai bước. Bước một là bổ sung phần còn thiếu ở máy chủ: lớp `AdminStatsService`
+tính toàn bộ chỉ số từ các bảng thật (`platform.tenants`, `tenant_subscriptions`,
+`subscription_plans`, `usage_records` và `analytics.metrics_daily`), kèm một bộ kiểm thử tích
+hợp chạy trên PostgreSQL thật để khoá lại hành vi. Bước hai là gỡ bỏ toàn bộ khối bắt lỗi âm
+thầm ở giao diện; nay khi máy chủ có sự cố, màn hình hiện trạng thái "Không tải được dữ liệu"
+kèm nút thử lại.
+
+Một quy ước được áp dụng xuyên suốt cổng này cũng đáng nhắc tới: các chỉ số chưa đủ dữ liệu để
+tính — chẳng hạn độ trễ trung bình khi chưa có lượt xử lý nào — được trả về giá trị rỗng và hiển
+thị bằng một dấu gạch ngang, chứ không quy về số không. Khoảng cách giữa "bằng không" và "chưa
+đo được" là khoảng cách giữa một kết luận và một chỗ trống, và báo cáo không nên xoá nhoà nó.
+
+Bài học rút ra, viết lại thành một câu: một màn hình hỏng mà báo lỗi thì an toàn hơn một màn
+hình hỏng mà vẫn đẹp.
+
+### Số liệu thực đo và một điểm cần xử lý trước khi bảo vệ
+
+Truy vấn trực tiếp cơ sở dữ liệu đang chạy ngày 29/11/2026 cho kết quả sau: nền tảng có **10
+doanh nghiệp**, trong đó **cả 10 đều ở trạng thái dùng thử**, không doanh nghiệp nào ở trạng
+thái hoạt động hay bị đình chỉ. Có 15 bản ghi thuê bao chưa huỷ, gồm 5 bản ghi gắn gói STARTER
+và 10 bản ghi gắn gói dùng thử.
+
+Vì doanh thu định kỳ được định nghĩa là tổng giá gói của những doanh nghiệp *đang hoạt động*,
+trên tập dữ liệu hiện tại chỉ số này bằng **0 đồng**. Con số đó đúng theo định nghĩa, nhưng nó
+phơi ra một điểm không nhất quán trong dữ liệu mẫu: năm doanh nghiệp đã được gắn gói trả phí
+trong khi bản thân doanh nghiệp vẫn mang trạng thái dùng thử. Hai trường này mô tả hai việc khác
+nhau — một bên là tình trạng tài khoản, một bên là gói đang áp dụng — và dữ liệu mẫu hiện để
+chúng lệch nhau.
+
+Đây là chỗ cần xử lý trước khi bảo vệ, và có hai hướng. Hướng thứ nhất là sửa dữ liệu mẫu cho
+nhất quán, tức chuyển trạng thái của năm doanh nghiệp đã mua gói sang hoạt động. Hướng thứ hai
+là xem lại chính định nghĩa, lấy trạng thái *thuê bao* làm nguồn sự thật thay vì trạng thái
+*doanh nghiệp*. Báo cáo ghi nhận cả hai hướng thay vì chọn bừa một con số đẹp hơn để trình bày.
 
 ---
 
