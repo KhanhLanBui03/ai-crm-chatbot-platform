@@ -10,9 +10,13 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * tương đương {@code SET LOCAL}: tự hết hiệu lực khi transaction kết thúc, không rò sang request
  * khác đang dùng lại cùng kết nối trong pool.
  *
- * <p>Vì sao cần, dù đã có {@link TenantRlsFilter}: filter đặt biến ở mức phiên, NGOÀI transaction
- * (và {@code open-in-view: false}), nên không có gì bảo đảm kết nối của service là kết nối đã được
- * đặt biến. CLAUDE.md luật 3: "SET LOCAL app.tenant_id trong CÙNG transaction với truy vấn".
+ * <p><b>Đây là lưới duy nhất — không còn lớp đỡ nào phía sau.</b> {@link TenantRlsFilter} TỪNG đặt
+ * biến ở mức phiên cho cả request, nhưng đã bị gỡ (06/12/2026): filter chạy NGOÀI transaction với
+ * {@code open-in-view: false} nên kết nối nó đặt biến thường khác kết nối service truy vấn — vừa
+ * không đáng tin, vừa để biến sống sang request khác dùng lại kết nối trong pool (rò giữa tenant).
+ * Vì vậy method {@code @Transactional} nào chạm bảng có RLS mà QUÊN gọi hàm này thì
+ * {@code platform.current_tenant()} ném lỗi và endpoint trả 500 — không có gì che đỡ nữa.
+ * CLAUDE.md luật 3: "SET LOCAL app.tenant_id trong CÙNG transaction với truy vấn".
  *
  * <p>Cùng câu đó XOÁ {@code app.is_platform_admin} trong transaction: một kết nối từng phục vụ
  * quản trị nền tảng có thể còn cờ này ở MỨC PHIÊN, và khi đó {@code current_tenant()} (V123) trả

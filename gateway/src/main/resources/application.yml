@@ -37,6 +37,14 @@ spring:
                 redis-rate-limiter.replenishRate: 20
                 redis-rate-limiter.burstCapacity: 40
 
+        # WebSocket thoi gian thuc (hop thu song) → java-core. Scheme lb:ws:// de gateway
+        # chuyen tiep nang cap WebSocket, khong phai HTTP thuong. Khong rate-limit bat tay,
+        # khong StripPrefix: lop WebSocketHandler java-core gan o dung /ws.
+        - id: realtime-ws
+          uri: lb:ws://java-core
+          predicates:
+            - Path=/ws,/ws/**
+
         - id: ai-service
           uri: lb://ai-service
           predicates:

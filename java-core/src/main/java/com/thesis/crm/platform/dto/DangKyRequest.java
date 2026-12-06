@@ -29,5 +29,6 @@ public record DangKyRequest(
         @NotNull(message = "Cần đồng ý điều khoản dịch vụ")
         Boolean acceptedTerms,
 
+        @NotBlank(message = "Cần nhập mã OTP đã gửi tới hộp thư")
         String otpCode
 ) {}

@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { format, subDays } from 'date-fns'
 import { vi } from 'date-fns/locale'
 import { useMemo, useState } from 'react'
 import {
@@ -59,8 +59,16 @@ export function OverviewPage({
   const soNgay = NGAY_THEO_KHOANG[khoang] ?? 30
   const laQuanTri = nguoiDoc === 'quan-tri'
 
-  const tongQuan = useTongQuanQuery({})
-  const theoNgay = useHoiThoaiTheoNgayQuery({})
+  const { tuNgay, denNgay } = useMemo(() => {
+    const homNay = new Date()
+    return {
+      tuNgay: format(subDays(homNay, soNgay - 1), 'yyyy-MM-dd'),
+      denNgay: format(homNay, 'yyyy-MM-dd'),
+    }
+  }, [soNgay])
+
+  const tongQuan = useTongQuanQuery({ tuNgay, denNgay })
+  const theoNgay = useHoiThoaiTheoNgayQuery({ tuNgay, denNgay })
   const [xuatBaoCao] = useYeuCauXuatBaoCaoMutation()
 
   const t = tongQuan.data
@@ -81,13 +89,24 @@ export function OverviewPage({
       .map((d) => ({ ...d, nhan: format(new Date(d.ngay), 'dd/MM') }))
   }, [theoNgay.data, soNgay])
 
+  /**
+   * Vì sao không ô nào dưới đây có mũi tên phần trăm thay đổi.
+   *
+   * `TheKpi.thayDoi` là phần trăm so với **kỳ trước**, mà `GET /api/v1/analytics/overview` chỉ
+   * trả số liệu của đúng khoảng đang chọn. Trước đây bảy ô ở đây điền hằng số viết cứng (4.2,
+   * 8.1, -12.4, -3.6, 15.3, 22.0, 6.8) nên mũi tên trông y hệt số đo thật, lại đứng ngay cạnh
+   * giá trị thật nên không cách nào phân biệt.
+   *
+   * Bỏ mũi tên thì mất một thông tin; giữ số bịa thì mất lòng tin vào cả trang. Khi nào máy chủ
+   * trả thêm số liệu kỳ trước thì gắn `thayDoi` lại — `KpiDashboard` vẫn vẽ sẵn mũi tên khi
+   * trường này có giá trị.
+   */
   const oTuXuLy: TheKpi = {
     nhan: 'Tác tử AI tự xử lý xong',
     giaTri: t ? `${Math.round(t.botResolvedRate * 100)}%` : '—',
     phuChu: t
       ? `${so(Math.round(t.conversationsResolved * t.botResolvedRate))} / ${so(t.conversationsResolved)} hội thoại đã đóng`
       : undefined,
-    thayDoi: 4.2,
   }
 
   /**
@@ -110,34 +129,26 @@ export function OverviewPage({
           phuChu: laQuanTri
             ? 'Trong khoảng thời gian đã chọn'
             : `${so(t.pendingConversations ?? 0)} đang chờ nhân viên`,
-          thayDoi: 8.1,
         },
         {
           nhan: 'Thời gian phản hồi đầu',
           giaTri: giay(t.avgFirstResponseSeconds),
           phuChu: 'Chỉ tính phản hồi của con người',
-          thayDoi: -12.4,
-          // Thời gian phản hồi giảm mới là tốt — ô này không dùng được quy ước "tăng là tốt"
-          tangLaTot: false,
         },
         {
           nhan: 'Số lần chuyển cho người',
           giaTri: so(t.handoffs ?? 0),
           phuChu: `${(((t.handoffs ?? 0) / Math.max(t.conversationsStarted, 1)) * 100).toFixed(1)}% tổng hội thoại`,
-          thayDoi: -3.6,
-          tangLaTot: false,
         },
         {
           nhan: 'Cơ hội tiềm năng tạo mới',
           giaTri: so(t.leadsCreated ?? 0),
           phuChu: 'Gồm cả tác tử tạo tự động và nhập tay',
-          thayDoi: 15.3,
         },
         {
           nhan: 'Cơ hội đã thắng',
           giaTri: so(t.dealsWon ?? 0),
           phuChu: tien(t.dealValueTotal ?? 0),
-          thayDoi: 22.0,
         },
         {
           nhan: 'Tin nhắn đã xử lý',
@@ -148,8 +159,6 @@ export function OverviewPage({
           nhan: 'Chi phí AI',
           giaTri: tien(t.costVnd ?? 0),
           phuChu: 'Tính theo token thực dùng, tách khỏi phí thuê bao',
-          thayDoi: 6.8,
-          tangLaTot: false,
         },
       ]
     : []
@@ -169,8 +178,30 @@ export function OverviewPage({
       }
       khoangThoiGian={{ giaTri: khoang, onDoi: datKhoang }}
       onXuatBaoCao={async () => {
-        await xuatBaoCao({ reportType: 'OVERVIEW', format: 'XLSX' }).unwrap()
-        toast.success('Đã xếp hàng xuất báo cáo. Xem tiến độ ở Phân tích → Tệp báo cáo.')
+        try {
+          const ketQua = await xuatBaoCao({
+            reportType: 'OVERVIEW',
+            format: 'CSV',
+            params: { from: tuNgay, to: denNgay },
+          }).unwrap()
+          const blob =
+            ketQua instanceof Blob
+              ? ketQua
+              : new Blob([typeof ketQua === 'string' ? ketQua : String(ketQua ?? '')], {
+                  type: 'text/csv;charset=utf-8',
+                })
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = `tong-quan-${denNgay}.csv`
+          document.body.appendChild(a)
+          a.click()
+          a.remove()
+          URL.revokeObjectURL(url)
+          toast.success('Đã xuất và tải xuống báo cáo tổng quan.')
+        } catch {
+          toast.error('Không xuất được báo cáo tổng quan, vui lòng thử lại.')
+        }
       }}
     >
       <Card>

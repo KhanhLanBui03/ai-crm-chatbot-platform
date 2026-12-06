@@ -1,6 +1,24 @@
 import { apiSlice } from '@/api/apiSlice'
 import type { DangKyResult, KetQuaDangNhap, NguoiDungHienTai } from '@/types/schema'
 
+export interface KetQuaDangNhap2fa extends KetQuaDangNhap {
+  mfaRequired?: boolean
+  mfaToken?: string
+}
+
+export interface TrangThai2fa {
+  enabled: boolean
+  enabledAt: string | null
+}
+
+export interface ThietLap2fa {
+  secret: string
+  otpauthUri: string
+  qrDataUrl: string
+  issuer: string
+  accountEmail: string
+}
+
 export interface ThanDangNhap {
   email: string
   password: string
@@ -54,8 +72,31 @@ export interface ThanQuenMatKhau {
  */
 export const authApi = apiSlice.injectEndpoints({
   endpoints: (build) => ({
-    dangNhap: build.mutation<KetQuaDangNhap, ThanDangNhap>({
+    dangNhap: build.mutation<KetQuaDangNhap2fa, ThanDangNhap>({
       query: (than) => ({ url: '/api/v1/auth/login', method: 'POST', body: than }),
+    }),
+
+    xacThucDangNhap2fa: build.mutation<KetQuaDangNhap, { mfaToken: string; code: string }>({
+      query: (than) => ({ url: '/api/v1/auth/login/verify-2fa', method: 'POST', body: than }),
+    }),
+
+    trangThai2fa: build.query<TrangThai2fa, void>({
+      query: () => ({ url: '/api/v1/me/2fa/status' }),
+      providesTags: [{ type: 'NguoiDung', id: '2FA' }],
+    }),
+
+    batDau2fa: build.mutation<ThietLap2fa, void>({
+      query: () => ({ url: '/api/v1/me/2fa/setup', method: 'POST' }),
+    }),
+
+    kichHoat2fa: build.mutation<TrangThai2fa, { code: string }>({
+      query: (than) => ({ url: '/api/v1/me/2fa/enable', method: 'POST', body: than }),
+      invalidatesTags: [{ type: 'NguoiDung', id: '2FA' }, { type: 'NguoiDung', id: 'TOI' }],
+    }),
+
+    tat2fa: build.mutation<TrangThai2fa, { code: string }>({
+      query: (than) => ({ url: '/api/v1/me/2fa/disable', method: 'POST', body: than }),
+      invalidatesTags: [{ type: 'NguoiDung', id: '2FA' }, { type: 'NguoiDung', id: 'TOI' }],
     }),
 
     guiOtp: build.mutation<null, ThanGuiOtp>({
@@ -109,6 +150,11 @@ export const authApi = apiSlice.injectEndpoints({
 
 export const {
   useDangNhapMutation,
+  useXacThucDangNhap2faMutation,
+  useTrangThai2faQuery,
+  useBatDau2faMutation,
+  useKichHoat2faMutation,
+  useTat2faMutation,
   useGuiOtpMutation,
   useXacThucOtpMutation,
   useDangKyMutation,

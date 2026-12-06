@@ -1,17 +1,14 @@
 import { useState } from 'react'
 import {
-  ArrowUpRight,
   Bot,
   Building2,
-  Calendar,
   Cpu,
   DollarSign,
-  Download,
-  Layers,
+  Gauge,
   MessageSquare,
   Percent,
   RefreshCw,
-  TrendingUp,
+  ThumbsUp,
 } from 'lucide-react'
 import {
   Area,
@@ -21,6 +18,7 @@ import {
   CartesianGrid,
   Cell,
   Legend,
+  Line,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -28,10 +26,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { toast } from 'sonner'
 
 import { usePhanTichNenTangQuery } from '@/api/admin'
-import { Badge } from '@/components/ui/badge'
+import { NHAN_NHANH_XU_LY } from '@/features/ai-agent/nhan'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -52,6 +50,27 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
+/**
+ * Phân tích toàn nền tảng — gộp số của mọi doanh nghiệp từ `GET /api/v1/admin/analytics`.
+ *
+ * Bản trước của trang này dựng quanh một bộ dữ liệu mẫu có ARR, tỉ lệ rời bỏ, biên lợi nhuận
+ * gộp và chi phí quy đổi USD. Backend không có nguồn cho những chỉ số đó, nên chúng đã bị gỡ
+ * thay vì tiếp tục hiển thị số bịa. Còn lại đúng những gì `analytics.metrics_daily` và
+ * `platform.*` đo được thật.
+ *
+ * Chỉ số trả về `null` nghĩa là CHƯA ĐỦ DỮ LIỆU để tính — hiện gạch ngang, không quy về 0.
+ */
+
+const MAU_BIEU_DO = ['#2563eb', '#16a34a', '#d97706', '#dc2626', '#7c3aed', '#0891b2']
+
+const NHAN_KENH: Record<string, string> = {
+  WEB_WIDGET: 'Web Widget',
+  FACEBOOK: 'Facebook',
+  ZALO: 'Zalo',
+  EMAIL: 'Thư điện tử',
+  KHONG_XAC_DINH: 'Không xác định',
+}
+
 function dinhDangTien(so: number): string {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(so)
 }
@@ -60,546 +79,364 @@ function dinhDangSo(so: number): string {
   return new Intl.NumberFormat('vi-VN').format(so)
 }
 
-function dinhDangUSD(so: number): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(so)
+/** `null` nghĩa là chưa đo được, khác hẳn với 0. */
+function hoacGach(gt: number | null, dinhDang: (n: number) => string): string {
+  return gt == null ? '—' : dinhDang(gt)
+}
+
+function phanTram(gt: number | null): string {
+  return gt == null ? '—' : `${(gt * 100).toFixed(1)}%`
 }
 
 export function AdminAnalyticsPage() {
-  const [khoang, datKhoang] = useState('30d')
-  const { data: pt, isLoading, refetch, isFetching } = usePhanTichNenTangQuery({ khoang })
+  const [soNgay, datSoNgay] = useState(30)
+  const { data: pt, isLoading, error, refetch, isFetching } = usePhanTichNenTangQuery({ soNgay })
 
-  if (isLoading || !pt) {
+  if (isLoading) {
     return (
       <div className="p-6 space-y-6">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-10 w-64" />
-          <Skeleton className="h-10 w-32" />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <Skeleton className="h-10 w-64" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-32 rounded-xl" />
           ))}
         </div>
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Skeleton className="h-88 rounded-xl lg:col-span-2" />
-          <Skeleton className="h-88 rounded-xl" />
-        </div>
+        <Skeleton className="h-80 rounded-xl" />
       </div>
     )
   }
 
-  const { kpis } = pt
+  if (error || !pt) {
+    return (
+      <div className="p-6">
+        <Alert variant="destructive">
+          <AlertDescription>
+            Không lấy được số liệu phân tích nền tảng từ máy chủ.
+          </AlertDescription>
+        </Alert>
+      </div>
+    )
+  }
+
+  const { chiSo } = pt
+  const chuaCoSoLieu = chiSo.tongLuotXuLy === 0
 
   const theKpis = [
     {
-      nhan: 'Doanh thu định kỳ (MRR)',
-      giaTri: dinhDangTien(kpis.mrrVnd),
-      tangTruong: `+${kpis.mrrTangTruongPhanTram}% so với tháng trước`,
-      laTang: true,
-      icon: DollarSign,
-      mau: 'bg-muted text-muted-foreground',
-    },
-    {
-      nhan: 'Doanh nghiệp hoạt động',
-      giaTri: `${kpis.tongDoanhNghiep} công ty`,
-      tangTruong: `Tỷ lệ chuyển đổi dùng thử ${kpis.tiLeChuyenDoiDungThu}%`,
-      laTang: true,
-      icon: Building2,
-      mau: 'bg-muted text-muted-foreground',
-    },
-    {
-      nhan: 'Tổng Token AI tiêu thụ',
-      giaTri: dinhDangSo(kpis.tongTokensAi),
-      tangTruong: `Chi phí: ${dinhDangUSD(kpis.chiPhiAiUsd)} · Biên lãi ${kpis.bienLoiNhuanGop}%`,
-      laTang: true,
-      icon: Cpu,
-      mau: 'bg-muted text-muted-foreground',
-    },
-    {
-      nhan: 'Tỷ lệ AI tự động giải quyết',
-      giaTri: `${kpis.tiLeAiTuXuLy}%`,
-      tangTruong: `${dinhDangSo(kpis.tongHoiThoai)} hội thoại · Độ trễ ${kpis.doTreTrungBinhMs}ms`,
-      laTang: true,
+      nhan: 'Tổng lượt xử lý',
+      giaTri: dinhDangSo(chiSo.tongLuotXuLy),
       icon: Bot,
-      mau: 'bg-muted text-muted-foreground',
+    },
+    {
+      nhan: 'Tổng token tiêu thụ',
+      giaTri: dinhDangSo(chiSo.tongToken),
+      icon: Cpu,
+    },
+    {
+      nhan: 'Tổng chi phí',
+      giaTri: dinhDangTien(chiSo.tongChiPhiVnd),
+      icon: DollarSign,
+    },
+    {
+      nhan: 'Độ trễ trung bình',
+      giaTri: hoacGach(chiSo.doTreTrungBinhMs, (n) => `${dinhDangSo(n)} ms`),
+      phu: chiSo.doTreTrungBinhMs == null ? 'Chưa đo được' : undefined,
+      icon: Gauge,
+    },
+    {
+      nhan: 'Tỉ lệ từ chối trả lời',
+      giaTri: phanTram(chiSo.tiLeTuChoi),
+      phu: chiSo.tiLeTuChoi == null ? 'Chưa đủ dữ liệu' : undefined,
+      icon: Percent,
+    },
+    {
+      nhan: 'Phản hồi tích cực',
+      giaTri: phanTram(chiSo.tiLePhanHoiTichCuc),
+      phu: chiSo.tiLePhanHoiTichCuc == null ? 'Chưa ai đánh giá' : undefined,
+      icon: ThumbsUp,
     },
   ]
 
+  const duLieuNhanh = pt.phanBoNhanh.map((d, i) => ({
+    ten:
+      (NHAN_NHANH_XU_LY as Record<string, { nhan: string } | undefined>)[d.ten]?.nhan ??
+      d.ten,
+    soLuot: d.soLuot,
+    mau: MAU_BIEU_DO[i % MAU_BIEU_DO.length],
+  }))
+
+  const duLieuKenh = pt.phanBoKenh.map((d, i) => ({
+    ten: NHAN_KENH[d.ten] ?? d.ten,
+    soLuot: d.soLuot,
+    mau: MAU_BIEU_DO[i % MAU_BIEU_DO.length],
+  }))
+
+  const tokenLonNhat = Math.max(1, ...pt.topDoanhNghiep.map((t) => t.tokenDaDung))
+
   return (
     <div className="p-6 space-y-6">
-      {/* Header & Controls */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Phân tích & Báo cáo Nền tảng</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Báo cáo toàn diện về tăng trưởng thuê bao, mức độ tiêu thụ AI và biên lợi nhuận SaaS.
+          <h1 className="text-2xl font-bold tracking-tight">Phân tích nền tảng</h1>
+          <p className="text-muted-foreground text-sm mt-1">
+            {pt.tuNgay} → {pt.denNgay} · tính lúc{' '}
+            {new Date(pt.tinhLuc).toLocaleString('vi-VN')}
           </p>
         </div>
-
-        <div className="flex items-center gap-2.5">
-          <Select value={khoang} onValueChange={datKhoang}>
-            <SelectTrigger className="w-[140px] h-9 text-xs">
-              <Calendar className="mr-1.5 size-3.5 text-muted-foreground" />
+        <div className="flex items-center gap-2">
+          <Select value={String(soNgay)} onValueChange={(v) => datSoNgay(Number(v))}>
+            <SelectTrigger className="w-32">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="7d">7 ngày qua</SelectItem>
-              <SelectItem value="30d">30 ngày qua</SelectItem>
-              <SelectItem value="90d">90 ngày qua</SelectItem>
-              <SelectItem value="12m">12 tháng qua</SelectItem>
+              <SelectItem value="7">7 ngày</SelectItem>
+              <SelectItem value="30">30 ngày</SelectItem>
+              <SelectItem value="90">90 ngày</SelectItem>
             </SelectContent>
           </Select>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="h-9 px-3"
-          >
-            <RefreshCw className={`size-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-          </Button>
-
-          <Button
-            size="sm"
-            className="h-9 gap-1.5"
-            onClick={() => toast.success('Đã xuất file báo cáo phân tích tổng quan (.CSV)')}
-          >
-            <Download className="size-3.5" />
-            <span className="hidden sm:inline">Xuất báo cáo</span>
+          <Button variant="outline" size="icon" onClick={() => void refetch()} disabled={isFetching}>
+            <RefreshCw className={`size-4 ${isFetching ? 'animate-spin' : ''}`} />
           </Button>
         </div>
       </div>
 
-      {/* 4 Thẻ KPI chính */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {theKpis.map((kpi) => (
-          <Card key={kpi.nhan} className="relative overflow-hidden border-sidebar-border/60">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <span className="text-xs font-medium text-muted-foreground">{kpi.nhan}</span>
-              <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${kpi.mau}`}>
-                <kpi.icon className="size-4" />
+      {chuaCoSoLieu && (
+        <Alert>
+          <AlertDescription>
+            Chưa có lượt xử lý nào trong khoảng này. Bảng <code>analytics.metrics_daily</code>{' '}
+            trống từ {pt.tuNgay} đến {pt.denNgay}, nên các biểu đồ phía dưới chưa có gì để vẽ.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {theKpis.map((k) => (
+          <Card key={k.nhan}>
+            <CardHeader className="flex flex-row items-center gap-3 pb-2">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <k.icon className="size-5" />
+              </div>
+              <div className="min-w-0">
+                <CardDescription className="text-xs">{k.nhan}</CardDescription>
+                <CardTitle className="text-xl tabular-nums truncate">{k.giaTri}</CardTitle>
+                {k.phu && <p className="text-muted-foreground text-xs mt-0.5">{k.phu}</p>}
               </div>
             </CardHeader>
-            <CardContent className="pt-0">
-              <div className="text-2xl font-bold tracking-tight tabular-nums">{kpi.giaTri}</div>
-              <div className="mt-1.5 flex items-center text-xs text-muted-foreground">
-                <ArrowUpRight className="mr-1 size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span className="truncate">{kpi.tangTruong}</span>
-              </div>
-            </CardContent>
           </Card>
         ))}
       </div>
 
-      {/* Row 1: Doanh thu & Tỷ lệ AI */}
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Biểu đồ Doanh thu MRR & Số lượng Tenant */}
         <Card className="lg:col-span-2">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <TrendingUp className="size-4 text-emerald-600" />
-                  Tăng trưởng Doanh thu Định kỳ (MRR) & Doanh nghiệp
-                </CardTitle>
-                <CardDescription className="text-xs mt-0.5">
-                  Doanh thu hàng tháng so sánh với chi phí hạ tầng AI
-                </CardDescription>
-              </div>
-              <Badge variant="outline" className="text-xs font-normal">
-                6 tháng gần nhất
-              </Badge>
-            </div>
+          <CardHeader>
+            <CardTitle className="text-base">Tiêu thụ token theo ngày</CardTitle>
+            <CardDescription>Gộp toàn bộ doanh nghiệp</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={pt.tangTruongDoanhThuVaTenant}
-                  margin={{ top: 10, right: 10, left: 10, bottom: 0 }}
-                >
-                  <defs>
-                    <linearGradient id="colorMrr" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.0} />
-                    </linearGradient>
-                    <linearGradient id="colorCost" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#ef4444" stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-muted/40" />
-                  <XAxis dataKey="thang" tickLine={false} axisLine={false} className="text-xs" />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => `${Math.round(v / 1_000_000)}M`}
-                    className="text-xs"
-                  />
-                  <Tooltip
-                    cursor={{
-                      stroke: 'rgba(150, 150, 150, 0.25)',
-                      strokeWidth: 1,
-                      strokeDasharray: '4 4',
-                    }}
-                    formatter={((val: any, name: any) => [
-                      typeof val === 'number' ? dinhDangTien(val) : (val ?? '0 ₫'),
-                      name === 'mrr' ? 'Doanh thu MRR' : 'Chi phí AI',
-                    ]) as any}
-                    labelFormatter={(l) => `Tháng: ${l}`}
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#334155',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
-                    }}
-                    labelStyle={{ color: '#f8fafc', fontWeight: 600, marginBottom: '4px' }}
-                    itemStyle={{ color: '#f8fafc', padding: '2px 0' }}
-                  />
-                  <Legend
-                    verticalAlign="top"
-                    align="right"
-                    formatter={(val) => (val === 'mrr' ? 'Doanh thu MRR' : 'Chi phí Token AI')}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="mrr"
-                    stroke="#8b5cf6"
-                    strokeWidth={2.5}
-                    fillOpacity={1}
-                    fill="url(#colorMrr)"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="chiPhiAiCost"
-                    stroke="#ef4444"
-                    strokeWidth={1.5}
-                    fillOpacity={1}
-                    fill="url(#colorCost)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+            <ResponsiveContainer width="100%" height={280}>
+              <AreaChart data={pt.tokenTheoNgay}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis dataKey="ngay" fontSize={11} />
+                <YAxis fontSize={11} />
+                <Tooltip formatter={(v: number) => dinhDangSo(v)} />
+                <Area
+                  type="monotone"
+                  dataKey="token"
+                  name="Token"
+                  stroke={MAU_BIEU_DO[0]}
+                  fill={MAU_BIEU_DO[0]}
+                  fillOpacity={0.18}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
 
-        {/* Biểu đồ Donut: Tỷ lệ AI Tự giải quyết vs Con người */}
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Bot className="size-4 text-emerald-600" />
-              Hiệu quả Tự động hóa AI
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Tỷ lệ xử lý hội thoại toàn sàn
-            </CardDescription>
+          <CardHeader>
+            <CardTitle className="text-base">Phân bố theo nhánh xử lý</CardTitle>
+            <CardDescription>Số lượt mỗi nhánh</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col items-center justify-center">
-            <div className="h-56 w-full relative flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
+          <CardContent>
+            {duLieuNhanh.length === 0 ? (
+              <p className="text-muted-foreground text-sm italic">Chưa có dữ liệu nhánh.</p>
+            ) : (
+              <ResponsiveContainer width="100%" height={280}>
                 <PieChart>
                   <Pie
-                    data={pt.tiLeXuLyAi}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={85}
-                    paddingAngle={4}
-                    dataKey="value"
+                    data={duLieuNhanh}
+                    dataKey="soLuot"
+                    nameKey="ten"
+                    innerRadius={55}
+                    outerRadius={95}
                   >
-                    {pt.tiLeXuLyAi.map((entry: any, index: number) => (
-                      <Cell key={`cell-${index}`} fill={entry.fill} />
+                    {duLieuNhanh.map((d) => (
+                      <Cell key={d.ten} fill={d.mau} />
                     ))}
                   </Pie>
-                  <Tooltip
-                    formatter={((val: any) => [`${val}%`, 'Tỷ lệ']) as any}
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#334155',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
-                    }}
-                    labelStyle={{ color: '#f8fafc', fontWeight: 600, marginBottom: '4px' }}
-                    itemStyle={{ color: '#f8fafc', padding: '2px 0' }}
-                  />
+                  <Tooltip formatter={(v: number) => dinhDangSo(v)} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
                 </PieChart>
               </ResponsiveContainer>
-              <div className="absolute flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
-                  {kpis.tiLeAiTuXuLy}%
-                </span>
-                <span className="text-[11px] text-muted-foreground font-medium">AI giải quyết</span>
-              </div>
-            </div>
-
-            <div className="w-full space-y-2 mt-2 pt-2 border-t text-xs">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="size-2.5 rounded-full bg-emerald-500" />
-                  <span>AI tự xử lý 100%</span>
-                </div>
-                <span className="font-semibold tabular-nums">78.4%</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="size-2.5 rounded-full bg-amber-500" />
-                  <span>Chuyển tư vấn viên</span>
-                </div>
-                <span className="font-semibold tabular-nums">21.6%</span>
-              </div>
-            </div>
+            )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Row 2: Tiêu thụ Token AI & Kênh giao tiếp */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Biểu đồ Cột chồng: Token Prompt vs Completion */}
         <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Cpu className="size-4 text-muted-foreground" />
-                  Lượng Token AI Tiêu thụ Hàng ngày
-                </CardTitle>
-                <CardDescription className="text-xs mt-0.5">
-                  Phân tách giữa Input Prompt và Output Completion
-                </CardDescription>
-              </div>
-              <Badge variant="secondary" className="text-xs">
-                7 ngày qua
-              </Badge>
-            </div>
+          <CardHeader>
+            <CardTitle className="text-base">Tăng trưởng doanh nghiệp và doanh thu</CardTitle>
+            <CardDescription>6 tháng gần nhất, luỹ kế tới cuối mỗi tháng</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-68 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={pt.tieuThuTokenTheoNgay}
-                  margin={{ top: 10, right: 10, left: 10, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-muted/40" />
-                  <XAxis dataKey="ngay" tickLine={false} axisLine={false} className="text-xs" />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => `${Math.round(v / 1000)}k`}
-                    className="text-xs"
-                  />
-                  <Tooltip
-                    cursor={{ fill: 'rgba(255, 255, 255, 0.06)' }}
-                    formatter={((val: any, name: any) => [
-                      typeof val === 'number' ? dinhDangSo(val) : (val ?? '0'),
-                      name === 'promptTokens'
-                        ? 'Prompt (Input)'
-                        : name === 'completionTokens'
-                        ? 'Completion (Output)'
-                        : 'Chi phí ($)',
-                    ]) as any}
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#334155',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
-                    }}
-                    labelStyle={{ color: '#f8fafc', fontWeight: 600, marginBottom: '4px' }}
-                    itemStyle={{ color: '#f8fafc', padding: '2px 0' }}
-                  />
-                  <Legend
-                    verticalAlign="top"
-                    align="right"
-                    formatter={(v) => (v === 'promptTokens' ? 'Prompt Token' : 'Completion Token')}
-                  />
-                  <Bar dataKey="promptTokens" stackId="a" fill="#6366f1" radius={[0, 0, 0, 0]} />
-                  <Bar dataKey="completionTokens" stackId="a" fill="#a855f7" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={pt.tangTruongThang}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis dataKey="thang" fontSize={11} />
+                <YAxis yAxisId="trai" fontSize={11} />
+                <YAxis yAxisId="phai" orientation="right" fontSize={11} />
+                <Tooltip
+                  formatter={(v: number, ten: string) =>
+                    ten === 'Doanh thu' ? dinhDangTien(v) : dinhDangSo(v)
+                  }
+                />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Bar
+                  yAxisId="trai"
+                  dataKey="soDoanhNghiep"
+                  name="Doanh nghiệp"
+                  fill={MAU_BIEU_DO[0]}
+                  radius={[4, 4, 0, 0]}
+                />
+                <Line
+                  yAxisId="phai"
+                  type="monotone"
+                  dataKey="mrrVnd"
+                  name="Doanh thu"
+                  stroke={MAU_BIEU_DO[1]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
 
-        {/* Biểu đồ Kênh giao tiếp */}
         <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <MessageSquare className="size-4 text-muted-foreground" />
-                  Lưu lượng Hội thoại theo Kênh
-                </CardTitle>
-                <CardDescription className="text-xs mt-0.5">
-                  Phân bổ nguồn tin nhắn của khách hàng trên toàn bộ các kênh
-                </CardDescription>
-              </div>
-              <Badge variant="outline" className="text-xs">
-                Tổng 22.464 lượt
-              </Badge>
-            </div>
+          <CardHeader>
+            <CardTitle className="text-base">Phân bố theo kênh tiếp nhận</CardTitle>
+            <CardDescription>Số lượt mỗi kênh</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-68 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={pt.phanBoKenh}
-                  layout="vertical"
-                  margin={{ top: 10, right: 25, left: 10, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-muted/40" />
-                  <XAxis type="number" tickLine={false} axisLine={false} className="text-xs" />
-                  <YAxis
-                    dataKey="kenh"
-                    type="category"
-                    tickLine={false}
-                    axisLine={false}
-                    className="text-xs font-medium"
-                    width={130}
-                    interval={0}
-                  />
-                  <Tooltip
-                    cursor={{ fill: 'rgba(255, 255, 255, 0.06)' }}
-                    formatter={((val: any) => [
-                      typeof val === 'number' ? dinhDangSo(val) : (val ?? '0'),
-                      'Lượt hội thoại',
-                    ]) as any}
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#334155',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
-                    }}
-                    labelStyle={{ color: '#f8fafc', fontWeight: 600, marginBottom: '4px' }}
-                    itemStyle={{ color: '#f8fafc', padding: '2px 0' }}
-                  />
-                  <Bar dataKey="soLuong" radius={[0, 4, 4, 0]} barSize={20}>
-                    {pt.phanBoKenh.map((entry: any, index: number) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
+            {duLieuKenh.length === 0 ? (
+              <p className="text-muted-foreground text-sm italic">Chưa có dữ liệu kênh.</p>
+            ) : (
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={duLieuKenh} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                  <XAxis type="number" fontSize={11} />
+                  <YAxis type="category" dataKey="ten" width={110} fontSize={11} />
+                  <Tooltip formatter={(v: number) => dinhDangSo(v)} />
+                  <Bar dataKey="soLuot" name="Số lượt" radius={[0, 4, 4, 0]}>
+                    {duLieuKenh.map((d) => (
+                      <Cell key={d.ten} fill={d.mau} />
                     ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
-            </div>
+            )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Row 3: Phân bổ mô hình LLM */}
       <Card>
-        <CardHeader className="pb-3">
+        <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <Layers className="size-4 text-muted-foreground" />
-            Cơ cấu Sử dụng Mô hình AI (LLM Model Breakdown)
+            <Cpu className="size-4" />
+            Phân bố theo mô hình ngôn ngữ
           </CardTitle>
-          <CardDescription className="text-xs">
-            Tỷ trọng lượt gọi, lượng token tiêu thụ và chi phí API tương ứng theo từng Model
-          </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {pt.phanBoMoHinhAi.map((model) => (
-              <div
-                key={model.moHinh}
-                className="p-3.5 rounded-xl border bg-muted/20 flex flex-col justify-between space-y-3"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-sm">{model.moHinh}</span>
-                    <Badge variant="outline" className="text-[10px] uppercase font-mono">
-                      {model.nhaCungCap}
-                    </Badge>
-                  </div>
-                  <div className="mt-2 flex items-baseline justify-between text-xs text-muted-foreground">
-                    <span>{dinhDangSo(model.soLuotGoi)} lượt gọi</span>
-                    <span className="font-medium text-foreground">{model.phanTram}%</span>
-                  </div>
-                  <Progress value={model.phanTram} className="h-1.5 mt-1.5" />
-                </div>
-
-                <div className="pt-2 border-t flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">Token: {dinhDangSo(model.tokens)}</span>
-                  <span className="font-semibold text-primary">
-                    {dinhDangUSD(model.chiPhiUsd)}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+          {pt.phanBoMoHinh.length === 0 ? (
+            <p className="text-muted-foreground text-sm italic">Chưa có dữ liệu mô hình.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Mô hình</TableHead>
+                  <TableHead className="text-right">Số lượt</TableHead>
+                  <TableHead className="w-[200px]">Tỉ trọng</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pt.phanBoMoHinh.map((m) => {
+                  const tiTrong = Math.round((m.soLuot / Math.max(1, chiSo.tongLuotXuLy)) * 100)
+                  return (
+                    <TableRow key={m.ten}>
+                      <TableCell className="font-mono text-sm">{m.ten}</TableCell>
+                      <TableCell className="text-right tabular-nums text-sm">
+                        {dinhDangSo(m.soLuot)}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Progress value={tiTrong} className="h-1.5 flex-1" />
+                          <span className="text-muted-foreground w-8 text-right text-xs tabular-nums">
+                            {tiTrong}%
+                          </span>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
 
-      {/* Row 4: Bảng Top Doanh nghiệp & Biên lợi nhuận (Unit Economics) */}
       <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Percent className="size-4 text-emerald-600" />
-                Top Doanh nghiệp & Biên Lợi nhuận SaaS (Unit Economics)
-              </CardTitle>
-              <CardDescription className="text-xs mt-0.5">
-                Theo dõi mức độ sinh lời thực tế trên mỗi doanh nghiệp sau khi trừ chi phí token AI
-              </CardDescription>
-            </div>
-            <Badge variant="secondary" className="text-xs">
-              Top 5 Tiêu thụ cao nhất
-            </Badge>
-          </div>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Building2 className="size-4" />
+            Doanh nghiệp dùng nhiều token nhất
+          </CardTitle>
+          <CardDescription>Tối đa 10 doanh nghiệp, sắp theo token giảm dần</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-12">#</TableHead>
+                <TableHead className="w-8">#</TableHead>
                 <TableHead>Doanh nghiệp</TableHead>
-                <TableHead>Gói cước</TableHead>
-                <TableHead className="text-right">Doanh thu gói / tháng</TableHead>
-                <TableHead className="text-right">Tokens tiêu thụ</TableHead>
-                <TableHead className="text-right">Chi phí AI ước tính</TableHead>
-                <TableHead className="text-right">Biên lãi gộp (%)</TableHead>
-                <TableHead className="text-right">Tỷ lệ AI xử lý</TableHead>
+                <TableHead>Gói</TableHead>
+                <TableHead className="text-right">Token</TableHead>
+                <TableHead className="w-[160px]">Tỉ trọng</TableHead>
+                <TableHead className="text-right">Chi phí</TableHead>
+                <TableHead className="text-right">Số lượt</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {pt.topTenantSuDung.map((tenant, idx) => (
-                <TableRow key={tenant.tenantId}>
-                  <TableCell className="text-muted-foreground text-sm font-mono">{idx + 1}</TableCell>
-                  <TableCell className="font-medium text-sm">{tenant.companyName}</TableCell>
+              {pt.topDoanhNghiep.map((t, i) => (
+                <TableRow key={t.tenantId}>
+                  <TableCell className="text-muted-foreground text-sm">{i + 1}</TableCell>
+                  <TableCell className="font-medium text-sm">{t.tenDoanhNghiep}</TableCell>
+                  <TableCell className="font-mono text-xs">{t.maGoi}</TableCell>
+                  <TableCell className="text-right tabular-nums text-sm">
+                    {dinhDangSo(t.tokenDaDung)}
+                  </TableCell>
                   <TableCell>
-                    <Badge
-                      variant={
-                        tenant.planCode === 'PRO'
-                          ? 'default'
-                          : tenant.planCode === 'GROWTH'
-                          ? 'secondary'
-                          : 'outline'
-                      }
-                      className="text-xs font-medium"
-                    >
-                      {tenant.planName}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-sm font-semibold">
-                    {dinhDangTien(tenant.doanhThuThangVnd)}
+                    <Progress
+                      value={Math.round((t.tokenDaDung / tokenLonNhat) * 100)}
+                      className="h-1.5"
+                    />
                   </TableCell>
                   <TableCell className="text-right tabular-nums text-sm">
-                    <span className="font-medium">{dinhDangSo(tenant.tokensUsed)}</span>
-                    <span className="text-muted-foreground text-xs"> / {dinhDangSo(tenant.tokensLimit)}</span>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-sm text-red-600 dark:text-red-400 font-medium">
-                    {dinhDangTien(tenant.chiPhiAiVnd)}
+                    {dinhDangTien(t.chiPhiVnd)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums text-sm">
-                    <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 font-semibold">
-                      {tenant.bienLoiNhuanPhanTram}%
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                    {tenant.tiLeAiXuLy}%
+                    <span className="inline-flex items-center gap-1">
+                      <MessageSquare className="size-3 text-muted-foreground" />
+                      {dinhDangSo(t.soLuotXuLy)}
+                    </span>
                   </TableCell>
                 </TableRow>
               ))}

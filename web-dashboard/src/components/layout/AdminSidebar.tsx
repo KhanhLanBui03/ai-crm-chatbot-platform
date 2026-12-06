@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LogOut,
   Cpu,
+  ShieldCheck,
 } from 'lucide-react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -43,6 +44,7 @@ const MUC_ADMIN = [
   { duongDan: '/admin/doanh-nghiep', nhan: 'Quản lý doanh nghiệp', BieuTuong: Building2 },
   { duongDan: '/admin/goi-dich-vu', nhan: 'Quản lý gói dịch vụ', BieuTuong: CreditCard },
   { duongDan: '/admin/tai-nguyen-ai', nhan: 'Tài nguyên & Chi phí AI', BieuTuong: Cpu },
+  { duongDan: '/admin/bao-mat', nhan: 'Bảo mật 2 lớp (2FA)', BieuTuong: ShieldCheck },
 ] as const
 
 export function AdminSidebar() {

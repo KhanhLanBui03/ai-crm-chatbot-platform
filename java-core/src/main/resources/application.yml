@@ -161,6 +161,14 @@ crm:
     # gửi đúng token đó khi gọi DELETE /v1/ai/privacy/** (UC041). Để trống = /internal/** đóng hẳn (401)
     # và lượt xoá dữ liệu phía AI bị ai-service từ chối — không bao giờ mở cửa khi thiếu cấu hình.
     api-token: ${INTERNAL_API_TOKEN:}
+  payment:
+    bank-code: ${PAYMENT_BANK_CODE:MB}
+    account-number: ${PAYMENT_ACCOUNT_NUMBER:0123456789}
+    account-name: ${PAYMENT_ACCOUNT_NAME:CONG TY AI CRM VIET NAM}
+    qr-template: ${PAYMENT_QR_TEMPLATE:compact2}
+    sepay-api-key: ${SEPAY_WEBHOOK_API_KEY:}
+    order-ttl-minutes: ${PAYMENT_ORDER_TTL_MINUTES:15}
+    allow-dev-simulate: ${PAYMENT_ALLOW_DEV_SIMULATE:true}
 
 management:
   endpoints:

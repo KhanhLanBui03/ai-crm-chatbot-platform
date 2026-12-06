@@ -1,6 +1,9 @@
 package com.thesis.crm.engagement.assignment;
 
+import com.thesis.crm.platform.entity.UserPresence;
+import jakarta.persistence.EntityManager;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -16,8 +19,16 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AssignmentRepository {
 
-    /** "Đang trực" = có hoạt động trên Hộp thư trong khoảng này. */
-    static final String ONLINE_WINDOW = "interval '2 minutes'";
+    /**
+     * "Đang trực" = có hoạt động trên Hộp thư trong bấy nhiêu phút vừa rồi.
+     *
+     * <p>Một con số, hai cách viết: {@link #ONLINE_WINDOW} ghép vào các câu SQL thuần, còn {@link #isOnline}
+     * tính mốc từ chính con số này. Sinh cả hai từ cùng một hằng để không có chuyện sửa một chỗ quên chỗ
+     * kia — khi đó cùng một nhân viên sẽ "đang trực" ở màn này mà ngoại tuyến ở màn khác.
+     */
+    static final int ONLINE_MINUTES = 2;
+
+    static final String ONLINE_WINDOW = "interval '" + ONLINE_MINUTES + " minutes'";
 
     public record Assignee(UUID userId, String fullName, String role, boolean online, int openCount) {}
 
@@ -30,14 +41,26 @@ public class AssignmentRepository {
     public record Overdue(UUID conversationId, String priority, Instant since, UUID assignedUserId) {}
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final EntityManager em;
 
-    public AssignmentRepository(NamedParameterJdbcTemplate jdbc) {
+    public AssignmentRepository(NamedParameterJdbcTemplate jdbc, EntityManager em) {
         this.jdbc = jdbc;
+        this.em = em;
     }
 
     // ── trực tuyến ──────────────────────────────────────────────────────────────
 
-    /** Ghi tối đa MỘT lần mỗi phút dù Hộp thư hỏi máy chủ mỗi 5 giây. */
+    /**
+     * Ghi tối đa MỘT lần mỗi phút dù Hộp thư hỏi máy chủ mỗi 5 giây.
+     *
+     * <p>Native có chủ đích — {@link UserPresence} có Entity nhưng đường GHI không đi qua nó. Một yêu cầu
+     * hỏi mỗi 5 giây nghĩa là hai yêu cầu của CÙNG một nhân viên bay song song là chuyện thường; qua
+     * {@code persist()} thì cả hai cùng thấy "chưa có dòng", cùng chèn, một yêu cầu vấp khoá chính và
+     * người dùng nhận lỗi 500 cho một việc chỉ là đánh dấu còn thức. {@code ON CONFLICT DO UPDATE} giải
+     * quyết tranh chấp đó ngay trong một câu. Mệnh đề {@code WHERE} ở cuối là bộ hãm một phút: thiếu nó
+     * thì bảng này bị ghi mười hai lần mỗi phút cho mỗi người đang mở Hộp thư. Cùng cách làm với
+     * {@code TagRepository}, {@code WidgetRepository} và {@code UsageRecordRepository}.
+     */
     public void touchPresence(UUID tenantId, UUID userId) {
         jdbc.update("""
                 INSERT INTO platform.user_presence (user_id, tenant_id, last_active_at)
@@ -47,11 +70,24 @@ public class AssignmentRepository {
                 """, new MapSqlParameterSource("t", tenantId).addValue("u", userId));
     }
 
+    /**
+     * Mốc so sánh tính ở Java rồi truyền vào làm tham số, KHÔNG viết {@code current_timestamp - 2 minute}
+     * trong câu HQL: phép trừ khoảng thời gian trong HQL của Hibernate 6 từng suy sai kiểu tham số
+     * (HHH-17074), mà một câu HQL sai chỉ vỡ lúc chạy chứ không vỡ lúc biên dịch — tức là vỡ trên tay
+     * người dùng.
+     *
+     * <p>Đánh đổi: đường ghi ({@link #touchPresence}) đóng dấu bằng {@code now()} của CSDL còn đường đọc
+     * này dùng đồng hồ của máy ứng dụng. Hai đồng hồ phải lệch nhau hơn hai phút mới làm sai kết quả —
+     * mức lệch đó thì toàn bộ nhật ký, hạn mức theo chu kỳ và báo cáo theo ngày đều đã sai từ trước, nên
+     * đây không phải chỗ để chống.
+     */
     public boolean isOnline(UUID tenantId, UUID userId) {
-        Boolean b = jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM platform.user_presence "
-                        + "WHERE tenant_id = :t AND user_id = :u AND last_active_at > now() - " + ONLINE_WINDOW + ")",
-                new MapSqlParameterSource("t", tenantId).addValue("u", userId), Boolean.class);
-        return Boolean.TRUE.equals(b);
+        return !em.createQuery("SELECT p.userId FROM UserPresence p"
+                        + " WHERE p.tenantId = :t AND p.userId = :u AND p.lastActiveAt > :moc", UUID.class)
+                .setParameter("t", tenantId)
+                .setParameter("u", userId)
+                .setParameter("moc", Instant.now().minus(Duration.ofMinutes(ONLINE_MINUTES)))
+                .getResultList().isEmpty();
     }
 
     // ── chọn người nhận ─────────────────────────────────────────────────────────

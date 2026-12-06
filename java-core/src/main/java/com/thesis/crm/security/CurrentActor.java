@@ -15,6 +15,17 @@ public final class CurrentActor {
     public static UUID requireTenantId() {
         UUID tenantId = SecurityUtils.getCurrentTenantId();
         if (tenantId == null) {
+            // Phan biet hai ca de tra dung ma HTTP:
+            //  - Co userId ma thieu tenant => da xac thuc nhung khong thuoc doanh nghiep nao
+            //    (dien hinh la quan tri nen tang goi endpoint cua tenant). Dung quyen han: 403.
+            //  - Khong co userId => khong co phien hop le: 401.
+            // Trang web/mobile da chan dieu huong nen ca nay hiem khi cham toi, nhung tra 401 cho
+            // mot nguoi DA dang nhap la sai ngu nghia va danh lac huong luc go loi.
+            if (SecurityUtils.getCurrentUserId() != null) {
+                throw new AppException(
+                        "Tài khoản này không thuộc doanh nghiệp nào nên không dùng được chức năng của doanh nghiệp.",
+                        HttpStatus.FORBIDDEN);
+            }
             throw new AppException(
                     "Phiên làm việc không hợp lệ hoặc thiếu thông tin doanh nghiệp.", HttpStatus.UNAUTHORIZED);
         }

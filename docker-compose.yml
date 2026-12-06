@@ -292,7 +292,7 @@ services:
       VITE_GATEWAY_URL: http://gateway:8080
       VITE_WS_URL: ws://gateway:8080/ws
       VITE_USE_MOCK: "false"
-      # Trang chủ nhúng widget THẬT ở mục "Trải nghiệm Chat" — dùng chung khoá với trang Cửa hàng Demo.
+      # Trang chủ nhúng widget THẬT ở mục "Trải nghiệm Chat" — dùng chung khoá với trang demo cổng 3000.
       # Trống thì trang chủ ẩn khung chat. Hai địa chỉ do TRÌNH DUYỆT truy cập, không phải tên service.
       VITE_DEMO_WIDGET_KEY: ${DEMO_WIDGET_KEY:-}
       VITE_WIDGET_SCRIPT_URL: ${WIDGET_SCRIPT_URL:-http://localhost:5174/widget.js}
@@ -309,7 +309,7 @@ services:
     container_name: crm-web-widget
     ports:
       - "5174:5174"   # widget.js đã build (vai máy chủ phục vụ widget)
-      - "3000:3000"   # trang "Cửa hàng Demo" (vai website doanh nghiệp) — chỉ để chạy thử, quay video
+      - "3000:3000"   # web-widget/index.html trong vai website doanh nghiệp — để chạy thử, quay video
     environment:
       WIDGET_SCRIPT_URL: ${WIDGET_SCRIPT_URL:-http://localhost:5174/widget.js}
       WIDGET_PUBLIC_API_URL: ${WIDGET_PUBLIC_API_URL:-http://localhost:8080}
