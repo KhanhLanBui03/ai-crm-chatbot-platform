@@ -1,30 +1,15 @@
-import { useState } from 'react'
-import {
-  CreditCard,
-  Edit3,
-  FileText,
-  Globe,
-  MessageSquare,
-  Cpu,
-  Users,
-} from 'lucide-react'
-import { toast } from 'sonner'
+import { Cpu, FileText, Globe, Info, MessageSquare, Users } from 'lucide-react'
 
-import { useCapNhatGoiAdminMutation, useDanhSachGoiAdminQuery } from '@/api/admin'
-import type { GoiDichVuAdmin } from '@/mocks/du-lieu-admin'
+import { useDanhSachGoiAdminQuery } from '@/api/admin'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 
 function dinhDangTien(so: number): string {
@@ -35,50 +20,39 @@ function dinhDangSo(so: number): string {
   return new Intl.NumberFormat('vi-VN').format(so)
 }
 
-
-/** Trang quản lý gói dịch vụ — xem và chỉnh sửa giá/hạn mức. */
+/**
+ * Danh mục gói dịch vụ — chỉ xem.
+ *
+ * Trang này từng có nút "Chỉnh sửa" mở hộp thoại sửa giá và hạn mức. Nút đó chưa bao giờ ghi
+ * được: `V111__grants_cho_crm_app.sql` đã thu hồi INSERT/UPDATE/DELETE trên
+ * `platform.subscription_plans` của vai trò `crm_app`, và backend cũng không có endpoint
+ * `PATCH /api/v1/admin/plans/{code}`. Trước đây lỗi bị nuốt rồi hiện "đã cập nhật" trên
+ * dữ liệu mẫu trong bộ nhớ trình duyệt — tải lại trang là mất.
+ *
+ * Muốn mở lại chức năng sửa thì cần một hàm `SECURITY DEFINER` theo mẫu V118/V140, rồi mới
+ * thêm endpoint và dựng lại biểu mẫu.
+ */
 export function AdminPlansPage() {
-  const { data: dsGoi, isLoading } = useDanhSachGoiAdminQuery()
-  const [capNhat, { isLoading: dangCapNhat }] = useCapNhatGoiAdminMutation()
-  const [goiSua, datGoiSua] = useState<GoiDichVuAdmin | null>(null)
-  const [form, datForm] = useState({
-    monthlyPriceVnd: 0,
-    maxUsers: 0,
-    maxConversationsPerMonth: 0,
-    maxTokensPerMonth: 0,
-    maxDocuments: 0,
-    maxChannels: 0,
-  })
-
-  function moSua(goi: GoiDichVuAdmin) {
-    datGoiSua(goi)
-    datForm({
-      monthlyPriceVnd: goi.monthlyPriceVnd,
-      maxUsers: goi.maxUsers,
-      maxConversationsPerMonth: goi.maxConversationsPerMonth,
-      maxTokensPerMonth: goi.maxTokensPerMonth,
-      maxDocuments: goi.maxDocuments,
-      maxChannels: goi.maxChannels,
-    })
-  }
-
-  async function xuLyCapNhat() {
-    if (!goiSua) return
-    try {
-      await capNhat({ code: goiSua.code, data: form }).unwrap()
-      toast.success(`Đã cập nhật gói ${goiSua.name}`)
-      datGoiSua(null)
-    } catch {
-      toast.error('Không thể cập nhật gói dịch vụ')
-    }
-  }
+  const { data: dsGoi, isLoading, error } = useDanhSachGoiAdminQuery()
 
   if (isLoading) {
     return (
       <div className="p-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-96 rounded-xl" />
+          <Skeleton key={i} className="h-80 rounded-xl" />
         ))}
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="p-6">
+        <Alert variant="destructive">
+          <AlertDescription>
+            Không lấy được danh mục gói dịch vụ từ máy chủ.
+          </AlertDescription>
+        </Alert>
       </div>
     )
   }
@@ -86,148 +60,74 @@ export function AdminPlansPage() {
   return (
     <div className="p-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Quản lý gói dịch vụ</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Danh mục gói dịch vụ</h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Cấu hình giá và hạn mức cho từng gói thuê bao
+          Giá và hạn mức của từng gói thuê bao, kèm số doanh nghiệp đang dùng
         </p>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {dsGoi?.map((goi) => (
-          <Card key={goi.code} className="relative overflow-hidden flex flex-col">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg">{goi.name}</CardTitle>
-                <Badge variant="secondary" className="tabular-nums">
-                  {goi.tenantCount} DN
-                </Badge>
-              </div>
-              <CardDescription className="text-xs">{goi.description}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex-1 space-y-3">
-              <div className="text-center pb-3 border-b">
-                <span className="text-2xl font-bold tabular-nums">
-                  {goi.monthlyPriceVnd === 0 ? 'Miễn phí' : dinhDangTien(goi.monthlyPriceVnd)}
-                </span>
-                {goi.monthlyPriceVnd > 0 && (
-                  <span className="text-muted-foreground text-sm"> / tháng</span>
-                )}
-              </div>
-              <div className="space-y-2.5 text-sm">
-                <div className="flex items-center gap-2.5">
-                  <Users className="size-4 text-muted-foreground shrink-0" />
-                  <span>{dinhDangSo(goi.maxUsers)} người dùng</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <MessageSquare className="size-4 text-muted-foreground shrink-0" />
-                  <span>{dinhDangSo(goi.maxConversationsPerMonth)} hội thoại/tháng</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Cpu className="size-4 text-muted-foreground shrink-0" />
-                  <span>{dinhDangSo(goi.maxTokensPerMonth)} token AI/tháng</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <FileText className="size-4 text-muted-foreground shrink-0" />
-                  <span>{dinhDangSo(goi.maxDocuments)} tài liệu</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Globe className="size-4 text-muted-foreground shrink-0" />
-                  <span>{goi.maxChannels} kênh</span>
-                </div>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button
-                variant="outline"
-                className="w-full gap-1.5"
-                onClick={() => moSua(goi)}
-              >
-                <Edit3 className="size-3.5" />
-                Chỉnh sửa
-              </Button>
-            </CardFooter>
-          </Card>
-        ))}
-      </div>
+      <Alert>
+        <Info className="size-4" />
+        <AlertDescription>
+          Chỉ xem. Danh mục gói do quản trị nền tảng định nghĩa ở tầng cơ sở dữ liệu, ứng dụng
+          không có quyền ghi.
+        </AlertDescription>
+      </Alert>
 
-      {/* Dialog chỉnh sửa gói */}
-      <Dialog open={!!goiSua} onOpenChange={(mo) => !mo && datGoiSua(null)}>
-        <DialogContent className="sm:max-w-[480px]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <CreditCard className="size-5" />
-              Chỉnh sửa gói {goiSua?.name}
-            </DialogTitle>
-            <DialogDescription>Cập nhật giá và hạn mức cho gói dịch vụ</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4">
-            <div className="grid gap-1.5">
-              <Label>Giá mỗi tháng (VNĐ)</Label>
-              <Input
-                type="number"
-                value={form.monthlyPriceVnd}
-                onChange={(e) => datForm({ ...form, monthlyPriceVnd: Number(e.target.value) })}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-1.5">
-                <Label>Người dùng tối đa</Label>
-                <Input
-                  type="number"
-                  value={form.maxUsers}
-                  onChange={(e) => datForm({ ...form, maxUsers: Number(e.target.value) })}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label>Hội thoại/tháng</Label>
-                <Input
-                  type="number"
-                  value={form.maxConversationsPerMonth}
-                  onChange={(e) =>
-                    datForm({ ...form, maxConversationsPerMonth: Number(e.target.value) })
-                  }
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-1.5">
-                <Label>Token AI/tháng</Label>
-                <Input
-                  type="number"
-                  value={form.maxTokensPerMonth}
-                  onChange={(e) =>
-                    datForm({ ...form, maxTokensPerMonth: Number(e.target.value) })
-                  }
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label>Tài liệu tối đa</Label>
-                <Input
-                  type="number"
-                  value={form.maxDocuments}
-                  onChange={(e) => datForm({ ...form, maxDocuments: Number(e.target.value) })}
-                />
-              </div>
-            </div>
-            <div className="grid gap-1.5">
-              <Label>Số kênh tối đa</Label>
-              <Input
-                type="number"
-                value={form.maxChannels}
-                onChange={(e) => datForm({ ...form, maxChannels: Number(e.target.value) })}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => datGoiSua(null)}>
-              Huỷ
-            </Button>
-            <Button onClick={xuLyCapNhat} disabled={dangCapNhat}>
-              {dangCapNhat ? 'Đang lưu...' : 'Lưu thay đổi'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {!dsGoi || dsGoi.length === 0 ? (
+        <p className="text-muted-foreground text-sm italic">Chưa có gói dịch vụ nào.</p>
+      ) : (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {dsGoi.map((goi) => (
+            <Card key={goi.code} className="relative overflow-hidden flex flex-col">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-lg">{goi.name}</CardTitle>
+                  <Badge
+                    variant={goi.soDoanhNghiepDangDung > 0 ? 'default' : 'secondary'}
+                    className="tabular-nums"
+                  >
+                    {goi.soDoanhNghiepDangDung} DN
+                  </Badge>
+                </div>
+                <CardDescription className="text-xs font-mono">{goi.code}</CardDescription>
+              </CardHeader>
+              <CardContent className="flex-1 space-y-3">
+                <div className="text-center pb-3 border-b">
+                  <span className="text-2xl font-bold tabular-nums">
+                    {goi.monthlyPriceVnd === 0 ? 'Miễn phí' : dinhDangTien(goi.monthlyPriceVnd)}
+                  </span>
+                  {goi.monthlyPriceVnd > 0 && (
+                    <span className="text-muted-foreground text-sm"> / tháng</span>
+                  )}
+                </div>
+                <div className="space-y-2.5 text-sm">
+                  <div className="flex items-center gap-2.5">
+                    <Users className="size-4 text-muted-foreground shrink-0" />
+                    <span>{dinhDangSo(goi.maxUsers)} người dùng</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <MessageSquare className="size-4 text-muted-foreground shrink-0" />
+                    <span>{dinhDangSo(goi.conversationQuota)} hội thoại/chu kỳ</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <Cpu className="size-4 text-muted-foreground shrink-0" />
+                    <span>{dinhDangSo(goi.aiTokenQuota)} token AI/chu kỳ</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <FileText className="size-4 text-muted-foreground shrink-0" />
+                    <span>{dinhDangSo(goi.maxDocuments)} tài liệu</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <Globe className="size-4 text-muted-foreground shrink-0" />
+                    <span>{goi.maxChannels} kênh</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

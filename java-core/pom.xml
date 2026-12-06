@@ -147,6 +147,13 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- Sinh mã QR cục bộ (không phụ thuộc java.awt, không rò secret TOTP ra bên thứ ba) -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
+        </dependency>
+
         <!-- Kiểm thử -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -39,6 +39,7 @@ import { LeadsPage } from '@/features/leads/LeadsPage'
 import { InboxPage } from '@/features/conversations/InboxPage'
 import { ChannelsPage } from '@/features/settings/ChannelsPage'
 import { RolesPage } from '@/features/settings/RolesPage'
+import { SecurityPage } from '@/features/settings/SecurityPage'
 import { SettingsIndexPage } from '@/features/settings/SettingsIndexPage'
 import { SubscriptionPage } from '@/features/settings/SubscriptionPage'
 import { TenantProfilePage } from '@/features/settings/TenantProfilePage'
@@ -124,6 +125,7 @@ export function Router() {
         <Route path="/admin/doanh-nghiep" element={<AdminTenantsPage />} />
         <Route path="/admin/goi-dich-vu" element={<AdminPlansPage />} />
         <Route path="/admin/tai-nguyen-ai" element={<AdminAiUsagePage />} />
+        <Route path="/admin/bao-mat" element={<SecurityPage />} />
       </Route>
 
       {/* ── Cổng Doanh nghiệp (Tenant Portal) ─────────────────────────────── */}
@@ -186,6 +188,7 @@ export function Router() {
         <Route path="/cai-dat/muc-su-dung" element={<UsageDailyPage />} />
         <Route path="/cai-dat/kenh" element={<ChannelsPage />} />
         <Route path="/cai-dat/widget" element={<WidgetConfigPage />} />
+        <Route path="/cai-dat/bao-mat" element={<SecurityPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/hop-thu" replace />} />

@@ -20,6 +20,24 @@ import type {
  * cả danh sách lẫn số người dùng trong hạn mức đổi theo.
  */
 
+export interface DonThanhToan {
+  id: string
+  orderCode: string
+  planCode: MaGoi
+  planName: string
+  amountVnd: number
+  status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELED'
+  bankCode: string
+  accountNumber: string
+  accountName: string
+  transferContent: string
+  qrUrl: string
+  expiresAt: string
+  paidAt: string | null
+  createdAt: string
+  devSimulateEnabled: boolean
+}
+
 export interface BoLocNguoiDung {
   tuKhoa?: string
   trangThai?: TrangThaiNguoiDung
@@ -125,6 +143,42 @@ export const platformApi = apiSlice.injectEndpoints({
       invalidatesTags: ['GoiDichVu', 'HanMuc'],
     }),
 
+    // ── Thanh toán VietQR / SePay ─────────────────────────────────────────────
+    danhSachThanhToan: build.query<DonThanhToan[], void>({
+      query: () => ({ url: '/api/v1/payments/orders' }),
+      providesTags: ['ThanhToan'],
+    }),
+
+    chiTietThanhToan: build.query<DonThanhToan, string>({
+      query: (id) => ({ url: `/api/v1/payments/orders/${id}` }),
+      providesTags: ['ThanhToan'],
+    }),
+
+    taoDonThanhToan: build.mutation<DonThanhToan, MaGoi>({
+      query: (planCode) => ({
+        url: '/api/v1/payments/orders',
+        method: 'POST',
+        body: { planCode },
+      }),
+      invalidatesTags: ['ThanhToan'],
+    }),
+
+    huyDonThanhToan: build.mutation<DonThanhToan, string>({
+      query: (id) => ({
+        url: `/api/v1/payments/orders/${id}/cancel`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['ThanhToan'],
+    }),
+
+    giaLapThanhToan: build.mutation<DonThanhToan, string>({
+      query: (id) => ({
+        url: `/api/v1/payments/orders/${id}/simulate-paid`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['ThanhToan', 'GoiDichVu', 'HanMuc'],
+    }),
+
     // ── SCR014 · SCR015 — hạn mức ─────────────────────────────────────────────
     hanMucHienTai: build.query<HanMucSuDung, void>({
       query: () => ({ url: '/api/v1/usage' }),
@@ -166,6 +220,11 @@ export const {
   useThueBaoHienTaiQuery,
   useDanhSachGoiQuery,
   useDoiGoiMutation,
+  useDanhSachThanhToanQuery,
+  useChiTietThanhToanQuery,
+  useTaoDonThanhToanMutation,
+  useHuyDonThanhToanMutation,
+  useGiaLapThanhToanMutation,
   useHanMucHienTaiQuery,
   useMucSuDungTheoNgayQuery,
 } = platformApi

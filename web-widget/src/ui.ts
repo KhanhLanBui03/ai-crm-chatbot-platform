@@ -151,6 +151,14 @@ export class GiaoDienChat {
     this.oNhap.focus()
   }
 
+  datNoiDungNhap(noiDung: string): void {
+    this.mo()
+    if (noiDung) {
+      this.oNhap.value = noiDung
+    }
+    this.oNhap.focus()
+  }
+
   dong(): void {
     this.khung.hidden = true
   }

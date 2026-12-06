@@ -95,6 +95,12 @@ export function InboxPage() {
     if (idDangChon && chuaDoc > 0) void danhDauDaDoc(idDangChon)
   }, [idDangChon, chuaDoc, danhDauDaDoc])
 
+  // Bấm một thông báo (chuông) khi đang ở sẵn hộp thư: `?c=` đổi giá trị → mở đúng hội thoại đó.
+  // Chọn tay một hội thoại khác không đổi URL nên effect này không chạy lại, lựa chọn tay vẫn giữ.
+  useEffect(() => {
+    if (idTuLienKet) datIdDangChon(idTuLienKet)
+  }, [idTuLienKet])
+
   /**
    * Đang ở tab "Chờ tôi" mà nhận / trả lời thì hội thoại thành "của tôi" và RỜI khỏi danh sách đang
    * lọc — đoạn tự chọn bên dưới sẽ nhảy sang hội thoại khác ngay lúc nhân viên đang làm, dễ trả lời

@@ -25,6 +25,7 @@ export const apiSlice = createApi({
     'VaiTro',
     'GoiDichVu',
     'HanMuc',
+    'ThanhToan',
     'NhatKyKiemToan',
     // Kênh và hộp thư
     'Kenh',

@@ -168,4 +168,16 @@ def decide_route(
     # Câu chào đủ τ nhưng chưa đủ ngưỡng đi nhanh vẫn đi RAG — giữ đúng hành vi của luật cũ.
     if o_tri_thuc >= abstention_threshold or o_mau_cau >= abstention_threshold:
         return _d(Branch.RAG, "KNOWLEDGE_QUERY")
+    # Câu hỏi chính sách mua hàng/trả góp hay bị chia xác suất giữa ô tri thức và BUYING_INTENT;
+    # khi chưa đủ ngưỡng chuyển giao nhưng tổng hai phần này đạt τ và không nghiêng sang xin gặp
+    # nhân viên, ưu tiên đi RAG tra tài liệu trước (không có nguồn thì RAG tự từ chối NOT_COVERED).
+    buying = p.get("BUYING_INTENT", 0.0)
+    handoff_human = p.get("HANDOFF_HUMAN", 0.0)
+    if (
+        o_tri_thuc > 0.0
+        and buying > 0.0
+        and o_tri_thuc + buying >= abstention_threshold
+        and o_tri_thuc >= handoff_human
+    ):
+        return _d(Branch.RAG, "KNOWLEDGE_BUYING_QUERY")
     return _d(Branch.CLARIFY, "BELOW_ABSTENTION_THRESHOLD")

@@ -4,9 +4,13 @@ import static com.thesis.crm.security.CurrentActor.isTenantAdmin;
 import static com.thesis.crm.security.CurrentActor.requireTenantId;
 
 import com.thesis.crm.analytics.dto.response.AiPerformanceDtos.HieuQuaAi;
+import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.BacPheu;
+import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.DiemHoiThoaiNgay;
+import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.TongQuan;
 import com.thesis.crm.analytics.dto.response.TopicDtos.KyPhanCum;
 import com.thesis.crm.analytics.dto.response.TopicDtos.ThongKeChuDe;
 import com.thesis.crm.analytics.service.AiPerformanceService;
+import com.thesis.crm.analytics.service.OverviewAndFunnelService;
 import com.thesis.crm.analytics.service.TopicReportService;
 import com.thesis.crm.common.response.ApiResponse;
 import java.time.LocalDate;
@@ -18,17 +22,53 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** UC039 — SCR051 hiệu quả và chi phí của tác tử AI · UC038 — SCR052 chủ đề hội thoại. Ngày tính theo múi giờ doanh nghiệp; mặc định 30 ngày qua. */
+/**
+ * UC036 (Tổng quan, Hội thoại theo ngày) · UC037 (Phễu chuyển đổi) · UC038 (Chủ đề hội thoại) ·
+ * UC039 (Hiệu quả và chi phí AI). Ngày tính theo múi giờ doanh nghiệp; mặc định 30 ngày qua.
+ */
 @RestController
 @RequestMapping("/api/v1/analytics")
 public class AiPerformanceController {
 
     private final AiPerformanceService service;
     private final TopicReportService topics;
+    private final OverviewAndFunnelService overviewAndFunnel;
 
-    public AiPerformanceController(AiPerformanceService service, TopicReportService topics) {
+    public AiPerformanceController(
+            AiPerformanceService service,
+            TopicReportService topics,
+            OverviewAndFunnelService overviewAndFunnel) {
         this.service = service;
         this.topics = topics;
+        this.overviewAndFunnel = overviewAndFunnel;
+    }
+
+    /** UC036 — SCR006 & SCR048 bảng điều khiển tổng quan. */
+    @GetMapping("/overview")
+    public ResponseEntity<ApiResponse<TongQuan>> overview(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ResponseEntity.ok(ApiResponse.ok(overviewAndFunnel.overview(requireTenantId(), from, to)));
+    }
+
+    /** UC036 — SCR049 số liệu hội thoại theo ngày. */
+    @GetMapping("/conversations")
+    public ResponseEntity<ApiResponse<List<DiemHoiThoaiNgay>>> conversations(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String groupBy) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                overviewAndFunnel.conversations(requireTenantId(), from, to, groupBy)));
+    }
+
+    /** UC037 — SCR050 phễu chuyển đổi. */
+    @GetMapping("/funnel")
+    public ResponseEntity<ApiResponse<List<BacPheu>>> funnel(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String leadSource) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                overviewAndFunnel.funnel(requireTenantId(), from, to, leadSource)));
     }
 
     @GetMapping("/ai-performance")

@@ -20,8 +20,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { format } from 'date-fns'
+
 import { useCheDo } from '@/hooks/useCheDo'
 import { useKetNoiThoiGianThuc } from '@/hooks/useThoiGianThuc'
+import { useThongBao } from '@/hooks/useThongBao'
 import { chuCaiDau } from '@/utils/ten'
 
 /** Nhãn hiển thị cho từng đoạn đường dẫn. Đoạn không có ở đây thì dùng nguyên văn. */
@@ -95,6 +98,7 @@ export function AppShell() {
   // Vòng đời của khung ứng dụng chính là vòng đời cần có của socket: dựng khi đã đăng nhập,
   // tháo khi đăng xuất.
   useKetNoiThoiGianThuc()
+  const { ds: dsThongBao, chuaDoc, danhDauDaDoc } = useThongBao()
 
   const doan = viTri.pathname.split('/').filter(Boolean)
 
@@ -144,10 +148,39 @@ export function AppShell() {
             {toi ? <Sun /> : <Moon />}
           </Button>
 
-          <Button variant="ghost" size="icon" aria-label="Thông báo" className="relative">
-            <Bell />
-            <span className="bg-destructive ring-background absolute top-1.5 right-1.5 size-[7px] rounded-full ring-2" />
-          </Button>
+          <DropdownMenu onOpenChange={(mo) => mo && danhDauDaDoc()}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Thông báo" className="relative">
+                <Bell />
+                {chuaDoc > 0 && (
+                  <span className="bg-destructive ring-background absolute top-1.5 right-1.5 size-[7px] rounded-full ring-2" />
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" side="bottom" className="mt-1 max-h-96 w-80 overflow-y-auto">
+              <DropdownMenuLabel>Thông báo</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {dsThongBao.length === 0 ? (
+                <p className="text-muted-foreground px-2 py-6 text-center text-[13px]">
+                  Chưa có thông báo. Khi trợ lý AI chuyển một hội thoại cho nhân viên, nó hiện ở đây.
+                </p>
+              ) : (
+                dsThongBao.map((t) => (
+                  <DropdownMenuItem
+                    key={t.eventId}
+                    className="flex flex-col items-start gap-0.5"
+                    onClick={() => dieuHuong(`/hop-thu?c=${t.hoiThoaiId}`)}
+                  >
+                    <span className="text-sm font-medium">{t.tenKhach}</span>
+                    <span className="text-muted-foreground text-xs">{t.lyDo}</span>
+                    <span className="text-muted-foreground text-[11px] tabular-nums">
+                      {format(new Date(t.luc), 'HH:mm dd/MM')}
+                    </span>
+                  </DropdownMenuItem>
+                ))
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           <Separator orientation="vertical" className="h-4" />
 

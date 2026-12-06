@@ -94,10 +94,32 @@ public class EmailService {
         guiEmail(toEmail, tieuDe, noiDungHtml, "Link kích hoạt: " + inviteUrl);
     }
 
+    /**
+     * Che chữ số trước khi ghi log — OTP 6 số, mã xác thực. Mỗi dãy số liền nhau giữ lại 2 chữ số
+     * đầu để còn đối chiếu được khi gỡ lỗi, phần còn lại thay bằng dấu sao. Viết bằng vòng lặp chứ
+     * không dùng regex: chuỗi mẫu trong Java phải thoát dấu gạch chéo, rất dễ gõ sai thành lỗi biên dịch.
+     */
+    private static String cheMaSo(String s) {
+        if (s == null) return null;
+        StringBuilder ra = new StringBuilder(s.length());
+        int daySo = 0;
+        for (char c : s.toCharArray()) {
+            if (Character.isDigit(c)) {
+                daySo++;
+                ra.append(daySo <= 2 ? c : '*');
+            } else {
+                daySo = 0;
+                ra.append(c);
+            }
+        }
+        return ra.toString();
+    }
+
     private void guiEmail(String toEmail, String subject, String htmlContent, String debugInfo) {
-        log.info("==================================================================");
-        log.info("📧 [EMAIL DISPATCH] Gửi tới: {} | Tiêu đề: [{}] | Info: [{}]", toEmail, subject, debugInfo);
-        log.info("==================================================================");
+        // Tiêu đề và debugInfo CÓ chứa mã OTP (để người nhận đọc được ngay ở dòng tiêu đề thư).
+        // Log thì phải che: ai đọc được log container là đặt lại được mật khẩu của bất kỳ ai.
+        log.info("📧 [EMAIL] Gửi tới: {} | Tiêu đề: [{}] | Info: [{}]",
+                toEmail, cheMaSo(subject), cheMaSo(debugInfo));
 
         // 1. Ưu tiên gửi qua Spring Boot JavaMailSender (Gmail SMTP)
         if (javaMailSender != null && springMailUsername != null && !springMailUsername.isBlank()) {

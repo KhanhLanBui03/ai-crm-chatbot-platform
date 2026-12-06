@@ -1,0 +1,1973 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Siêu Thị Điện Máy Ngân Hà — Điện máy chính hãng, trả góp 0%</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #f6f5f1;
+      --surface: #ffffff;
+      --surface-muted: #efece4;
+      --stage: #f2f0ea;
+      --ink: #14171a;
+      --ink-2: #47505a;
+      --ink-3: #76808a;
+      --line: #e3dfd5;
+      --line-strong: #cfc9bc;
+      --brand: #0f5c54;
+      --brand-dark: #0a423c;
+      --brand-soft: #e6f0ee;
+      --sale: #d93829;
+      --sale-soft: #fdecea;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --font-sans: 'Be Vietnam Pro', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background: var(--bg);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    img,
+    svg {
+      display: block;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    input,
+    select {
+      font-family: inherit;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+      margin: 0;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+    }
+
+    .wrap {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Top utility bar ── */
+    .topbar {
+      background: var(--ink);
+      color: #d6d3cb;
+      font-size: 12.5px;
+      border-bottom: 1px solid #262a2e;
+    }
+
+    .topbar .wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 36px;
+      padding-top: 6px;
+      padding-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left,
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .topbar strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .topbar a:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+
+    /* ── Header ── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .header-main {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      height: 72px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 9px;
+      background: var(--brand);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.04em;
+    }
+
+    .brand-text strong {
+      display: block;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--ink-3);
+      font-weight: 500;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 180px;
+      max-width: 460px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 14px;
+      width: 17px;
+      height: 17px;
+      color: var(--ink-3);
+      pointer-events: none;
+    }
+
+    .search-box input {
+      width: 100%;
+      height: 42px;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      padding: 0 38px 0 40px;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--ink);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--brand);
+      background: #ffffff;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 4px 6px;
+      display: none;
+    }
+
+    .search-clear.show {
+      display: block;
+    }
+
+    .main-nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .main-nav a:hover {
+      color: var(--brand);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    .hotline-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.2;
+      padding-right: 12px;
+      border-right: 1px solid var(--line);
+    }
+
+    .hotline-pill small {
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .hotline-pill strong {
+      font-size: 15px;
+      color: var(--sale);
+      font-weight: 800;
+    }
+
+    .cart-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 42px;
+      padding: 0 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .cart-btn:hover {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+    }
+
+    .cart-badge {
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--brand);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ── Campaign Hero ── */
+    .hero {
+      padding: 22px 0 14px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .hero-feature {
+      background: var(--brand);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 32px 34px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.85fr;
+      gap: 24px;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--brand-dark);
+    }
+
+    .hero-feature::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.1), transparent 52%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.15);
+      color: #e6f7f4;
+      margin-bottom: 14px;
+    }
+
+    .hero-feature h1 {
+      font-size: clamp(26px, 3vw, 36px);
+      line-height: 1.15;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .hero-feature p {
+      margin: 0 0 22px;
+      color: #d6ebe8;
+      font-size: 14.5px;
+      max-width: 44ch;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-white {
+      background: #ffffff;
+      color: var(--brand-dark);
+    }
+
+    .btn-white:hover {
+      background: #f0f7f6;
+    }
+
+    .btn-ghost-light {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+
+    .btn-ghost-light:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-brand {
+      background: var(--brand);
+      color: #ffffff;
+    }
+
+    .btn-brand:hover {
+      background: var(--brand-dark);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--ink);
+    }
+
+    .hero-spotlight {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-spotlight-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: #cde6e2;
+      margin-bottom: 10px;
+    }
+
+    .hero-spotlight-sku {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .hero-spotlight-art {
+      height: 118px;
+      display: grid;
+      place-items: center;
+      margin: 6px 0 12px;
+    }
+
+    .hero-spotlight h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .hero-spotlight-price {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .hero-spotlight-price strong {
+      font-size: 20px;
+      color: #ffffff;
+    }
+
+    .hero-spotlight-price span {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #ffffff;
+      color: var(--brand-dark);
+      font-weight: 700;
+    }
+
+    .hero-side {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .promo-tile {
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .promo-tile--sand {
+      background: var(--surface-muted);
+      border-color: var(--line-strong);
+    }
+
+    .promo-tile--white {
+      background: var(--surface);
+    }
+
+    .promo-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--brand);
+      margin-bottom: 6px;
+    }
+
+    .promo-tile h2 {
+      font-size: 19px;
+      line-height: 1.25;
+      margin-bottom: 6px;
+    }
+
+    .promo-tile p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    .promo-link {
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--brand);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .promo-link:hover {
+      text-decoration: underline;
+    }
+
+    /* ── Trust Strip ── */
+    .trust-strip {
+      margin: 8px 0 30px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .trust-item {
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      border-right: 1px solid var(--line);
+    }
+
+    .trust-item:last-child {
+      border-right: 0;
+    }
+
+    .trust-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .trust-item b {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .trust-item span {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    /* ── Catalog Section ── */
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .section-head h2 {
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .section-sub {
+      font-size: 13.5px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .catalog-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .cat-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cat-tab {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .cat-tab:hover {
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+
+    .cat-tab.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .sort-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .sort-bar select {
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .p-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.16s, box-shadow 0.16s, transform 0.16s;
+    }
+
+    .p-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 12px 26px -18px rgba(20, 23, 26, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .p-stage {
+      position: relative;
+      height: 170px;
+      background: var(--stage);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    .p-discount {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--sale);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .p-tag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      color: var(--brand-dark);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .p-sku {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+
+    .p-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      min-height: 40px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .p-title:hover {
+      color: var(--brand);
+    }
+
+    .p-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+
+    .p-specs span {
+      font-size: 11px;
+      color: var(--ink-2);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .p-price-row {
+      margin-top: auto;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .p-price {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--sale);
+    }
+
+    .p-old {
+      font-size: 12.5px;
+      color: var(--ink-3);
+      text-decoration: line-through;
+    }
+
+    .p-rating {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+      margin: 6px 0 12px;
+    }
+
+    .p-rating b {
+      color: var(--amber);
+    }
+
+    .p-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .p-actions .btn {
+      height: 36px;
+      padding: 0 12px;
+      font-size: 12.5px;
+    }
+
+    .empty-catalog {
+      grid-column: 1 / -1;
+      background: var(--surface);
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius-lg);
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--ink-2);
+    }
+
+    /* ── Installment & Policies Section ── */
+    .policy-section {
+      margin: 42px 0;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 24px 26px;
+    }
+
+    .panel-head {
+      margin-bottom: 16px;
+    }
+
+    .panel-head h2 {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .panel-head p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    .installment-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin-top: 8px;
+    }
+
+    .installment-table th,
+    .installment-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .installment-table th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--ink-3);
+      font-weight: 700;
+      background: var(--bg);
+    }
+
+    .installment-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .note-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .faq-list details {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg);
+      padding: 12px 14px;
+      transition: background 0.15s;
+    }
+
+    .faq-list details[open] {
+      background: var(--surface);
+      border-color: var(--line-strong);
+    }
+
+    .faq-list summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13.5px;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .faq-list summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-list summary::after {
+      content: "+";
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--brand);
+      line-height: 1;
+    }
+
+    .faq-list details[open] summary::after {
+      content: "−";
+    }
+
+    .faq-list details p {
+      margin: 10px 0 2px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.55;
+    }
+
+    /* ── Footer ── */
+    footer {
+      background: #14171a;
+      color: #b5bcc4;
+      font-size: 13px;
+      margin-top: 48px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1.1fr;
+      gap: 28px;
+      padding: 38px 20px 30px;
+    }
+
+    footer h4 {
+      color: #ffffff;
+      font-size: 13.5px;
+      margin-bottom: 12px;
+    }
+
+    footer a {
+      display: block;
+      margin-bottom: 7px;
+      color: #b5bcc4;
+    }
+
+    footer a:hover {
+      color: #ffffff;
+    }
+
+    .footer-bottom {
+      border-top: 1px solid #262a2e;
+      padding: 14px 0;
+      font-size: 12.5px;
+      color: #8b939c;
+    }
+
+    .footer-bottom .wrap {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Cart Drawer & Detail Modal ── */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 23, 26, 0.45);
+      z-index: 60;
+      display: none;
+    }
+
+    .backdrop.open {
+      display: block;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(400px, 100vw);
+      background: var(--surface);
+      z-index: 61;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--line);
+      transform: translateX(100%);
+      transition: transform 0.2s ease;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+    }
+
+    .drawer-foot {
+      padding: 16px 20px;
+      border-top: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .cart-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .cart-row:last-child {
+      border-bottom: 0;
+    }
+
+    .qty-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      padding: 2px 6px;
+      height: 30px;
+    }
+
+    .qty-ctrl button {
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      font-weight: 700;
+      width: 20px;
+      color: var(--ink);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(20, 23, 26, 0.52);
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(560px, 100%);
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-body {
+      padding: 20px;
+    }
+
+    .close-x {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .toast-msg {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 80;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 1024px) {
+      .hero-grid,
+      .policy-section {
+        grid-template-columns: 1fr;
+      }
+
+      .product-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .trust-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .trust-item:nth-child(2) {
+        border-right: 0;
+      }
+
+      .trust-item:nth-child(-n + 2) {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .main-nav {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero-feature {
+        grid-template-columns: 1fr;
+        padding: 24px 20px;
+      }
+
+      .hotline-pill {
+        display: none;
+      }
+
+      .product-grid,
+      .trust-strip,
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .trust-item {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .trust-item:last-child {
+        border-bottom: 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Studio-style product symbols -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <defs>
+      <symbol id="s-may-lanh" viewBox="0 0 180 86">
+        <rect x="8" y="14" width="164" height="52" rx="10" fill="#ffffff" stroke="#c8c3b8" stroke-width="2" />
+        <rect x="18" y="48" width="144" height="10" rx="4" fill="#e6e2d8" />
+        <line x1="22" y1="53" x2="158" y2="53" stroke="#b9b2a4" stroke-width="1.5" />
+        <rect x="128" y="24" width="24" height="10" rx="3" fill="#14171a" />
+        <text x="140" y="31.5" text-anchor="middle" font-size="7" font-family="monospace" fill="#5eead4">24°</text>
+        <circle cx="117" cy="29" r="2.6" fill="#0f5c54" />
+        <path d="M44 72 q4 6 0 11 M76 72 q4 6 0 11 M108 72 q4 6 0 11" stroke="#0f5c54" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".55" />
+      </symbol>
+
+      <symbol id="s-loc-nuoc" viewBox="0 0 120 150">
+        <rect x="26" y="8" width="68" height="134" rx="10" fill="#1f2429" />
+        <rect x="30" y="12" width="60" height="50" rx="7" fill="#2e353d" />
+        <rect x="36" y="22" width="48" height="22" rx="4" fill="#111417" />
+        <circle cx="48" cy="33" r="3" fill="#dc2626" />
+        <circle cx="60" cy="33" r="3" fill="#0ea5e9" />
+        <circle cx="72" cy="33" r="3" fill="#14b8a6" />
+        <rect x="38" y="68" width="44" height="32" rx="4" fill="#111417" />
+        <rect x="44" y="68" width="4" height="10" rx="1.5" fill="#d1d5db" />
+        <rect x="72" y="68" width="4" height="10" rx="1.5" fill="#d1d5db" />
+        <rect x="40" y="95" width="40" height="3" fill="#4b5563" />
+        <rect x="30" y="106" width="60" height="32" rx="5" fill="#f8fafc" />
+      </symbol>
+
+      <symbol id="s-tivi" viewBox="0 0 176 122">
+        <rect x="10" y="10" width="156" height="90" rx="5" fill="#14171a" />
+        <rect x="14" y="14" width="148" height="82" rx="2" fill="#1e293b" />
+        <path d="M14 96 L88 38 L162 96 Z" fill="#0f5c54" opacity=".55" />
+        <circle cx="126" cy="40" r="14" fill="#d93829" opacity=".7" />
+        <rect x="78" y="100" width="20" height="10" fill="#334155" />
+        <rect x="52" y="110" width="72" height="5" rx="2.5" fill="#475569" />
+      </symbol>
+
+      <symbol id="s-tu-lanh" viewBox="0 0 120 150">
+        <rect x="26" y="8" width="68" height="134" rx="8" fill="#545b63" stroke="#3f454c" stroke-width="1.5" />
+        <rect x="28" y="10" width="64" height="46" rx="6" fill="#636b75" />
+        <rect x="28" y="59" width="64" height="80" rx="6" fill="#5c646e" />
+        <rect x="35" y="18" width="3" height="28" rx="1.5" fill="#d1d5db" />
+        <rect x="35" y="68" width="3" height="38" rx="1.5" fill="#d1d5db" />
+        <rect x="64" y="24" width="18" height="10" rx="2" fill="#14171a" />
+        <circle cx="73" cy="29" r="2" fill="#2dd4bf" />
+      </symbol>
+
+      <symbol id="s-may-giat" viewBox="0 0 130 144">
+        <rect x="22" y="10" width="86" height="124" rx="10" fill="#ffffff" stroke="#c8c3b8" stroke-width="2" />
+        <rect x="22" y="10" width="86" height="24" rx="8" fill="#ece9e1" />
+        <rect x="30" y="17" width="24" height="10" rx="2" fill="#d6d1c6" />
+        <circle cx="65" cy="22" r="6" fill="#14171a" />
+        <rect x="78" y="17" width="20" height="10" rx="2" fill="#14171a" />
+        <circle cx="65" cy="82" r="32" fill="#2b3137" />
+        <circle cx="65" cy="82" r="24" fill="#0f5c54" opacity=".25" stroke="#64748b" stroke-width="2" />
+        <path d="M46 86 Q65 74 84 86 A22 22 0 0 1 46 86 Z" fill="#0f5c54" opacity=".45" />
+      </symbol>
+
+      <symbol id="s-noi-chien" viewBox="0 0 120 140">
+        <path d="M30 42 Q30 14 60 14 Q90 14 90 42 L94 118 Q94 128 84 128 L36 128 Q26 128 26 118 Z" fill="#1f2429" />
+        <rect x="34" y="72" width="52" height="46" rx="8" fill="#2c333a" />
+        <rect x="48" y="84" width="24" height="6" rx="3" fill="#9ca3af" />
+        <rect x="44" y="34" width="32" height="16" rx="4" fill="#111417" />
+        <text x="60" y="45" text-anchor="middle" font-size="8" font-family="monospace" fill="#fbbf24">180°</text>
+      </symbol>
+
+      <symbol id="s-quat" viewBox="0 0 120 148">
+        <circle cx="60" cy="48" r="38" fill="#ffffff" stroke="#9ca3af" stroke-width="3" />
+        <circle cx="60" cy="48" r="30" fill="none" stroke="#d1d5db" stroke-width="1.2" />
+        <path d="M60 48 q-18 -24 0 -29 q12 8 0 29 M60 48 q26 -6 27 12 q-12 8 -27 -12 M60 48 q-9 24 -25 14 q2 -15 25 -14" fill="#0f5c54" opacity=".65" />
+        <circle cx="60" cy="48" r="7" fill="#14171a" />
+        <rect x="56" y="86" width="8" height="42" fill="#4b5563" />
+        <rect x="34" y="126" width="52" height="10" rx="5" fill="#1f2429" />
+      </symbol>
+
+      <symbol id="s-am-dun" viewBox="0 0 120 130">
+        <path d="M34 38 L82 38 L88 106 Q88 112 82 112 L34 112 Q28 112 28 106 Z" fill="#d1d5db" stroke="#9ca3af" stroke-width="1.8" />
+        <path d="M84 48 Q102 52 98 78 Q95 92 86 92" stroke="#1f2429" stroke-width="7" fill="none" stroke-linecap="round" />
+        <rect x="38" y="26" width="40" height="12" rx="4" fill="#1f2429" />
+        <rect x="26" y="110" width="64" height="8" rx="4" fill="#14171a" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Top Utility Bar -->
+  <div class="topbar">
+    <div class="wrap">
+      <div class="topbar-left">
+        <span>Hệ thống <strong>7 siêu thị</strong> tại TP.HCM · Hà Nội · Đà Nẵng</span>
+        <span>Mở cửa: <strong>8:00 – 21:30</strong> mỗi ngày</span>
+      </div>
+      <div class="topbar-right">
+        <a href="#tra-gop">Trả góp 0%</a>
+        <a href="#ho-tro">Chính sách bảo hành</a>
+        <span>Tổng đài: <strong>1900 0000</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Header -->
+  <header>
+    <div class="wrap header-main">
+      <a class="brand" href="#">
+        <span class="brand-mark">NH</span>
+        <span class="brand-text">
+          <strong>Điện Máy Ngân Hà</strong>
+          <span>Chính hãng · Lắp đặt toàn quốc</span>
+        </span>
+      </a>
+
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+        </svg>
+        <input id="tim-sp" type="search" placeholder="Tìm máy lạnh, máy lọc nước, tivi, mã NH-..." autocomplete="off" />
+        <button class="search-clear" id="xoa-tim" type="button" aria-label="Xóa từ khóa">&times;</button>
+      </div>
+
+      <nav class="main-nav">
+        <a href="#san-pham">Sản phẩm</a>
+        <a href="#tra-gop">Trả góp 0%</a>
+        <a href="#ho-tro">Hỗ trợ &amp; FAQ</a>
+        <a href="#chi-nhanh">Chi nhánh</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="hotline-pill">
+          <small>Tư vấn mua hàng</small>
+          <strong class="num">1900 0000</strong>
+        </div>
+        <button class="cart-btn" id="mo-gio-hang" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 6h15l-1.5 9h-12z" stroke-linejoin="round" />
+            <circle cx="9" cy="20" r="1.5" />
+            <circle cx="18" cy="20" r="1.5" />
+            <path d="M6 6 5 3H2" stroke-linecap="round" />
+          </svg>
+          <span>Giỏ hàng</span>
+          <span class="cart-badge num" id="so-gio">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Asymmetric Retail Hero -->
+    <section class="hero">
+      <div class="hero-grid">
+        <div class="hero-feature">
+          <div style="position: relative; z-index: 1">
+            <span class="eyebrow">CHƯƠNG TRÌNH THÁNG 12 · TRẢ GÓP 0%</span>
+            <h1>Điện máy chính hãng,<br />lắp đặt miễn phí tận nhà</h1>
+            <p>
+              Bảo hành chính hãng 24 tháng, giao nhanh 2 giờ nội thành tại TP.HCM, Hà Nội &amp; Đà Nẵng.
+              Hỗ trợ 0% phí chuyển đổi trả góp kỳ hạn 6 tháng.
+            </p>
+            <div class="hero-cta-row">
+              <a class="btn btn-white" href="#san-pham">Xem sản phẩm ưu đãi</a>
+              <a class="btn btn-ghost-light" href="#tra-gop">Điều kiện trả góp 0%</a>
+            </div>
+          </div>
+
+          <div class="hero-spotlight">
+            <div class="hero-spotlight-top">
+              <span>Nổi bật tuần này</span>
+              <span class="hero-spotlight-sku">NH-ML-1501</span>
+            </div>
+            <div class="hero-spotlight-art">
+              <svg width="170" height="84"><use href="#s-may-lanh" /></svg>
+            </div>
+            <h3>Máy lạnh Inverter 1.5 HP</h3>
+            <div style="font-size: 12px; color: #cde6e2">BH máy nén 10 năm · Tặng công lắp đặt</div>
+            <div class="hero-spotlight-price">
+              <strong class="num">10.990.000₫</strong>
+              <span>Trả góp 0%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-side">
+          <div class="promo-tile promo-tile--sand">
+            <div>
+              <div class="promo-kicker">Tài chính linh hoạt</div>
+              <h2>Trả góp 0% cho đơn từ 3.000.000₫</h2>
+              <p>Qua thẻ tín dụng 20+ ngân hàng hoặc công ty tài chính duyệt hồ sơ trong 15–30 phút.</p>
+            </div>
+            <a class="promo-link" href="#tra-gop">Xem biểu phí &amp; hồ sơ cần có →</a>
+          </div>
+
+          <div class="promo-tile promo-tile--white">
+            <div>
+              <div class="promo-kicker">Cam kết dịch vụ</div>
+              <h2>Đổi trả 10 ngày · Bảo hành 24 tháng</h2>
+              <p>Áp dụng đổi trả miễn phí cho đơn mua online theo chính sách của Điện Máy Ngân Hà.</p>
+            </div>
+            <a class="promo-link" href="#ho-tro">Xem quy định bảo hành &amp; đổi trả →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust Strip -->
+    <section class="trust-strip" aria-label="Cam kết dịch vụ">
+      <div class="trust-item">
+        <div class="trust-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M12 3l7 3v5.5c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6l7-3z" stroke-linejoin="round" />
+            <path d="m9 12 2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div><b>Bảo hành 24 tháng</b><span>Chính hãng toàn quốc</span></div>
+      </div>
+      <div class="trust-item">
+        <div class="trust-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M4 9h12a4 4 0 0 1 0 8h-3" stroke-linecap="round" />
+            <path d="M7 6 4 9l3 3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div><b>Đổi trả 10 ngày</b><span>Áp dụng đơn mua online</span></div>
+      </div>
+      <div class="trust-item">
+        <div class="trust-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z" stroke-linejoin="round" />
+            <circle cx="7" cy="18" r="1.8" />
+            <circle cx="17.5" cy="18" r="1.8" />
+          </svg>
+        </div>
+        <div><b>Giao nhanh 2 giờ</b><span>Nội thành TP.HCM, HN, ĐN</span></div>
+      </div>
+      <div class="trust-item">
+        <div class="trust-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M14.5 3.5a5 5 0 0 0-6.2 6.2L3 15v4h4l5.3-5.3a5 5 0 0 0 6.2-6.2l-3 3-2.3-2.3 3-3z" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div><b>Lắp đặt miễn phí</b><span>Máy lạnh, máy lọc nước</span></div>
+      </div>
+    </section>
+
+    <!-- Product Catalog -->
+    <section id="san-pham">
+      <div class="section-head">
+        <div>
+          <h2>Sản phẩm bán chạy</h2>
+          <div class="section-sub" id="dem-sp">Hiển thị 8 sản phẩm chính hãng</div>
+        </div>
+      </div>
+
+      <div class="catalog-controls">
+        <div class="cat-tabs" id="bo-loc-dm">
+          <button class="cat-tab active" data-cat="all" type="button">Tất cả</button>
+          <button class="cat-tab" data-cat="may-lanh" type="button">Máy lạnh</button>
+          <button class="cat-tab" data-cat="loc-nuoc" type="button">Máy lọc nước</button>
+          <button class="cat-tab" data-cat="tivi" type="button">Smart Tivi</button>
+          <button class="cat-tab" data-cat="tu-lanh" type="button">Tủ lạnh</button>
+          <button class="cat-tab" data-cat="may-giat" type="button">Máy giặt</button>
+          <button class="cat-tab" data-cat="gia-dung" type="button">Gia dụng bếp</button>
+        </div>
+
+        <div class="sort-bar">
+          <label for="sap-xep">Sắp xếp:</label>
+          <select id="sap-xep">
+            <option value="featured">Nổi bật nhất</option>
+            <option value="price-asc">Giá thấp đến cao</option>
+            <option value="price-desc">Giá cao đến thấp</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="product-grid" id="luoi-sp"></div>
+    </section>
+
+    <!-- Installment & FAQ Section -->
+    <section class="policy-section" id="tra-gop">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Chính sách trả góp 0% tại Ngân Hà</h2>
+          <p>Áp dụng từ ngày 01/01/2026 tại tất cả 7 siêu thị và đặt hàng trực tuyến.</p>
+        </div>
+
+        <table class="installment-table">
+          <thead>
+            <tr>
+              <th>Tiêu chí</th>
+              <th>Qua thẻ tín dụng</th>
+              <th>Công ty tài chính</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Đơn hàng</b></td>
+              <td class="num">Từ 3.000.000₫</td>
+              <td class="num">3.000.000₫ – 50.000.000₫</td>
+            </tr>
+            <tr>
+              <td><b>Trả trước</b></td>
+              <td>0đ (không cần trả trước)</td>
+              <td>Tối thiểu 30% (gói 0%) · 10% (gói thường)</td>
+            </tr>
+            <tr>
+              <td><b>Kỳ hạn</b></td>
+              <td>6, 9 hoặc 12 tháng</td>
+              <td>Gói 0%: 6–9 tháng · Gói thường: 6–18 tháng</td>
+            </tr>
+            <tr>
+              <td><b>Phí / Hồ sơ</b></td>
+              <td>6 tháng: <b>0% phí chuyển đổi</b> · 9 tháng: 1,99% · 12 tháng: 2,99%</td>
+              <td>Dưới 10tr: CCCD gắn chip · Từ 10tr: thêm GPLX hoặc hóa đơn điện/nước</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="note-box">
+          <b>Lưu ý:</b> Trả góp 0% không áp dụng đồng thời với mã giảm giá online, nhưng vẫn giữ nguyên ưu đãi quà tặng, lắp đặt miễn phí và tích điểm thành viên.
+        </div>
+      </div>
+
+      <div class="panel" id="ho-tro">
+        <div class="panel-head">
+          <h2>Thông tin hỗ trợ khách hàng</h2>
+          <p>Các câu hỏi thường gặp về bảo hành, giao nhận và thanh toán.</p>
+        </div>
+
+        <div class="faq-list">
+          <details open>
+            <summary>Máy lạnh mua tại Ngân Hà được bảo hành bao lâu?</summary>
+            <p>Toàn bộ máy lạnh được bảo hành chính hãng <b>24 tháng</b> cho thân máy; riêng máy nén Inverter được bảo hành <b>10 năm</b>.</p>
+          </details>
+          <details>
+            <summary>Mua online xong có được đổi trả không?</summary>
+            <p>Khách hàng mua online được hỗ trợ đổi trả trong vòng <b>10 ngày</b> theo quy định tại Chính sách đổi trả của Ngân Hà.</p>
+          </details>
+          <details>
+            <summary>Cửa hàng mở cửa mấy giờ và có bao nhiêu chi nhánh?</summary>
+            <p>Điện Máy Ngân Hà hiện có <b>7 chi nhánh</b> tại TP.HCM, Hà Nội và Đà Nẵng, phục vụ từ <b>8:00 – 21:30</b> tất cả các ngày trong tuần.</p>
+          </details>
+          <details>
+            <summary>Vận chuyển và lắp đặt tận nhà tính phí thế nào?</summary>
+            <p>Giao nhanh 2 giờ trong khu vực nội thành; miễn phí công lắp đặt tiêu chuẩn đối với máy lạnh và máy lọc nước.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="chi-nhanh">
+    <div class="wrap footer-grid">
+      <div>
+        <h4>Siêu Thị Điện Máy Ngân Hà</h4>
+        <p style="margin: 0 0 10px; line-height: 1.6">
+          Hệ thống phân phối điện lạnh, tivi, thiết bị lọc nước và gia dụng chính hãng. Cam kết nguồn gốc minh bạch và bảo hành điện tử toàn quốc.
+        </p>
+        <div>7 chi nhánh: TP.HCM (3) · Hà Nội (2) · Đà Nẵng (2)</div>
+      </div>
+      <div>
+        <h4>Danh mục</h4>
+        <a href="#san-pham">Máy lạnh Inverter</a>
+        <a href="#san-pham">Máy lọc nước RO</a>
+        <a href="#san-pham">Smart Tivi 4K</a>
+        <a href="#san-pham">Tủ lạnh &amp; Máy giặt</a>
+      </div>
+      <div>
+        <h4>Chính sách</h4>
+        <a href="#tra-gop">Trả góp 0% lãi suất</a>
+        <a href="#ho-tro">Bảo hành chính hãng 24 tháng</a>
+        <a href="#ho-tro">Đổi trả trong 10 ngày</a>
+        <a href="#ho-tro">Giao lắp trong 2 giờ</a>
+      </div>
+      <div>
+        <h4>Liên hệ</h4>
+        <a href="tel:19000000">Tổng đài: 1900 0000</a>
+        <a href="mailto:cskh@dienmaynganha.vn">cskh@dienmaynganha.vn</a>
+        <span>Giờ phục vụ: 8:00 – 21:30 hàng ngày</span>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="wrap">
+        <span>© 2026 Công ty CP Siêu Thị Điện Máy Ngân Hà</span>
+        <span>Hỗ trợ đặt hàng · Lắp đặt · Bảo hành toàn quốc</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Cart Drawer -->
+  <div class="backdrop" id="nen-gio"></div>
+  <aside class="drawer" id="ngan-gio" aria-label="Giỏ hàng">
+    <div class="drawer-head">
+      <h3>Giỏ hàng của bạn</h3>
+      <button class="close-x" id="dong-gio" type="button" aria-label="Đóng giỏ hàng">&times;</button>
+    </div>
+    <div class="drawer-body" id="noi-dung-gio"></div>
+    <div class="drawer-foot">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 6px">
+        <span>Tạm tính:</span>
+        <strong class="num" id="tong-tien" style="font-size: 18px; color: var(--sale)">0₫</strong>
+      </div>
+      <div id="goi-y-tra-gop" style="font-size: 12.5px; color: var(--brand-dark); margin-bottom: 12px"></div>
+      <button class="btn btn-brand" id="nut-dat-hang" type="button" style="width: 100%">
+        Xác nhận giữ hàng tại siêu thị gần nhất
+      </button>
+    </div>
+  </aside>
+
+  <!-- Quick View Modal -->
+  <div class="modal" id="modal-sp" role="dialog" aria-modal="true" aria-labelledby="m-ten">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="p-sku" id="m-ma">NH-</span>
+          <h3 id="m-ten" style="font-size: 17px"></h3>
+        </div>
+        <button class="close-x" id="dong-modal" type="button" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body" id="m-noi-dung"></div>
+    </div>
+  </div>
+
+  <div class="toast-msg" id="thong-bao"></div>
+
+  <script>
+    (function () {
+      const SAN_PHAM = [
+        {
+          sku: 'NH-LN-1024',
+          name: 'Máy lọc nước RO nóng lạnh 10 lõi',
+          cat: 'loc-nuoc',
+          svg: '#s-loc-nuoc',
+          price: 7490000,
+          oldPrice: 9190000,
+          discount: '-18%',
+          badge: 'Trả góp 0%',
+          specs: ['10 lõi lọc RO', 'Nóng / Lạnh', 'Lắp miễn phí'],
+          rating: '4.9',
+          reviews: 142,
+          desc: 'Trang bị màng RO 100 GPD cùng 2 vòi nóng - lạnh tiện dụng. Tặng kèm công lắp đặt tiêu chuẩn tận nhà và bảo hành 24 tháng.',
+        },
+        {
+          sku: 'NH-ML-1501',
+          name: 'Máy lạnh Inverter 1.5 HP tiết kiệm điện',
+          cat: 'may-lanh',
+          svg: '#s-may-lanh',
+          price: 10990000,
+          oldPrice: null,
+          discount: null,
+          badge: 'Lắp đặt miễn phí',
+          specs: ['1.5 HP · 12.000 BTU', 'Inverter', 'BH máy nén 10 năm'],
+          rating: '4.9',
+          reviews: 218,
+          desc: 'Phù hợp phòng 15–20 m². Bảo hành toàn máy 24 tháng và bảo hành máy nén Inverter 10 năm chính hãng tại 7 chi nhánh.',
+        },
+        {
+          sku: 'NH-TV-5540',
+          name: 'Smart Tivi 4K UHD 55 inch',
+          cat: 'tivi',
+          svg: '#s-tivi',
+          price: 11390000,
+          oldPrice: 12990000,
+          discount: '-12%',
+          badge: 'Trả góp 0%',
+          specs: ['55 inch · 4K', 'HDR10', 'Điều khiển giọng nói'],
+          rating: '4.8',
+          reviews: 96,
+          desc: 'Độ phân giải 4K sắc nét, viền mỏng hiện đại. Hỗ trợ trả góp 0% qua thẻ tín dụng kỳ hạn 6 tháng không mất phí chuyển đổi.',
+        },
+        {
+          sku: 'NH-TL-0326',
+          name: 'Tủ lạnh Inverter 2 cửa 326 lít',
+          cat: 'tu-lanh',
+          svg: '#s-tu-lanh',
+          price: 8690000,
+          oldPrice: null,
+          discount: null,
+          badge: 'Giao nhanh 2 giờ',
+          specs: ['326 lít', 'Ngăn đông mềm', 'Tiết kiệm điện'],
+          rating: '4.8',
+          reviews: 84,
+          desc: 'Dung tích lớn cho gia đình 3–5 người, giữ thực phẩm tươi không cần rã đông. Giao lắp tận nơi trong 2 giờ nội thành.',
+        },
+        {
+          sku: 'NH-MG-0900',
+          name: 'Máy giặt cửa ngang Inverter 9 kg',
+          cat: 'may-giat',
+          svg: '#s-may-giat',
+          price: 7990000,
+          oldPrice: 9400000,
+          discount: '-15%',
+          badge: 'Trả góp 0%',
+          specs: ['9 kg', 'Động cơ truyền động trực tiếp', 'Giặt hơi nước'],
+          rating: '4.9',
+          reviews: 113,
+          desc: 'Giặt sạch sâu bằng hơi nước nóng diệt khuẩn, vận hành êm ái. Đủ điều kiện tham gia gói trả góp 0% tại Ngân Hà.',
+        },
+        {
+          sku: 'NH-NC-0650',
+          name: 'Nồi chiên không dầu 6.5 lít điện tử',
+          cat: 'gia-dung',
+          svg: '#s-noi-chien',
+          price: 1590000,
+          oldPrice: 2120000,
+          discount: '-25%',
+          badge: 'Quà tặng kèm',
+          specs: ['6.5 lít', '8 chế độ sẵn', 'Lòng nồi chống dính'],
+          rating: '4.7',
+          reviews: 310,
+          desc: 'Dung tích lớn quay gà nguyên con, bảng điều khiển cảm ứng dễ vệ sinh. Đổi trả 10 ngày khi mua online.',
+        },
+        {
+          sku: 'NH-QD-0400',
+          name: 'Quạt đứng động cơ DC điều khiển từ xa',
+          cat: 'gia-dung',
+          svg: '#s-quat',
+          price: 1190000,
+          oldPrice: 1490000,
+          discount: '-20%',
+          badge: 'Giao nhanh 2 giờ',
+          specs: ['Động cơ DC êm', 'Remote từ xa', 'Hẹn giờ 8 tiếng'],
+          rating: '4.8',
+          reviews: 67,
+          desc: 'Tiết kiệm điện với động cơ DC 28W chạy cực êm ban đêm, 12 cấp độ gió.',
+        },
+        {
+          sku: 'NH-AD-0170',
+          name: 'Ấm siêu tốc Inox 304 1.7 lít',
+          cat: 'gia-dung',
+          svg: '#s-am-dun',
+          price: 390000,
+          oldPrice: null,
+          discount: null,
+          badge: 'Bán chạy',
+          specs: ['Inox 304', '1.7 lít · 1800W', 'Tự ngắt khi sôi'],
+          rating: '4.9',
+          reviews: 425,
+          desc: 'Thân ấm 2 lớp chống bỏng, đế xoay 360 độ bền bỉ. Phù hợp mua kèm để đơn hàng đạt mức 3.000.000₫ trả góp 0%.',
+        },
+      ];
+
+      const fmt = (n) => n.toLocaleString('vi-VN') + '₫';
+      let activeCat = 'all';
+      let searchTerm = '';
+      let sortBy = 'featured';
+      const cart = [];
+
+      const grid = document.getElementById('luoi-sp');
+      const countEl = document.getElementById('dem-sp');
+      const searchInput = document.getElementById('tim-sp');
+      const clearSearch = document.getElementById('xoa-tim');
+      const sortSelect = document.getElementById('sap-xep');
+
+      function showToast(msg) {
+        const el = document.getElementById('thong-bao');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function renderProducts() {
+        let list = SAN_PHAM.filter((p) => {
+          const okCat = activeCat === 'all' || p.cat === activeCat;
+          const q = searchTerm.trim().toLowerCase();
+          const okSearch = !q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
+          return okCat && okSearch;
+        });
+
+        if (sortBy === 'price-asc') list = [...list].sort((a, b) => a.price - b.price);
+        if (sortBy === 'price-desc') list = [...list].sort((a, b) => b.price - a.price);
+
+        countEl.textContent = 'Hiển thị ' + list.length + ' sản phẩm chính hãng';
+        if (!list.length) {
+          grid.innerHTML = '<div class="empty-catalog">Không tìm thấy sản phẩm khớp từ khóa. Bạn thử xóa bộ lọc hoặc tìm theo mã sản phẩm (ví dụ <code>NH-ML-1501</code>).</div>';
+          return;
+        }
+
+        grid.innerHTML = list
+          .map(
+            (p) => `
+          <article class="p-card">
+            <div class="p-stage" data-detail="${p.sku}">
+              ${p.discount ? `<span class="p-discount">${p.discount}</span>` : ''}
+              <span class="p-tag">${p.badge}</span>
+              <svg width="136" height="120"><use href="${p.svg}" /></svg>
+            </div>
+            <div class="p-sku">${p.sku}</div>
+            <h3 class="p-title" data-detail="${p.sku}">${p.name}</h3>
+            <div class="p-specs">${p.specs.map((s) => `<span>${s}</span>`).join('')}</div>
+            <div class="p-price-row">
+              <span class="p-price num">${fmt(p.price)}</span>
+              ${p.oldPrice ? `<span class="p-old num">${fmt(p.oldPrice)}</span>` : ''}
+            </div>
+            <div class="p-rating">
+              <span><b>★ ${p.rating}</b> (${p.reviews} đánh giá)</span>
+              <span>${p.price >= 3000000 ? 'Góp 0%' : 'Sẵn hàng'}</span>
+            </div>
+            <div class="p-actions">
+              <button class="btn btn-brand" type="button" data-add="${p.sku}">+ Thêm vào giỏ</button>
+              <button class="btn btn-outline" type="button" data-detail="${p.sku}">Chi tiết</button>
+            </div>
+          </article>
+        `,
+          )
+          .join('');
+      }
+
+      function renderCart() {
+        const badge = document.getElementById('so-gio');
+        const body = document.getElementById('noi-dung-gio');
+        const totalEl = document.getElementById('tong-tien');
+        const hintEl = document.getElementById('goi-y-tra-gop');
+
+        const totalQty = cart.reduce((s, item) => s + item.qty, 0);
+        const totalAmt = cart.reduce((s, item) => s + item.price * item.qty, 0);
+        badge.textContent = String(totalQty);
+        totalEl.textContent = fmt(totalAmt);
+
+        if (!cart.length) {
+          body.innerHTML = '<p style="color: var(--ink-3); font-size: 13.5px">Giỏ hàng chưa có sản phẩm nào. Bạn có thể bấm "+ Thêm vào giỏ" để dự tính trả góp 0%.</p>';
+          hintEl.textContent = '';
+          return;
+        }
+
+        body.innerHTML = cart
+          .map(
+            (item) => `
+          <div class="cart-row">
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700">${item.name}</div>
+              <div style="font-size: 12px; color: var(--ink-3)">${item.sku} · <span class="num">${fmt(item.price)}</span></div>
+            </div>
+            <div class="qty-ctrl">
+              <button type="button" data-qty="-1" data-sku="${item.sku}">−</button>
+              <span class="num" style="font-size: 13px; font-weight: 700">${item.qty}</span>
+              <button type="button" data-qty="1" data-sku="${item.sku}">+</button>
+            </div>
+          </div>
+        `,
+          )
+          .join('');
+
+        if (totalAmt >= 3000000) {
+          hintEl.textContent = '✓ Đơn hàng đủ điều kiện trả góp 0% (từ ' + fmt(Math.round(totalAmt / 6)) + '/tháng kỳ hạn 6 tháng).';
+        } else {
+          hintEl.textContent = 'Mua thêm ' + fmt(3000000 - totalAmt) + ' để đủ mức tối thiểu 3.000.000₫ trả góp 0%.';
+        }
+      }
+
+      function addToCart(sku) {
+        const prod = SAN_PHAM.find((p) => p.sku === sku);
+        if (!prod) return;
+        const found = cart.find((c) => c.sku === sku);
+        if (found) found.qty += 1;
+        else cart.push({ sku: prod.sku, name: prod.name, price: prod.price, qty: 1 });
+        renderCart();
+        showToast('Đã thêm "' + prod.name + '" vào giỏ hàng');
+      }
+
+      function openDetail(sku) {
+        const p = SAN_PHAM.find((item) => item.sku === sku);
+        if (!p) return;
+        document.getElementById('m-ma').textContent = p.sku;
+        document.getElementById('m-ten').textContent = p.name;
+        document.getElementById('m-noi-dung').innerHTML = `
+          <div style="background: var(--stage); border-radius: 10px; padding: 18px; display: grid; place-items: center; margin-bottom: 14px">
+            <svg width="160" height="130"><use href="${p.svg}" /></svg>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px">
+            <strong class="num" style="font-size: 22px; color: var(--sale)">${fmt(p.price)}</strong>
+            ${p.oldPrice ? `<span class="num" style="text-decoration: line-through; color: var(--ink-3)">${fmt(p.oldPrice)}</span>` : ''}
+          </div>
+          <p style="margin: 0 0 14px; font-size: 13.5px; color: var(--ink-2)">${p.desc}</p>
+          <div class="p-specs" style="margin-bottom: 16px">${p.specs.map((s) => `<span>${s}</span>`).join('')}</div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <button class="btn btn-brand" type="button" id="m-add">Thêm vào giỏ hàng</button>
+            <button class="btn btn-outline" type="button" id="m-ask">Tư vấn sản phẩm này</button>
+          </div>
+        `;
+        document.getElementById('m-add').onclick = () => {
+          addToCart(p.sku);
+          document.getElementById('modal-sp').classList.remove('open');
+        };
+        document.getElementById('m-ask').onclick = () => {
+          document.getElementById('modal-sp').classList.remove('open');
+          if (typeof window.AiCrm === 'function') {
+            window.AiCrm('prefill', 'Cho mình hỏi thêm về ' + p.name + ' (' + p.sku + ') và ưu đãi trả góp?');
+          } else {
+            location.hash = '#tra-gop';
+          }
+        };
+        document.getElementById('modal-sp').classList.add('open');
+      }
+
+      document.getElementById('bo-loc-dm').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cat]');
+        if (!btn) return;
+        activeCat = btn.dataset.cat;
+        for (const t of document.querySelectorAll('.cat-tab')) t.classList.toggle('active', t === btn);
+        renderProducts();
+      });
+
+      searchInput.addEventListener('input', () => {
+        searchTerm = searchInput.value;
+        clearSearch.classList.toggle('show', searchTerm.length > 0);
+        renderProducts();
+      });
+
+      clearSearch.addEventListener('click', () => {
+        searchInput.value = '';
+        searchTerm = '';
+        clearSearch.classList.remove('show');
+        renderProducts();
+      });
+
+      sortSelect.addEventListener('change', () => {
+        sortBy = sortSelect.value;
+        renderProducts();
+      });
+
+      grid.addEventListener('click', (e) => {
+        const addBtn = e.target.closest('[data-add]');
+        if (addBtn) return addToCart(addBtn.dataset.add);
+        const detBtn = e.target.closest('[data-detail]');
+        if (detBtn) return openDetail(detBtn.dataset.detail);
+      });
+
+      const toggleDrawer = (open) => {
+        document.getElementById('ngan-gio').classList.toggle('open', open);
+        document.getElementById('nen-gio').classList.toggle('open', open);
+      };
+      document.getElementById('mo-gio-hang').addEventListener('click', () => toggleDrawer(true));
+      document.getElementById('dong-gio').addEventListener('click', () => toggleDrawer(false));
+      document.getElementById('nen-gio').addEventListener('click', () => toggleDrawer(false));
+
+      document.getElementById('noi-dung-gio').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-qty]');
+        if (!btn) return;
+        const delta = Number(btn.dataset.qty);
+        const idx = cart.findIndex((c) => c.sku === btn.dataset.sku);
+        if (idx === -1) return;
+        cart[idx].qty += delta;
+        if (cart[idx].qty <= 0) cart.splice(idx, 1);
+        renderCart();
+      });
+
+      document.getElementById('nut-dat-hang').addEventListener('click', () => {
+        if (!cart.length) return showToast('Giỏ hàng đang trống');
+        toggleDrawer(false);
+        showToast('Đã ghi nhận danh sách giữ hàng — vui lòng gọi 1900 0000 để chốt giao lắp');
+      });
+
+      document.getElementById('dong-modal').addEventListener('click', () => {
+        document.getElementById('modal-sp').classList.remove('open');
+      });
+      document.getElementById('modal-sp').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-sp') e.target.classList.remove('open');
+      });
+
+      renderProducts();
+      renderCart();
+    })();
+  </script>
+
+  <!-- Dán mã nhúng chatbot từ Dashboard (Cài đặt -> Web Widget) vào ngay dòng dưới đây rồi lưu & tải lại trang -->
+
+</body>
+
+</html>

@@ -33,11 +33,6 @@ export default defineConfig({
         ws: true,
         changeOrigin: true,
       },
-      '/resend-api': {
-        target: 'https://api.resend.com',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/resend-api/, ''),
-      },
     },
   },
   build: {

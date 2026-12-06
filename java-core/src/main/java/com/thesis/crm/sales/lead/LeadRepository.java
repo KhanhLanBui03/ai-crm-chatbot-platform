@@ -5,13 +5,12 @@ import com.thesis.crm.common.enums.LeadStatus;
 import com.thesis.crm.common.enums.Level;
 import com.thesis.crm.engagement.entity.Contact;
 import com.thesis.crm.sales.entity.Lead;
+import com.thesis.crm.sales.entity.LeadScore;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.TypedQuery;
 import java.math.BigDecimal;
-import java.sql.Timestamp;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -184,23 +183,22 @@ public class LeadRepository {
     /**
      * Lịch sử điểm, mới nhất trước (UC032 bước 6). Bảng chỉ ghi thêm — {@code sales.lead_scores}, V113.
      *
-     * <p>Tạm giữ native SQL: Entity {@code LeadScore} do Dev A tạo cùng UC030/UC041 — không tạo trùng ở
-     * đây. Đổi sang Entity đó khi nhánh của Dev A đã merge.
+     * <p>Chọn từng cột thay vì cả thực thể {@link LeadScore}: {@code features} là vector đặc trưng, nặng
+     * và không màn hình nào dùng tới. Nạp cả thực thể là kéo nó về cho từng dòng lịch sử.
      */
     public List<ScoreRow> scores(UUID tenantId, UUID leadId, int limit) {
-        List<?> rows = em.createNativeQuery("""
-                SELECT score, model_version, top_factors::text AS top_factors, confidence, scored_at
-                FROM sales.lead_scores WHERE tenant_id = :t AND lead_id = :id
-                ORDER BY scored_at DESC LIMIT :lim""")
+        return em.createQuery("""
+                SELECT s.score, s.modelVersion, s.topFactors, s.confidence, s.scoredAt
+                FROM LeadScore s
+                WHERE s.tenantId = :t AND s.leadId = :id
+                ORDER BY s.scoredAt DESC""", Object[].class)
                 .setParameter("t", tenantId)
                 .setParameter("id", leadId)
-                .setParameter("lim", limit)
-                .getResultList();
-        return rows.stream().map(o -> {
-            Object[] r = (Object[]) o;
-            return new ScoreRow(((Number) r[0]).intValue(), (String) r[1], (String) r[2], (String) r[3],
-                    thoiDiem(r[4]));
-        }).toList();
+                .setMaxResults(limit)
+                .getResultList().stream()
+                .map(r -> new ScoreRow(((Number) r[0]).intValue(), (String) r[1], (String) r[2], (String) r[3],
+                        (Instant) r[4]))
+                .toList();
     }
 
     // ── ghi ─────────────────────────────────────────────────────────────────────
@@ -271,20 +269,6 @@ public class LeadRepository {
                 l.getCurrentScore() == null ? null : l.getCurrentScore().intValue(), l.getScoreUpdatedAt(),
                 l.getOwnerUserId(), (String) r[3], l.getDisqualifiedReason(), l.getConvertedAt(),
                 l.getCreatedAt(), l.getUpdatedAt());
-    }
-
-    /** Native query trả {@code timestamptz} dưới dạng {@link Timestamp}, {@link OffsetDateTime} hoặc {@link Instant} tuỳ driver. */
-    private static Instant thoiDiem(Object o) {
-        if (o == null) {
-            return null;
-        }
-        if (o instanceof Instant i) {
-            return i;
-        }
-        if (o instanceof OffsetDateTime odt) {
-            return odt.toInstant();
-        }
-        return ((Timestamp) o).toInstant();
     }
 
     /** Ký tự thoát của LIKE là {@code !} — xem {@code ESCAPE '!'} ở {@link #where}. */

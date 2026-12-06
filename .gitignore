@@ -38,6 +38,17 @@ yarn-error.log*
 **/.env.test.local
 **/.env.production.local
 
+# Ban sao .env ghi tay truoc khi doi cau hinh (vi du .env.bak-truoc-bat-embed) — chua
+# nguyen van bi mat that, de `git add .` nuot vao la ro khoa. Chan ca ho.
+**/.env.bak*
+**/.env.*.bak
+**/.env.backup*
+
+# docker-compose.override.yml la cau hinh rieng tung may, thuong chua bien bi mat.
+# Can chia se thi tao docker-compose.override.example.yml.
+docker-compose.override.yml
+**/docker-compose.override.yml
+
 # Kết quả sinh tự động — chép sang docs/report/ nếu cần giữ
 ai-service/tests/eval/reports/*
 !ai-service/tests/eval/reports/.gitkeep
@@ -86,3 +97,11 @@ data/pilot/
 Thumbs.db
 .agents/
 scratch/
+
+# Rac cua cong cu lap trinh / kiem thu tay — khong phai ma nguon du an
+.playwright-cli/
+.continue/
+
+# Tep khoa tam cua Microsoft Word (~$ten.docx) — sinh ra khi dang mo file
+~$*
+**/~$*

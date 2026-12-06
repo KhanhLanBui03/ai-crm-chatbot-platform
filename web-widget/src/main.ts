@@ -62,6 +62,48 @@ class WidgetApp {
     return this.dangKhoiTao
   }
 
+  mo(): void {
+    this.ui.mo()
+  }
+
+  dong(): void {
+    this.ui.dong()
+  }
+
+  chuyenDoi(): void {
+    if (this.ui.dangMo) {
+      this.ui.dong()
+    } else {
+      this.ui.mo()
+    }
+  }
+
+  async nhanDien(duLieu: {
+    name?: string | null
+    fullName?: string | null
+    phone?: string | null
+    email?: string | null
+    consent?: boolean
+  }): Promise<void> {
+    if (duLieu.consent === false) return
+    const fullName = (duLieu.fullName ?? duLieu.name ?? '').trim() || null
+    const phone = (duLieu.phone ?? '').trim() || null
+    const email = (duLieu.email ?? '').trim() || null
+    if (!fullName && !phone && !email) return
+    await this.deLaiThongTin({ fullName, phone, email, consent: true })
+  }
+
+  async guiTuSdk(noiDung: string): Promise<void> {
+    const text = noiDung.trim()
+    if (!text) return
+    this.ui.mo()
+    await this.gui(text)
+  }
+
+  dienSan(noiDung: string): void {
+    this.ui.datNoiDungNhap(noiDung)
+  }
+
   private async thucHienKhoiTao(): Promise<void> {
     try {
       const p = await this.api.moPhien(this.key, this.token)
@@ -202,6 +244,64 @@ class WidgetApp {
   }
 }
 
+type AiCrmCommand = 'open' | 'close' | 'toggle' | 'identify' | 'send' | 'prefill'
+
+interface AiCrmSdkFn {
+  (cmd: AiCrmCommand, payload?: unknown): void
+  q?: IArguments[]
+}
+
+declare global {
+  interface Window {
+    AiCrm?: AiCrmSdkFn
+    AiCrmWidget?: AiCrmSdkFn
+  }
+}
+
+function ganSdk(app: WidgetApp): void {
+  const hangDoiTruoc = window.AiCrm?.q ?? window.AiCrmWidget?.q ?? []
+
+  const xuLy = (cmd: AiCrmCommand, payload?: unknown) => {
+    switch (cmd) {
+      case 'open':
+        app.mo()
+        break
+      case 'close':
+        app.dong()
+        break
+      case 'toggle':
+        app.chuyenDoi()
+        break
+      case 'identify':
+        if (payload && typeof payload === 'object') {
+          void app.nhanDien(payload as Record<string, never>)
+        }
+        break
+      case 'send':
+        if (typeof payload === 'string') {
+          void app.guiTuSdk(payload)
+        }
+        break
+      case 'prefill':
+        if (typeof payload === 'string') {
+          app.dienSan(payload)
+        } else {
+          app.mo()
+        }
+        break
+    }
+  }
+
+  const sdk: AiCrmSdkFn = (cmd, payload) => xuLy(cmd, payload)
+  window.AiCrm = sdk
+  window.AiCrmWidget = sdk
+
+  for (const args of hangDoiTruoc) {
+    const cmd = args[0] as AiCrmCommand | undefined
+    if (cmd) xuLy(cmd, args[1])
+  }
+}
+
 function khoiDong(): void {
   const the = timThe()
   const key = the?.dataset.widgetKey
@@ -211,7 +311,9 @@ function khoiDong(): void {
   }
   if (document.getElementById('crm-ai-widget')) return // đã nhúng hai lần
   const apiUrl = the.dataset.apiUrl || (the.src ? new URL(the.src).origin : window.location.origin)
-  void new WidgetApp(key, apiUrl).khoiTao()
+  const app = new WidgetApp(key, apiUrl)
+  ganSdk(app)
+  void app.khoiTao()
 }
 
 if (document.readyState === 'loading') {

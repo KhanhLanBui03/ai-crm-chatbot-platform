@@ -1,8 +1,8 @@
 package com.thesis.crm.platform.erasure;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
+import com.thesis.crm.platform.entity.DataErasureRequest;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +23,16 @@ import org.springframework.stereotype.Repository;
  *
  * <p>Phạm vi hội thoại của khách luôn là {@code conversations.contact_id = khách} — cùng một câu con cho
  * mọi bảng, nên xem trước và thực thi đếm trên đúng một tập.
+ *
+ * <p><b>Hai đường đi trong cùng một kho.</b> Bảng yêu cầu ({@link DataErasureRequest}) đi qua JPA: ít
+ * dòng, đọc theo định danh, có vòng đời rõ ràng nên các bước chuyển trạng thái nằm trên chính Entity.
+ * Các bảng ĐÍCH phía CRM giữ SQL thuần vì chúng là những câu {@code UPDATE} hàng loạt lọc theo một câu
+ * con — qua JPA thì phải nạp từng thực thể về rồi sửa từng cái, mà một khách có thể có hàng nghìn tin
+ * nhắn. Số dòng bị đụng cũng là thứ biên bản UC041 phải ghi, và câu hàng loạt trả thẳng con số đó.
+ *
+ * <p>Hai đường nằm trong CÙNG một transaction nên cùng commit hoặc cùng rollback. Nhưng chúng không thấy
+ * thay đổi chưa ghi của nhau: lệnh JDBC chạy ngay, còn thay đổi trên Entity chỉ xuống CSDL lúc flush. Ở
+ * đây không thành vấn đề vì hai đường chạm hai nhóm bảng rời nhau.
  */
 @Repository
 public class ErasureRepository {
@@ -42,53 +52,66 @@ public class ErasureRepository {
     private static final String CONV_OF_CONTACT =
             "SELECT id FROM engagement.conversations WHERE tenant_id = :t AND contact_id = :k";
 
+    /**
+     * Yêu cầu kèm tên khách và tên người xác minh. {@code LEFT JOIN} vì cả hai đều có thể không còn: khách
+     * có thể đã bị xoá khỏi danh bạ, người xác minh có thể đã rời công ty — mà yêu cầu xoá thì phải còn
+     * nguyên để tra cứu về sau.
+     */
     private static final String SELECT_REQUEST = """
-            SELECT r.id, r.contact_id, k.full_name, r.requested_by, r.legal_basis, r.status, r.items::text,
-                   r.identity_verified_by, u.full_name, r.identity_verified_at, r.external_systems_note,
-                   r.requested_at, r.started_at, r.completed_at
-            FROM platform.data_erasure_requests r
-            LEFT JOIN engagement.contacts k ON k.id = r.contact_id AND k.tenant_id = r.tenant_id
-            LEFT JOIN platform.users u ON u.id = r.identity_verified_by AND u.tenant_id = r.tenant_id
+            SELECT r, k.fullName, u.fullName
+            FROM DataErasureRequest r
+            LEFT JOIN Contact k ON k.id = r.contactId AND k.tenantId = r.tenantId
+            LEFT JOIN User u ON u.id = r.identityVerifiedBy AND u.tenantId = r.tenantId
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final EntityManager em;
 
-    public ErasureRepository(NamedParameterJdbcTemplate jdbc) {
+    public ErasureRepository(NamedParameterJdbcTemplate jdbc, EntityManager em) {
         this.jdbc = jdbc;
+        this.em = em;
     }
 
     // ── yêu cầu ─────────────────────────────────────────────────────────────────
 
     public List<RequestRow> list(UUID tenantId, String status, int offset, int limit) {
-        MapSqlParameterSource p = t(tenantId).addValue("o", offset).addValue("l", limit);
-        String where = " WHERE r.tenant_id = :t" + (status == null ? "" : " AND r.status = :st");
+        var q = em.createQuery(SELECT_REQUEST + " WHERE r.tenantId = :t"
+                        + (status == null ? "" : " AND r.status = :st")
+                        + " ORDER BY r.requestedAt DESC, r.id", Object[].class)
+                .setParameter("t", tenantId)
+                .setFirstResult(offset)
+                .setMaxResults(limit);
         if (status != null) {
-            p.addValue("st", status);
+            q.setParameter("st", status);
         }
-        return jdbc.query(SELECT_REQUEST + where + " ORDER BY r.requested_at DESC, r.id OFFSET :o LIMIT :l", p,
-                ErasureRepository::mapRequest);
+        return q.getResultList().stream().map(ErasureRepository::dong).toList();
     }
 
     public long count(UUID tenantId, String status) {
-        MapSqlParameterSource p = t(tenantId);
-        String where = " WHERE tenant_id = :t" + (status == null ? "" : " AND status = :st");
+        var q = em.createQuery("SELECT count(r) FROM DataErasureRequest r WHERE r.tenantId = :t"
+                        + (status == null ? "" : " AND r.status = :st"), Long.class)
+                .setParameter("t", tenantId);
         if (status != null) {
-            p.addValue("st", status);
+            q.setParameter("st", status);
         }
-        Long n = jdbc.queryForObject("SELECT count(*) FROM platform.data_erasure_requests" + where, p, Long.class);
-        return n == null ? 0 : n;
+        return q.getSingleResult();
     }
 
     public Optional<RequestRow> find(UUID tenantId, UUID id) {
-        return jdbc.query(SELECT_REQUEST + " WHERE r.tenant_id = :t AND r.id = :id", t(tenantId).addValue("id", id),
-                ErasureRepository::mapRequest).stream().findFirst();
+        return em.createQuery(SELECT_REQUEST + " WHERE r.tenantId = :t AND r.id = :id", Object[].class)
+                .setParameter("t", tenantId)
+                .setParameter("id", id)
+                .getResultList().stream().findFirst().map(ErasureRepository::dong);
     }
 
-    /** Khoá dòng yêu cầu: hai người cùng bấm "Thực thi" thì một người thắng, người kia thấy IN_PROGRESS. */
+    /**
+     * Khoá dòng yêu cầu: hai người cùng bấm "Thực thi" thì một người thắng, người kia thấy IN_PROGRESS.
+     *
+     * <p>Chọn đúng một thực thể, không kèm {@code JOIN} nào — khoá bi quan trên một câu có nối bảng sẽ
+     * khoá luôn dòng danh bạ và dòng nhân viên, hai thứ chẳng liên quan gì tới tranh chấp ở đây.
+     */
     public boolean lock(UUID tenantId, UUID id) {
-        return !jdbc.queryForList("""
-                SELECT id FROM platform.data_erasure_requests WHERE tenant_id = :t AND id = :id FOR UPDATE""",
-                t(tenantId).addValue("id", id), UUID.class).isEmpty();
+        return nap(tenantId, id, LockModeType.PESSIMISTIC_WRITE).isPresent();
     }
 
     /** Khoá danh bạ — hai yêu cầu tạo cùng lúc cho một khách thì nối đuôi nhau, kiểm "đang mở" mới đúng. */
@@ -111,32 +134,29 @@ public class ErasureRepository {
 
     /** Luồng phụ 2.1 — "đang xử lý" gồm cả yêu cầu chờ và yêu cầu hỏng dở chưa chạy lại xong. */
     public boolean hasOpenRequest(UUID tenantId, UUID contactId) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
-                SELECT EXISTS (SELECT 1 FROM platform.data_erasure_requests
-                               WHERE tenant_id = :t AND contact_id = :k
-                                 AND status IN ('PENDING', 'IN_PROGRESS', 'PARTIALLY_FAILED'))""",
-                t(tenantId).addValue("k", contactId), Boolean.class));
+        return !em.createQuery("""
+                SELECT r.id FROM DataErasureRequest r
+                WHERE r.tenantId = :t AND r.contactId = :k AND r.status IN :mo""", UUID.class)
+                .setParameter("t", tenantId)
+                .setParameter("k", contactId)
+                .setParameter("mo", List.of(DataErasureRequest.PENDING, DataErasureRequest.IN_PROGRESS,
+                        DataErasureRequest.PARTIALLY_FAILED))
+                .setMaxResults(1)
+                .getResultList().isEmpty();
     }
 
     public UUID insert(UUID tenantId, UUID contactId, String requestedBy, String legalBasis, String itemsJson,
                        String externalNote) {
-        return jdbc.queryForObject("""
-                INSERT INTO platform.data_erasure_requests
-                    (tenant_id, contact_id, requested_by, legal_basis, items, external_systems_note)
-                VALUES (:t, :k, :by, :lb, CAST(:items AS jsonb), :note)
-                RETURNING id""",
-                t(tenantId).addValue("k", contactId).addValue("by", requestedBy).addValue("lb", legalBasis)
-                        .addValue("items", itemsJson).addValue("note", externalNote),
-                UUID.class);
+        DataErasureRequest r = new DataErasureRequest(tenantId, contactId, requestedBy, legalBasis, itemsJson,
+                externalNote);
+        em.persist(r);
+        // Định danh sinh ở phía Java (GenerationType.UUID) nên có ngay, không phải chờ flush.
+        return r.getId();
     }
 
     /** UC041 bước 4 — người và thời điểm đi cùng nhau ({@code ck_erasure_verified}). */
     public void verify(UUID tenantId, UUID id, UUID userId) {
-        jdbc.update("""
-                UPDATE platform.data_erasure_requests
-                SET identity_verified_by = :u, identity_verified_at = now()
-                WHERE tenant_id = :t AND id = :id""",
-                t(tenantId).addValue("id", id).addValue("u", userId));
+        nap(tenantId, id, LockModeType.NONE).ifPresent(r -> r.xacMinh(userId, Instant.now()));
     }
 
     /**
@@ -144,22 +164,12 @@ public class ErasureRepository {
      * chặn thứ hai sau phép kiểm ở service (luồng phụ 3.1: "chặn ngay ở tầng cơ sở dữ liệu").
      */
     public void markInProgress(UUID tenantId, UUID id) {
-        jdbc.update("""
-                UPDATE platform.data_erasure_requests
-                SET status = 'IN_PROGRESS', started_at = coalesce(started_at, now())
-                WHERE tenant_id = :t AND id = :id""",
-                t(tenantId).addValue("id", id));
+        nap(tenantId, id, LockModeType.NONE).ifPresent(r -> r.batDauThucThi(Instant.now()));
     }
 
     public void finish(UUID tenantId, UUID id, String status, String itemsJson, String externalNote) {
-        jdbc.update("""
-                UPDATE platform.data_erasure_requests
-                SET status = :st, items = CAST(:items AS jsonb),
-                    external_systems_note = coalesce(:note, external_systems_note),
-                    completed_at = CASE WHEN :st = 'COMPLETED' THEN now() ELSE NULL END
-                WHERE tenant_id = :t AND id = :id""",
-                t(tenantId).addValue("id", id).addValue("st", status).addValue("items", itemsJson)
-                        .addValue("note", externalNote));
+        nap(tenantId, id, LockModeType.NONE).ifPresent(r -> r.ketThuc(status, itemsJson, externalNote,
+                Instant.now()));
     }
 
     // ── phạm vi phía CRM ────────────────────────────────────────────────────────
@@ -194,8 +204,11 @@ public class ErasureRepository {
     }
 
     public long countLeadScores(UUID tenantId, UUID contactId) {
-        return n("SELECT count(*) FROM sales.lead_scores WHERE tenant_id = :t AND contact_id = :k",
-                tenantId, contactId);
+        return em.createQuery(
+                        "SELECT count(s) FROM LeadScore s WHERE s.tenantId = :t AND s.contactId = :k", Long.class)
+                .setParameter("t", tenantId)
+                .setParameter("k", contactId)
+                .getSingleResult();
     }
 
     // ── thực thi phía CRM ───────────────────────────────────────────────────────
@@ -268,6 +281,21 @@ public class ErasureRepository {
         return v == null ? 0 : v;
     }
 
+    /**
+     * Thực thể yêu cầu, đã quản bởi phiên làm việc — gọi hàm chuyển trạng thái trên nó là đủ, không cần
+     * {@code merge()} hay câu {@code UPDATE} viết tay.
+     */
+    private Optional<DataErasureRequest> nap(UUID tenantId, UUID id, LockModeType khoa) {
+        var q = em.createQuery("SELECT r FROM DataErasureRequest r WHERE r.tenantId = :t AND r.id = :id",
+                        DataErasureRequest.class)
+                .setParameter("t", tenantId)
+                .setParameter("id", id);
+        if (khoa != LockModeType.NONE) {
+            q.setLockMode(khoa);
+        }
+        return q.getResultList().stream().findFirst();
+    }
+
     private static MapSqlParameterSource t(UUID tenantId) {
         return new MapSqlParameterSource("t", tenantId);
     }
@@ -276,15 +304,11 @@ public class ErasureRepository {
         return t(tenantId).addValue("k", contactId);
     }
 
-    private static RequestRow mapRequest(ResultSet rs, int i) throws SQLException {
-        return new RequestRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
-                rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getObject(8, UUID.class),
-                rs.getString(9), instant(rs, 10), rs.getString(11), instant(rs, 12), instant(rs, 13),
-                instant(rs, 14));
-    }
-
-    private static Instant instant(ResultSet rs, int col) throws SQLException {
-        Timestamp ts = rs.getTimestamp(col);
-        return ts == null ? null : ts.toInstant();
+    /** Một dòng của {@link #SELECT_REQUEST}: thực thể yêu cầu, tên khách, tên người xác minh. */
+    private static RequestRow dong(Object[] r) {
+        DataErasureRequest y = (DataErasureRequest) r[0];
+        return new RequestRow(y.getId(), y.getContactId(), (String) r[1], y.getRequestedBy(), y.getLegalBasis(),
+                y.getStatus(), y.getItems(), y.getIdentityVerifiedBy(), (String) r[2], y.getIdentityVerifiedAt(),
+                y.getExternalSystemsNote(), y.getRequestedAt(), y.getStartedAt(), y.getCompletedAt());
     }
 }

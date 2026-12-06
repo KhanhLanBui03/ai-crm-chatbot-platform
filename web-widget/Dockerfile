@@ -18,9 +18,12 @@ FROM nginx:1.27-alpine
 # Chỉ chép widget.js — không chép sourcemap (lộ mã nguồn và vô ích với khách hàng)
 COPY --from=build /app/dist/widget.js /usr/share/nginx/widget/widget.js
 COPY nginx/widget.conf /etc/nginx/conf.d/default.conf
-COPY demo/index.html /usr/share/nginx/demo/index.template.html
-COPY demo/40-dien-ma-nhung.sh /docker-entrypoint.d/40-dien-ma-nhung.sh
+# Cùng MỘT trang với bản chạy Vite dev — khác ở chỗ ba biến mã nhúng được điền lúc khởi động
+COPY index.html /usr/share/nginx/demo/index.template.html
+COPY demo-truoc.html /usr/share/nginx/demo/demo-truoc.html
+COPY demo-sau.html /usr/share/nginx/demo/demo-sau.html
+COPY nginx/40-dien-ma-nhung.sh /docker-entrypoint.d/40-dien-ma-nhung.sh
 RUN chmod +x /docker-entrypoint.d/40-dien-ma-nhung.sh
 
-# 5174: nơi phục vụ widget.js (vai CDN) · 3000: trang "Cửa hàng Demo" (vai website doanh nghiệp)
+# 5174: nơi phục vụ widget.js (vai CDN) · 3000: trang demo trong vai website doanh nghiệp
 EXPOSE 5174 3000
