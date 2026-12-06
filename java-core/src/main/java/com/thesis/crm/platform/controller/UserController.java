@@ -7,6 +7,7 @@ import com.thesis.crm.platform.dto.InviteUserRequest;
 import com.thesis.crm.platform.dto.UpdateUserRequest;
 import com.thesis.crm.platform.dto.UserDto;
 import com.thesis.crm.platform.service.UserService;
+import com.thesis.crm.security.CurrentActor;
 import com.thesis.crm.security.SecurityUtils;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -93,10 +94,6 @@ public class UserController {
     }
 
     private UUID requireTenantId() {
-        UUID tenantId = SecurityUtils.getCurrentTenantId();
-        if (tenantId == null) {
-            throw new AppException("Phiên làm việc không hợp lệ hoặc thiếu thông tin doanh nghiệp.", HttpStatus.UNAUTHORIZED);
-        }
-        return tenantId;
+        return CurrentActor.requireTenantId();
     }
 }

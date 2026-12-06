@@ -13,6 +13,7 @@ import com.thesis.crm.platform.repository.PaymentTransactionRepository;
 import com.thesis.crm.platform.repository.SubscriptionPlanRepository;
 import com.thesis.crm.platform.service.PaymentService;
 import com.thesis.crm.platform.service.SubscriptionService;
+import com.thesis.crm.security.CurrentActor;
 import com.thesis.crm.security.SecurityUtils;
 import com.thesis.crm.security.TenantTransactionScope;
 import java.net.URLEncoder;
@@ -77,6 +78,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         UUID tenantId = requireCurrentTenantId();
+        tenantTransactionScope.apply(tenantId);
         UUID userId = SecurityUtils.getCurrentUserId();
         String targetCode = request.planCode() == null ? "" : request.planCode().trim().toUpperCase(Locale.ROOT);
 
@@ -126,6 +128,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public PaymentOrderResponse getOrder(UUID orderId) {
         UUID tenantId = requireCurrentTenantId();
+        tenantTransactionScope.apply(tenantId);
         PaymentTransaction tx = paymentTransactionRepository.findByIdAndTenantId(orderId, tenantId)
                 .orElseThrow(() -> new AppException("Không tìm thấy đơn thanh toán.", HttpStatus.NOT_FOUND));
         expireIfNeeded(tx);
@@ -136,6 +139,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public List<PaymentOrderResponse> listOrders() {
         UUID tenantId = requireCurrentTenantId();
+        tenantTransactionScope.apply(tenantId);
         List<PaymentTransaction> list = paymentTransactionRepository.findTop50ByTenantIdOrderByCreatedAtDesc(tenantId);
         list.forEach(this::expireIfNeeded);
         return list.stream().map(tx -> toResponse(tx, resolvePlanName(tx))).toList();
@@ -148,6 +152,7 @@ public class PaymentServiceImpl implements PaymentService {
             throw new AppException("Chỉ quản trị viên doanh nghiệp mới có quyền huỷ đơn thanh toán.", HttpStatus.FORBIDDEN);
         }
         UUID tenantId = requireCurrentTenantId();
+        tenantTransactionScope.apply(tenantId);
         PaymentTransaction tx = paymentTransactionRepository.findByIdAndTenantId(orderId, tenantId)
                 .orElseThrow(() -> new AppException("Không tìm thấy đơn thanh toán.", HttpStatus.NOT_FOUND));
 
@@ -171,6 +176,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         UUID tenantId = requireCurrentTenantId();
+        tenantTransactionScope.apply(tenantId);
         UUID userId = SecurityUtils.getCurrentUserId();
         PaymentTransaction tx = paymentTransactionRepository.findByIdAndTenantId(orderId, tenantId)
                 .orElseThrow(() -> new AppException("Không tìm thấy đơn thanh toán.", HttpStatus.NOT_FOUND));
@@ -352,11 +358,8 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     private UUID requireCurrentTenantId() {
-        UUID tenantId = SecurityUtils.getCurrentTenantId();
-        if (tenantId == null) {
-            throw new AppException("Phiên làm việc không hợp lệ hoặc thiếu mã doanh nghiệp.", HttpStatus.UNAUTHORIZED);
-        }
-        return tenantId;
+        // Dung chung logic voi CurrentActor: da dang nhap ma thieu tenant => 403, chua dang nhap => 401.
+        return CurrentActor.requireTenantId();
     }
 
     private PaymentOrderResponse toResponse(PaymentTransaction tx, String planName) {

@@ -109,7 +109,8 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<NguoiDungHienTaiDto>> getMe(@AuthenticationPrincipal Jwt jwt) {
         UUID userId = UUID.fromString(jwt.getSubject());
-        NguoiDungHienTaiDto profile = authService.layHoSoCuaToi(userId);
+        UUID tenantId = extractTenantId(jwt);
+        NguoiDungHienTaiDto profile = authService.layHoSoCuaToi(userId, tenantId);
         return ResponseEntity.ok(ApiResponse.ok(profile));
     }
 

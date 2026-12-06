@@ -1,0 +1,749 @@
+diff --git a/java-core/src/main/java/com/thesis/crm/platform/controller/AuthController.java b/java-core/src/main/java/com/thesis/crm/platform/controller/AuthController.java
+index 274620d..3c91a98 100644
+--- a/java-core/src/main/java/com/thesis/crm/platform/controller/AuthController.java
++++ b/java-core/src/main/java/com/thesis/crm/platform/controller/AuthController.java
+@@ -109,7 +109,8 @@ public class AuthController {
+     @GetMapping("/me")
+     public ResponseEntity<ApiResponse<NguoiDungHienTaiDto>> getMe(@AuthenticationPrincipal Jwt jwt) {
+         UUID userId = UUID.fromString(jwt.getSubject());
+-        NguoiDungHienTaiDto profile = authService.layHoSoCuaToi(userId);
++        UUID tenantId = extractTenantId(jwt);
++        NguoiDungHienTaiDto profile = authService.layHoSoCuaToi(userId, tenantId);
+         return ResponseEntity.ok(ApiResponse.ok(profile));
+     }
+ 
+diff --git a/java-core/src/main/java/com/thesis/crm/platform/controller/RoleController.java b/java-core/src/main/java/com/thesis/crm/platform/controller/RoleController.java
+index f072f60..6f8eb60 100644
+--- a/java-core/src/main/java/com/thesis/crm/platform/controller/RoleController.java
++++ b/java-core/src/main/java/com/thesis/crm/platform/controller/RoleController.java
+@@ -1,11 +1,9 @@
+ package com.thesis.crm.platform.controller;
+ 
+-import com.thesis.crm.common.exception.AppException;
+ import com.thesis.crm.common.response.ApiResponse;
+ import com.thesis.crm.platform.dto.RoleDto;
+ import com.thesis.crm.platform.service.RoleService;
+-import com.thesis.crm.security.SecurityUtils;
+-import org.springframework.http.HttpStatus;
++import com.thesis.crm.security.CurrentActor;
+ import org.springframework.http.ResponseEntity;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.RequestMapping;
+@@ -26,10 +24,7 @@ public class RoleController {
+ 
+     @GetMapping
+     public ResponseEntity<ApiResponse<List<RoleDto>>> layDanhSachVaiTro() {
+-        UUID tenantId = SecurityUtils.getCurrentTenantId();
+-        if (tenantId == null) {
+-            throw new AppException("Phiên làm việc không hợp lệ hoặc thiếu thông tin doanh nghiệp.", HttpStatus.UNAUTHORIZED);
+-        }
++        UUID tenantId = CurrentActor.requireTenantId();
+         List<RoleDto> roles = roleService.layDanhSachVaiTro(tenantId);
+         return ResponseEntity.ok(ApiResponse.ok(roles));
+     }
+diff --git a/java-core/src/main/java/com/thesis/crm/platform/controller/UserController.java b/java-core/src/main/java/com/thesis/crm/platform/controller/UserController.java
+index 96cfb5b..574a9c9 100644
+--- a/java-core/src/main/java/com/thesis/crm/platform/controller/UserController.java
++++ b/java-core/src/main/java/com/thesis/crm/platform/controller/UserController.java
+@@ -7,6 +7,7 @@ import com.thesis.crm.platform.dto.InviteUserRequest;
+ import com.thesis.crm.platform.dto.UpdateUserRequest;
+ import com.thesis.crm.platform.dto.UserDto;
+ import com.thesis.crm.platform.service.UserService;
++import com.thesis.crm.security.CurrentActor;
+ import com.thesis.crm.security.SecurityUtils;
+ import jakarta.validation.Valid;
+ import org.springframework.http.HttpStatus;
+@@ -93,10 +94,6 @@ public class UserController {
+     }
+ 
+     private UUID requireTenantId() {
+-        UUID tenantId = SecurityUtils.getCurrentTenantId();
+-        if (tenantId == null) {
+-            throw new AppException("Phiên làm việc không hợp lệ hoặc thiếu thông tin doanh nghiệp.", HttpStatus.UNAUTHORIZED);
+-        }
+-        return tenantId;
++        return CurrentActor.requireTenantId();
+     }
+ }
+diff --git a/java-core/src/main/java/com/thesis/crm/platform/service/AuthService.java b/java-core/src/main/java/com/thesis/crm/platform/service/AuthService.java
+index 89acaa2..0727cd3 100644
+--- a/java-core/src/main/java/com/thesis/crm/platform/service/AuthService.java
++++ b/java-core/src/main/java/com/thesis/crm/platform/service/AuthService.java
+@@ -3,6 +3,7 @@ package com.thesis.crm.platform.service;
+ import com.fasterxml.jackson.core.type.TypeReference;
+ import com.fasterxml.jackson.databind.ObjectMapper;
+ import com.thesis.crm.common.exception.AppException;
++import com.thesis.crm.security.SecurityUtils;
+ import com.thesis.crm.platform.dto.*;
+ import com.thesis.crm.platform.entity.*;
+ import com.thesis.crm.platform.repository.*;
+@@ -611,21 +612,38 @@ public class AuthService {
+         return new TwoFactorStatusResponse(false, null);
+     }
+ 
++    /**
++     * Đặt ngữ cảnh RLS cho người dùng đang đăng nhập (dùng ở {@code /me} và ba phương thức 2FA).
++     *
++     * <p>Cổng cấp cờ {@code app.is_platform_admin} phải TƯỜNG MINH theo vai trò đã xác thực, KHÔNG
++     * suy ra từ "thiếu tenant". Trước 06/12/2026 hàm này cấp cờ chỉ vì {@code tenantId == null};
++     * cổng thật ({@code role == PLATFORM_ADMIN}) nằm ở {@code TenantRlsFilter}, mà filter đã bị gỡ
++     * cùng ngày. Để nguyên thì bất kỳ token thiếu claim {@code tenant_id} — vì lỗi phát hành, vì
++     * đường mã mới, vì gì cũng vậy — đều được nâng thành quyền xem liên tenant. Cờ này là thứ các
++     * policy RLS dùng để BỎ QUA cách ly tenant nên không được cấp theo suy luận.
++     */
+     private void setRlsForUser(UUID tenantId) {
+         if (tenantId != null) {
+             tenantContextExecutor.setTenantContext(tenantId);
+-        } else {
+-            tenantContextExecutor.setPlatformAdminContext();
++            return;
++        }
++        if (!"PLATFORM_ADMIN".equalsIgnoreCase(SecurityUtils.getCurrentRole())) {
++            throw new AppException(
++                    "Tài khoản này không thuộc doanh nghiệp nào nên không dùng được chức năng của doanh nghiệp.",
++                    HttpStatus.FORBIDDEN);
+         }
++        tenantContextExecutor.setPlatformAdminContext();
+     }
+ 
+     @Transactional(readOnly = true)
+-    public NguoiDungHienTaiDto layHoSoCuaToi(UUID userId) {
+-        User user = null;
+-        try {
+-            user = userRepository.findById(userId).orElse(null);
+-        } catch (Exception ignored) {}
+-        UUID tenantId = user != null ? user.getTenantId() : null;
++    public NguoiDungHienTaiDto layHoSoCuaToi(UUID userId, UUID tenantId) {
++        // Đặt ngữ cảnh RLS TRƯỚC mọi truy vấn, lấy tenant từ JWT đã xác thực — KHÔNG suy ra từ
++        // findById (findById cần có ngữ cảnh thì mới chạy đúng). Đây là gốc của finding #3: bản cũ
++        // đọc trước khi có ngữ cảnh và dựa vào filter (mức session, thường khác kết nối) nên findById
++        // lúc được lúc không; khi hỏng thì tenantId bị suy ra là null ⇒ người dùng tenant bị coi
++        // nhầm là PLATFORM_ADMIN. Giờ ngữ cảnh đặt transaction-local trên đúng kết nối → ổn định.
++        setRlsForUser(tenantId);
++        User user = userRepository.findById(userId).orElse(null);
+         String email = user != null ? user.getEmail() : "admin@platform.vn";
+         List<Role> roles = tenantId != null ? roleRepository.findRolesByUserId(userId) : List.of();
+         return buildUserInfo(userId, tenantId, email, roles);
+diff --git a/java-core/src/main/java/com/thesis/crm/platform/service/RoleService.java b/java-core/src/main/java/com/thesis/crm/platform/service/RoleService.java
+index 1f6a4e3..e20eb48 100644
+--- a/java-core/src/main/java/com/thesis/crm/platform/service/RoleService.java
++++ b/java-core/src/main/java/com/thesis/crm/platform/service/RoleService.java
+@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
+ import com.thesis.crm.platform.dto.RoleDto;
+ import com.thesis.crm.platform.entity.Role;
+ import com.thesis.crm.platform.repository.RoleRepository;
++import com.thesis.crm.security.TenantTransactionScope;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ import org.springframework.stereotype.Service;
+@@ -19,14 +20,18 @@ public class RoleService {
+ 
+     private final RoleRepository roleRepository;
+     private final ObjectMapper objectMapper;
++    private final TenantTransactionScope tenantTransactionScope;
+ 
+-    public RoleService(RoleRepository roleRepository, ObjectMapper objectMapper) {
++    public RoleService(RoleRepository roleRepository, ObjectMapper objectMapper,
++                       TenantTransactionScope tenantTransactionScope) {
+         this.roleRepository = roleRepository;
+         this.objectMapper = objectMapper;
++        this.tenantTransactionScope = tenantTransactionScope;
+     }
+ 
+     @Transactional(readOnly = true)
+     public List<RoleDto> layDanhSachVaiTro(UUID tenantId) {
++        tenantTransactionScope.apply(tenantId);
+         List<Role> roles = roleRepository.findAllByTenantIdOrSystem(tenantId);
+         List<RoleDto> dtos = new ArrayList<>();
+ 
+diff --git a/java-core/src/main/java/com/thesis/crm/platform/service/UserService.java b/java-core/src/main/java/com/thesis/crm/platform/service/UserService.java
+index 6b7c064..76c39e1 100644
+--- a/java-core/src/main/java/com/thesis/crm/platform/service/UserService.java
++++ b/java-core/src/main/java/com/thesis/crm/platform/service/UserService.java
+@@ -7,6 +7,7 @@ import com.thesis.crm.platform.dto.UpdateUserRequest;
+ import com.thesis.crm.platform.dto.UserDto;
+ import com.thesis.crm.platform.entity.*;
+ import com.thesis.crm.platform.repository.*;
++import com.thesis.crm.security.TenantTransactionScope;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ import org.springframework.data.domain.Page;
+@@ -35,6 +36,7 @@ public class UserService {
+     private final TenantRepository tenantRepository;
+     private final PasswordEncoder passwordEncoder;
+     private final EmailService emailService;
++    private final TenantTransactionScope tenantTransactionScope;
+ 
+     public UserService(
+             UserRepository userRepository,
+@@ -44,7 +46,8 @@ public class UserService {
+             SubscriptionPlanRepository planRepository,
+             TenantRepository tenantRepository,
+             PasswordEncoder passwordEncoder,
+-            EmailService emailService
++            EmailService emailService,
++            TenantTransactionScope tenantTransactionScope
+     ) {
+         this.userRepository = userRepository;
+         this.roleRepository = roleRepository;
+@@ -54,6 +57,7 @@ public class UserService {
+         this.tenantRepository = tenantRepository;
+         this.passwordEncoder = passwordEncoder;
+         this.emailService = emailService;
++        this.tenantTransactionScope = tenantTransactionScope;
+     }
+ 
+     @Transactional(readOnly = true)
+@@ -66,6 +70,7 @@ public class UserService {
+             int size,
+             String sort
+     ) {
++        tenantTransactionScope.apply(tenantId);
+         Sort sortObj = Sort.by(Sort.Direction.DESC, "createdAt");
+         if (sort != null && !sort.isBlank()) {
+             boolean isDesc = sort.startsWith("-");
+@@ -94,6 +99,7 @@ public class UserService {
+ 
+     @Transactional
+     public UserDto moiNguoiDung(UUID tenantId, UUID grantedBy, InviteUserRequest req) {
++        tenantTransactionScope.apply(tenantId);
+         String normalizedEmail = req.email().trim().toLowerCase();
+ 
+         if (userRepository.existsByTenantIdAndEmailIgnoreCaseAndDeletedAtIsNull(tenantId, normalizedEmail)) {
+@@ -152,6 +158,7 @@ public class UserService {
+ 
+     @Transactional(readOnly = true)
+     public UserDto layChiTietNguoiDung(UUID tenantId, UUID userId) {
++        tenantTransactionScope.apply(tenantId);
+         User user = userRepository.findByIdAndTenantIdAndDeletedAtIsNull(userId, tenantId)
+                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
+         return toDto(user);
+@@ -159,6 +166,7 @@ public class UserService {
+ 
+     @Transactional
+     public UserDto capNhatNguoiDung(UUID tenantId, UUID userId, UpdateUserRequest req) {
++        tenantTransactionScope.apply(tenantId);
+         User user = userRepository.findByIdAndTenantIdAndDeletedAtIsNull(userId, tenantId)
+                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
+ 
+@@ -196,6 +204,7 @@ public class UserService {
+ 
+     @Transactional
+     public UserDto voHieuHoaNguoiDung(UUID tenantId, UUID userId) {
++        tenantTransactionScope.apply(tenantId);
+         User user = userRepository.findByIdAndTenantIdAndDeletedAtIsNull(userId, tenantId)
+                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
+ 
+@@ -208,6 +217,7 @@ public class UserService {
+ 
+     @Transactional
+     public UserDto kichHoatNguoiDung(UUID tenantId, UUID userId) {
++        tenantTransactionScope.apply(tenantId);
+         User user = userRepository.findByIdAndTenantIdAndDeletedAtIsNull(userId, tenantId)
+                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
+ 
+@@ -220,6 +230,7 @@ public class UserService {
+ 
+     @Transactional
+     public void guiLaiLoiMoi(UUID tenantId, UUID userId) {
++        tenantTransactionScope.apply(tenantId);
+         User user = userRepository.findByIdAndTenantIdAndDeletedAtIsNull(userId, tenantId)
+                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
+ 
+@@ -237,6 +248,7 @@ public class UserService {
+ 
+     @Transactional
+     public void xoaNguoiDung(UUID tenantId, UUID userId) {
++        tenantTransactionScope.apply(tenantId);
+         User user = userRepository.findByIdAndTenantIdAndDeletedAtIsNull(userId, tenantId)
+                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
+ 
+diff --git a/java-core/src/main/java/com/thesis/crm/platform/service/impl/PaymentServiceImpl.java b/java-core/src/main/java/com/thesis/crm/platform/service/impl/PaymentServiceImpl.java
+index 22d5e74..8ed32a6 100644
+--- a/java-core/src/main/java/com/thesis/crm/platform/service/impl/PaymentServiceImpl.java
++++ b/java-core/src/main/java/com/thesis/crm/platform/service/impl/PaymentServiceImpl.java
+@@ -13,6 +13,7 @@ import com.thesis.crm.platform.repository.PaymentTransactionRepository;
+ import com.thesis.crm.platform.repository.SubscriptionPlanRepository;
+ import com.thesis.crm.platform.service.PaymentService;
+ import com.thesis.crm.platform.service.SubscriptionService;
++import com.thesis.crm.security.CurrentActor;
+ import com.thesis.crm.security.SecurityUtils;
+ import com.thesis.crm.security.TenantTransactionScope;
+ import java.net.URLEncoder;
+@@ -77,6 +78,7 @@ public class PaymentServiceImpl implements PaymentService {
+         }
+ 
+         UUID tenantId = requireCurrentTenantId();
++        tenantTransactionScope.apply(tenantId);
+         UUID userId = SecurityUtils.getCurrentUserId();
+         String targetCode = request.planCode() == null ? "" : request.planCode().trim().toUpperCase(Locale.ROOT);
+ 
+@@ -126,6 +128,7 @@ public class PaymentServiceImpl implements PaymentService {
+     @Transactional
+     public PaymentOrderResponse getOrder(UUID orderId) {
+         UUID tenantId = requireCurrentTenantId();
++        tenantTransactionScope.apply(tenantId);
+         PaymentTransaction tx = paymentTransactionRepository.findByIdAndTenantId(orderId, tenantId)
+                 .orElseThrow(() -> new AppException("Không tìm thấy đơn thanh toán.", HttpStatus.NOT_FOUND));
+         expireIfNeeded(tx);
+@@ -136,6 +139,7 @@ public class PaymentServiceImpl implements PaymentService {
+     @Transactional
+     public List<PaymentOrderResponse> listOrders() {
+         UUID tenantId = requireCurrentTenantId();
++        tenantTransactionScope.apply(tenantId);
+         List<PaymentTransaction> list = paymentTransactionRepository.findTop50ByTenantIdOrderByCreatedAtDesc(tenantId);
+         list.forEach(this::expireIfNeeded);
+         return list.stream().map(tx -> toResponse(tx, resolvePlanName(tx))).toList();
+@@ -148,6 +152,7 @@ public class PaymentServiceImpl implements PaymentService {
+             throw new AppException("Chỉ quản trị viên doanh nghiệp mới có quyền huỷ đơn thanh toán.", HttpStatus.FORBIDDEN);
+         }
+         UUID tenantId = requireCurrentTenantId();
++        tenantTransactionScope.apply(tenantId);
+         PaymentTransaction tx = paymentTransactionRepository.findByIdAndTenantId(orderId, tenantId)
+                 .orElseThrow(() -> new AppException("Không tìm thấy đơn thanh toán.", HttpStatus.NOT_FOUND));
+ 
+@@ -171,6 +176,7 @@ public class PaymentServiceImpl implements PaymentService {
+         }
+ 
+         UUID tenantId = requireCurrentTenantId();
++        tenantTransactionScope.apply(tenantId);
+         UUID userId = SecurityUtils.getCurrentUserId();
+         PaymentTransaction tx = paymentTransactionRepository.findByIdAndTenantId(orderId, tenantId)
+                 .orElseThrow(() -> new AppException("Không tìm thấy đơn thanh toán.", HttpStatus.NOT_FOUND));
+@@ -352,11 +358,8 @@ public class PaymentServiceImpl implements PaymentService {
+     }
+ 
+     private UUID requireCurrentTenantId() {
+-        UUID tenantId = SecurityUtils.getCurrentTenantId();
+-        if (tenantId == null) {
+-            throw new AppException("Phiên làm việc không hợp lệ hoặc thiếu mã doanh nghiệp.", HttpStatus.UNAUTHORIZED);
+-        }
+-        return tenantId;
++        // Dung chung logic voi CurrentActor: da dang nhap ma thieu tenant => 403, chua dang nhap => 401.
++        return CurrentActor.requireTenantId();
+     }
+ 
+     private PaymentOrderResponse toResponse(PaymentTransaction tx, String planName) {
+diff --git a/java-core/src/main/java/com/thesis/crm/platform/service/impl/SubscriptionServiceImpl.java b/java-core/src/main/java/com/thesis/crm/platform/service/impl/SubscriptionServiceImpl.java
+index 7f3f122..bc17ee2 100644
+--- a/java-core/src/main/java/com/thesis/crm/platform/service/impl/SubscriptionServiceImpl.java
++++ b/java-core/src/main/java/com/thesis/crm/platform/service/impl/SubscriptionServiceImpl.java
+@@ -16,6 +16,8 @@ import com.thesis.crm.platform.repository.UsageRecordRepository;
+ import com.thesis.crm.platform.repository.UserRepository;
+ import com.thesis.crm.platform.service.SubscriptionCycleService;
+ import com.thesis.crm.platform.service.SubscriptionService;
++import com.thesis.crm.security.CurrentActor;
++import com.thesis.crm.security.TenantTransactionScope;
+ import com.thesis.crm.security.SecurityUtils;
+ import jakarta.persistence.EntityManager;
+ import org.slf4j.Logger;
+@@ -44,6 +46,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
+     private final UserRepository userRepository;
+     private final EntityManager em;
+     private final SubscriptionCycleService cycleService;
++    private final TenantTransactionScope tenantTransactionScope;
+ 
+     public SubscriptionServiceImpl(
+             SubscriptionPlanRepository subscriptionPlanRepository,
+@@ -51,13 +54,15 @@ public class SubscriptionServiceImpl implements SubscriptionService {
+             UsageRecordRepository usageRecordRepository,
+             UserRepository userRepository,
+             EntityManager em,
+-            SubscriptionCycleService cycleService) {
++            SubscriptionCycleService cycleService,
++            TenantTransactionScope tenantTransactionScope) {
+         this.subscriptionPlanRepository = subscriptionPlanRepository;
+         this.tenantSubscriptionRepository = tenantSubscriptionRepository;
+         this.usageRecordRepository = usageRecordRepository;
+         this.userRepository = userRepository;
+         this.em = em;
+         this.cycleService = cycleService;
++        this.tenantTransactionScope = tenantTransactionScope;
+     }
+ 
+     @Override
+@@ -66,6 +71,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
+         UUID tenantId = SecurityUtils.getCurrentTenantId();
+         UUID currentPlanId = null;
+         if (tenantId != null) {
++            tenantTransactionScope.apply(tenantId);
+             Optional<TenantSubscription> subOpt = tenantSubscriptionRepository.findFirstByTenantIdOrderByCreatedAtDesc(tenantId);
+             if (subOpt.isPresent()) {
+                 currentPlanId = subOpt.get().getPlanId();
+@@ -84,6 +90,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
+     @Transactional
+     public ThueBaoResponse getCurrentSubscription() {
+         UUID tenantId = requireCurrentTenantId();
++        tenantTransactionScope.apply(tenantId);
+         TenantSubscription sub = getOrCreateSubscription(tenantId);
+ 
+         SubscriptionPlan plan = subscriptionPlanRepository.findById(sub.getPlanId())
+@@ -105,6 +112,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
+         }
+ 
+         UUID tenantId = requireCurrentTenantId();
++        tenantTransactionScope.apply(tenantId);
+         String targetCode = request.planCode() != null ? request.planCode().trim().toUpperCase() : "";
+ 
+         SubscriptionPlan targetPlan = subscriptionPlanRepository.findByCode(targetCode)
+@@ -171,6 +179,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
+     @Override
+     @Transactional
+     public ThueBaoResponse activatePaidPlan(UUID tenantId, UUID targetPlanId, UUID actorUserId) {
++        tenantTransactionScope.apply(tenantId);
+         SubscriptionPlan targetPlan = subscriptionPlanRepository.findById(targetPlanId)
+                 .orElseThrow(() -> new AppException("Không tìm thấy gói dịch vụ để kích hoạt.", HttpStatus.NOT_FOUND));
+         TenantSubscription sub = getOrCreateSubscription(tenantId);
+@@ -223,6 +232,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
+     @Transactional
+     public HanMucSuDungResponse getCurrentUsage() {
+         UUID tenantId = requireCurrentTenantId();
++        tenantTransactionScope.apply(tenantId);
+         TenantSubscription sub = getOrCreateSubscription(tenantId);
+         SubscriptionPlan plan = subscriptionPlanRepository.findById(sub.getPlanId())
+                 .orElseThrow(() -> new AppException("Không tìm thấy thông tin gói dịch vụ.", HttpStatus.NOT_FOUND));
+@@ -341,11 +351,8 @@ public class SubscriptionServiceImpl implements SubscriptionService {
+     }
+ 
+     private UUID requireCurrentTenantId() {
+-        UUID tenantId = SecurityUtils.getCurrentTenantId();
+-        if (tenantId == null) {
+-            throw new AppException("Phiên làm việc không hợp lệ hoặc thiếu mã doanh nghiệp.", HttpStatus.UNAUTHORIZED);
+-        }
+-        return tenantId;
++        // Dung chung logic voi CurrentActor: da dang nhap ma thieu tenant => 403, chua dang nhap => 401.
++        return CurrentActor.requireTenantId();
+     }
+ 
+     private GoiDichVuResponse toGoiDichVu(SubscriptionPlan p, boolean isCurrent) {
+diff --git a/java-core/src/main/java/com/thesis/crm/platform/service/impl/TenantServiceImpl.java b/java-core/src/main/java/com/thesis/crm/platform/service/impl/TenantServiceImpl.java
+index 006a422..750894e 100644
+--- a/java-core/src/main/java/com/thesis/crm/platform/service/impl/TenantServiceImpl.java
++++ b/java-core/src/main/java/com/thesis/crm/platform/service/impl/TenantServiceImpl.java
+@@ -8,7 +8,9 @@ import com.thesis.crm.platform.dto.response.TenantProfileResponse;
+ import com.thesis.crm.platform.entity.Tenant;
+ import com.thesis.crm.platform.repository.TenantRepository;
+ import com.thesis.crm.platform.service.TenantService;
++import com.thesis.crm.security.CurrentActor;
+ import com.thesis.crm.security.SecurityUtils;
++import com.thesis.crm.security.TenantTransactionScope;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ import org.springframework.http.HttpStatus;
+@@ -30,19 +32,20 @@ public class TenantServiceImpl implements TenantService {
+ 
+     private final TenantRepository tenantRepository;
+     private final ObjectMapper objectMapper;
++    private final TenantTransactionScope tenantTransactionScope;
+ 
+-    public TenantServiceImpl(TenantRepository tenantRepository, ObjectMapper objectMapper) {
++    public TenantServiceImpl(TenantRepository tenantRepository, ObjectMapper objectMapper,
++                             TenantTransactionScope tenantTransactionScope) {
+         this.tenantRepository = tenantRepository;
+         this.objectMapper = objectMapper;
++        this.tenantTransactionScope = tenantTransactionScope;
+     }
+ 
+     @Override
+     @Transactional(readOnly = true)
+     public TenantProfileResponse getProfile() {
+-        UUID tenantId = SecurityUtils.getCurrentTenantId();
+-        if (tenantId == null) {
+-            throw new AppException("Phiên đăng nhập không hợp lệ hoặc thiếu mã doanh nghiệp.", HttpStatus.UNAUTHORIZED);
+-        }
++        UUID tenantId = CurrentActor.requireTenantId();
++        tenantTransactionScope.apply(tenantId);
+ 
+         Tenant tenant = tenantRepository.findById(tenantId)
+                 .orElseThrow(() -> new AppException("Không tìm thấy doanh nghiệp trong hệ thống.", HttpStatus.NOT_FOUND));
+@@ -57,10 +60,8 @@ public class TenantServiceImpl implements TenantService {
+             throw new AppException("Chỉ quản trị viên doanh nghiệp mới có quyền cập nhật hồ sơ doanh nghiệp.", HttpStatus.FORBIDDEN);
+         }
+ 
+-        UUID tenantId = SecurityUtils.getCurrentTenantId();
+-        if (tenantId == null) {
+-            throw new AppException("Phiên đăng nhập không hợp lệ hoặc thiếu mã doanh nghiệp.", HttpStatus.UNAUTHORIZED);
+-        }
++        UUID tenantId = CurrentActor.requireTenantId();
++        tenantTransactionScope.apply(tenantId);
+ 
+         Tenant tenant = tenantRepository.findById(tenantId)
+                 .orElseThrow(() -> new AppException("Không tìm thấy doanh nghiệp trong hệ thống.", HttpStatus.NOT_FOUND));
+diff --git a/java-core/src/main/java/com/thesis/crm/security/CurrentActor.java b/java-core/src/main/java/com/thesis/crm/security/CurrentActor.java
+index 9e78281..4eb15da 100644
+--- a/java-core/src/main/java/com/thesis/crm/security/CurrentActor.java
++++ b/java-core/src/main/java/com/thesis/crm/security/CurrentActor.java
+@@ -15,6 +15,17 @@ public final class CurrentActor {
+     public static UUID requireTenantId() {
+         UUID tenantId = SecurityUtils.getCurrentTenantId();
+         if (tenantId == null) {
++            // Phan biet hai ca de tra dung ma HTTP:
++            //  - Co userId ma thieu tenant => da xac thuc nhung khong thuoc doanh nghiep nao
++            //    (dien hinh la quan tri nen tang goi endpoint cua tenant). Dung quyen han: 403.
++            //  - Khong co userId => khong co phien hop le: 401.
++            // Trang web/mobile da chan dieu huong nen ca nay hiem khi cham toi, nhung tra 401 cho
++            // mot nguoi DA dang nhap la sai ngu nghia va danh lac huong luc go loi.
++            if (SecurityUtils.getCurrentUserId() != null) {
++                throw new AppException(
++                        "Tài khoản này không thuộc doanh nghiệp nào nên không dùng được chức năng của doanh nghiệp.",
++                        HttpStatus.FORBIDDEN);
++            }
+             throw new AppException(
+                     "Phiên làm việc không hợp lệ hoặc thiếu thông tin doanh nghiệp.", HttpStatus.UNAUTHORIZED);
+         }
+diff --git a/java-core/src/main/java/com/thesis/crm/security/TenantContextExecutor.java b/java-core/src/main/java/com/thesis/crm/security/TenantContextExecutor.java
+index cfb4652..5aca334 100644
+--- a/java-core/src/main/java/com/thesis/crm/security/TenantContextExecutor.java
++++ b/java-core/src/main/java/com/thesis/crm/security/TenantContextExecutor.java
+@@ -3,10 +3,27 @@ package com.thesis.crm.security;
+ import jakarta.persistence.EntityManager;
+ import org.hibernate.Session;
+ import org.springframework.stereotype.Component;
++import org.springframework.transaction.support.TransactionSynchronizationManager;
+ 
+ import java.sql.PreparedStatement;
+ import java.util.UUID;
+ 
++/**
++ * Đặt ngữ cảnh RLS ({@code app.tenant_id}, {@code app.is_platform_admin}) cho PostgreSQL bằng
++ * {@code set_config(..., true)} — mức TRANSACTION (tương đương {@code SET LOCAL}).
++ *
++ * <p><b>Vì sao phải là transaction-local.</b> Bản cũ dùng {@code set_config(..., false)} — mức
++ * SESSION — và HikariCP không chạy lệnh dọn nào khi nhận kết nối về pool. Cờ {@code app.is_platform_admin='true'}
++ * (7 policy RLS dựa vào nó để BỎ QUA cách ly tenant) đặt trong một request quản trị sẽ sống trên
++ * kết nối đó và đi theo sang request của người khác dùng lại kết nối ⇒ rò dữ liệu giữa tenant.
++ * Transaction-local thì biến tự hết hiệu lực khi commit/rollback, không kết nối nào giữ lại được —
++ * đúng CLAUDE.md luật 3: "SET LOCAL app.tenant_id trong CÙNG transaction với truy vấn".
++ *
++ * <p><b>Hệ quả:</b> mọi lời gọi phải nằm TRONG một {@code @Transactional}. Gọi ngoài transaction
++ * thì set_config transaction-local không có tác dụng gì (và ta chặn ngay cho lỗi lộ ra to tiếng).
++ * {@link TenantRlsFilter} vì vậy KHÔNG còn đặt ngữ cảnh — từng service đặt ngữ cảnh trong
++ * transaction của chính nó (qua lớp này hoặc {@link TenantTransactionScope}).
++ */
+ @Component
+ public class TenantContextExecutor {
+ 
+@@ -16,48 +33,40 @@ public class TenantContextExecutor {
+         this.entityManager = entityManager;
+     }
+ 
+-    public void setTenantContext(UUID tenantId) {
+-        if (tenantId != null) {
+-            Session session = entityManager.unwrap(Session.class);
+-            session.doWork(connection -> {
+-                try (PreparedStatement ps = connection.prepareStatement("SELECT set_config('app.tenant_id', ?, false)")) {
+-                    ps.setString(1, tenantId.toString());
+-                    ps.execute();
+-                }
+-            });
++    private void datTrongTransaction(String sql, String value) {
++        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
++            throw new IllegalStateException(
++                    "TenantContextExecutor phải gọi bên trong @Transactional — set_config mức "
++                    + "transaction không có tác dụng ngoài transaction. (" + sql + ")");
+         }
+-    }
+-
+-    public void setPlatformAdminContext() {
+         Session session = entityManager.unwrap(Session.class);
+         session.doWork(connection -> {
+-            try (PreparedStatement ps = connection.prepareStatement("SELECT set_config('app.is_platform_admin', 'true', false)")) {
++            try (PreparedStatement ps = connection.prepareStatement(sql)) {
++                if (value != null) {
++                    ps.setString(1, value);
++                }
+                 ps.execute();
+             }
+         });
+     }
+ 
+-    public void clearPlatformAdminContext() {
+-        try {
+-            Session session = entityManager.unwrap(Session.class);
+-            session.doWork(connection -> {
+-                try (PreparedStatement ps = connection.prepareStatement("SELECT set_config('app.is_platform_admin', '', false)")) {
+-                    ps.execute();
+-                }
+-            });
+-        } catch (Exception ignored) {
++    public void setTenantContext(UUID tenantId) {
++        if (tenantId != null) {
++            datTrongTransaction("SELECT set_config('app.tenant_id', ?, true)", tenantId.toString());
+         }
+     }
+ 
+-    public void clearTenantContext() {
+-        try {
+-            Session session = entityManager.unwrap(Session.class);
+-            session.doWork(connection -> {
+-                try (PreparedStatement ps = connection.prepareStatement("SELECT set_config('app.tenant_id', '', false)")) {
+-                    ps.execute();
+-                }
+-            });
+-        } catch (Exception ignored) {
+-        }
++    public void setPlatformAdminContext() {
++        datTrongTransaction("SELECT set_config('app.is_platform_admin', 'true', true)", null);
+     }
++
++    // KHÔNG thêm lại hàm clearTenantContext()/clearPlatformAdminContext() ở đây.
++    //
++    // Với set_config transaction-local, biến tự hết hiệu lực khi transaction kết thúc nên clear là
++    // thừa. Tệ hơn: gọi clear GIỮA một transaction sẽ xoá ngữ cảnh của phần truy vấn CÒN LẠI trong
++    // chính transaction đó — đúng hình lỗi đã đo ở webhook SePay ngày 06/12/2026 (xoá ngữ cảnh
++    // trước lúc commit nên flush `usage_records` bị platform.current_tenant() ném lỗi, webhook trả
++    // HTTP 500 dù khách đã chuyển đủ tiền; xem ghi chú ở PaymentServiceImpl).
++    //
++    // Cần đổi tenant giữa transaction thì gọi thẳng setTenantContext(tenantMoi), đừng clear.
+ }
+diff --git a/java-core/src/main/java/com/thesis/crm/security/TenantRlsFilter.java b/java-core/src/main/java/com/thesis/crm/security/TenantRlsFilter.java
+index 4f5da74..a0a2d43 100644
+--- a/java-core/src/main/java/com/thesis/crm/security/TenantRlsFilter.java
++++ b/java-core/src/main/java/com/thesis/crm/security/TenantRlsFilter.java
+@@ -1,84 +1,39 @@
+ package com.thesis.crm.security;
+ 
+-import jakarta.persistence.EntityManager;
+-import jakarta.persistence.PersistenceContext;
+ import jakarta.servlet.FilterChain;
+ import jakarta.servlet.ServletException;
+ import jakarta.servlet.http.HttpServletRequest;
+ import jakarta.servlet.http.HttpServletResponse;
+-import org.springframework.security.core.Authentication;
+-import org.springframework.security.core.context.SecurityContextHolder;
+-import org.springframework.security.oauth2.jwt.Jwt;
+ import org.springframework.stereotype.Component;
+ import org.springframework.web.filter.OncePerRequestFilter;
+ 
+ import java.io.IOException;
+ 
++/**
++ * Filter này CỐ Ý không còn đặt ngữ cảnh RLS.
++ *
++ * <p><b>Vì sao bỏ.</b> Bản cũ đặt {@code app.tenant_id}/{@code app.is_platform_admin} ở mức SESSION
++ * ngay trong filter. Filter là {@link OncePerRequestFilter} chạy NGOÀI transaction, với
++ * {@code open-in-view: false}, nên: (1) kết nối filter dùng để đặt biến thường KHÁC kết nối mà
++ * service dùng để truy vấn ⇒ việc đặt vừa không đáng tin, vừa làm claim vai trò lúc đúng lúc sai;
++ * (2) biến mức session sống qua lần dùng kết nối sau trong pool ⇒ một request quản trị có thể để
++ * sót cờ {@code is_platform_admin='true'} rồi request của tenant khác dùng lại kết nối đó, bỏ qua
++ * cách ly tenant.
++ *
++ * <p><b>Thay bằng.</b> Mỗi service đặt ngữ cảnh TRONG transaction của chính nó — qua
++ * {@link TenantTransactionScope#apply(java.util.UUID)} hoặc {@link TenantContextExecutor} (giờ đã
++ * là transaction-local). Đúng CLAUDE.md luật 3. Giữ lớp này (vẫn gắn ở {@code SecurityConfig}) để
++ * không đổi thứ tự chuỗi filter; nó chỉ chuyển tiếp request.
++ *
++ * <p>Giả mạo {@code X-Tenant-Id} vẫn vô hại: service lấy tenant từ JWT đã xác thực
++ * ({@code CurrentActor}/{@code SecurityUtils}), không bao giờ từ header.
++ */
+ @Component
+ public class TenantRlsFilter extends OncePerRequestFilter {
+ 
+-    private final TenantContextExecutor tenantContextExecutor;
+-
+-    public TenantRlsFilter(TenantContextExecutor tenantContextExecutor) {
+-        this.tenantContextExecutor = tenantContextExecutor;
+-    }
+-
+     @Override
+     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+             throws ServletException, IOException {
+-        // JWT đã xác thực LUÔN thắng header: header là thứ client tự gửi được, JWT thì không giả được.
+-        // Trước đây header được đọc trước — X-Tenant-Id giả đi kèm JWT thật vẫn đổi được tenant của
+-        // phiên (CLAUDE.md luật 1). Header chỉ còn dùng khi không có JWT (gọi nội bộ giữa service).
+-        String tenantId = null;
+-        String role = null;
+-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+-        if (auth != null && auth.getPrincipal() instanceof Jwt jwt) {
+-            tenantId = jwt.getClaimAsString("tenant_id");
+-            role = jwt.getClaimAsString("role");
+-        } else {
+-            tenantId = request.getHeader("X-Tenant-Id");
+-        }
+-
+-        boolean isPlatformAdmin = "PLATFORM_ADMIN".equalsIgnoreCase(role);
+-
+-        if (isPlatformAdmin) {
+-            try {
+-                tenantContextExecutor.setPlatformAdminContext();
+-            } catch (Exception ignored) {
+-            }
+-        } else if (tenantId != null && !tenantId.isBlank()) {
+-            try {
+-                java.util.UUID parsed = java.util.UUID.fromString(tenantId.trim());
+-                tenantContextExecutor.setTenantContext(parsed);
+-                request.setAttribute("app.tenant_id", tenantId);
+-            } catch (Exception ignored) {
+-            }
+-        }
+-
+-        try {
+-            filterChain.doFilter(request, response);
+-        } finally {
+-            // Dọn CẢ HAI biến, KHÔNG xét request này đã đặt biến nào.
+-            //
+-            // `TenantContextExecutor` dùng `set_config(..., false)` — mức SESSION, không phải
+-            // transaction — và Hikari không chạy lệnh dọn nào khi nhận kết nối về (chỉ khai
+-            // `maximum-pool-size`). Nên biến nào còn sót là đi theo kết nối sang request của
+-            // người khác.
+-            //
+-            // Bản cũ dọn có điều kiện nên sót hai đường: (1) service tự gọi
+-            // `setPlatformAdminContext()` giữa một request KHÔNG phải PLATFORM_ADMIN — nhánh
+-            // `else if` chỉ dọn `app.tenant_id`, cờ bỏ qua RLS của 7 policy ở lại trong pool;
+-            // (2) request đăng nhập chưa có JWT nên `tenantId` null và `finally` không dọn gì,
+-            // trong khi `AuthService` đã đặt ngữ cảnh để đọc vai trò. Hệ quả đo được: claim
+-            // `role` của token lúc đúng lúc sai vì truy vấn vai trò bị RLS của tenant sót lại
+-            // lọc mất.
+-            //
+-            // Dọn thừa thì vô hại: hai hàm clear đều bọc try/catch, và mọi service đọc dữ liệu
+-            // nghiệp vụ đều tự đặt lại ngữ cảnh trong transaction của mình qua
+-            // `TenantTransactionScope`. Thiếu ngữ cảnh thì `platform.current_tenant()` NÉM LỖI
+-            // chứ không trả rỗng — hỏng to tiếng, không hỏng âm thầm.
+-            tenantContextExecutor.clearPlatformAdminContext();
+-            tenantContextExecutor.clearTenantContext();
+-        }
++        filterChain.doFilter(request, response);
+     }
+ }
+diff --git a/java-core/src/main/java/com/thesis/crm/security/TenantTransactionScope.java b/java-core/src/main/java/com/thesis/crm/security/TenantTransactionScope.java
+index e2e8ee1..290365a 100644
+--- a/java-core/src/main/java/com/thesis/crm/security/TenantTransactionScope.java
++++ b/java-core/src/main/java/com/thesis/crm/security/TenantTransactionScope.java
+@@ -10,9 +10,13 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
+  * tương đương {@code SET LOCAL}: tự hết hiệu lực khi transaction kết thúc, không rò sang request
+  * khác đang dùng lại cùng kết nối trong pool.
+  *
+- * <p>Vì sao cần, dù đã có {@link TenantRlsFilter}: filter đặt biến ở mức phiên, NGOÀI transaction
+- * (và {@code open-in-view: false}), nên không có gì bảo đảm kết nối của service là kết nối đã được
+- * đặt biến. CLAUDE.md luật 3: "SET LOCAL app.tenant_id trong CÙNG transaction với truy vấn".
++ * <p><b>Đây là lưới duy nhất — không còn lớp đỡ nào phía sau.</b> {@link TenantRlsFilter} TỪNG đặt
++ * biến ở mức phiên cho cả request, nhưng đã bị gỡ (06/12/2026): filter chạy NGOÀI transaction với
++ * {@code open-in-view: false} nên kết nối nó đặt biến thường khác kết nối service truy vấn — vừa
++ * không đáng tin, vừa để biến sống sang request khác dùng lại kết nối trong pool (rò giữa tenant).
++ * Vì vậy method {@code @Transactional} nào chạm bảng có RLS mà QUÊN gọi hàm này thì
++ * {@code platform.current_tenant()} ném lỗi và endpoint trả 500 — không có gì che đỡ nữa.
++ * CLAUDE.md luật 3: "SET LOCAL app.tenant_id trong CÙNG transaction với truy vấn".
+  *
+  * <p>Cùng câu đó XOÁ {@code app.is_platform_admin} trong transaction: một kết nối từng phục vụ
+  * quản trị nền tảng có thể còn cờ này ở MỨC PHIÊN, và khi đó {@code current_tenant()} (V123) trả
+===== FILE MOI: V144__rls_bo_qua_platform_admin_cho_lead_scores.sql =====
+-- V144 — Them nhanh bo qua RLS cho PLATFORM_ADMIN tren sales.lead_scores.
+--
+-- Boi canh: V113 tao policy tenant_isolation cho CA HAI bang sales.lead_scores va
+-- analytics.metrics_daily trong cung mot vong lap, chi voi dieu kien
+--   tenant_id = platform.current_tenant()
+-- V123 them nhanh "app.is_platform_admin = 'true' OR ..." cho loat bang lien tenant nhung
+-- sot ca hai. V143 (06/12/2026) da va metrics_daily; day la bang con lai cua cung lo hong.
+--
+-- Hau qua: khi chay bang quan tri nen tang (is_platform_admin='true'), current_tenant()
+-- tra NULL nen "tenant_id = NULL" luon sai -> khong doc duoc lead_scores lien tenant. Hien
+-- chua co man quan tri nao doc bang nay nen chua lo ra, nhung day dung la lo hong cua V113
+-- giong het metrics_daily — va bat ngay khi co bao cao diem tiem nang o cap nen tang.
+--
+-- Sua: dong bo policy lead_scores voi dung mau cua V123/V143.
+ALTER POLICY tenant_isolation ON sales.lead_scores
+    USING      (current_setting('app.is_platform_admin', true) = 'true' OR tenant_id = platform.current_tenant())
+    WITH CHECK (current_setting('app.is_platform_admin', true) = 'true' OR tenant_id = platform.current_tenant());
+
+===== FILE MOI: RlsTenantIsolationIntegrationTest.java (xem truc tiep trong repo) =====
+java-core/src/test/java/com/thesis/crm/security/RlsTenantIsolationIntegrationTest.java

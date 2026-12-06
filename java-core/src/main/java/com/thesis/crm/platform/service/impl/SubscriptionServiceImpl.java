@@ -16,6 +16,8 @@ import com.thesis.crm.platform.repository.UsageRecordRepository;
 import com.thesis.crm.platform.repository.UserRepository;
 import com.thesis.crm.platform.service.SubscriptionCycleService;
 import com.thesis.crm.platform.service.SubscriptionService;
+import com.thesis.crm.security.CurrentActor;
+import com.thesis.crm.security.TenantTransactionScope;
 import com.thesis.crm.security.SecurityUtils;
 import jakarta.persistence.EntityManager;
 import org.slf4j.Logger;
@@ -44,6 +46,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final UserRepository userRepository;
     private final EntityManager em;
     private final SubscriptionCycleService cycleService;
+    private final TenantTransactionScope tenantTransactionScope;
 
     public SubscriptionServiceImpl(
             SubscriptionPlanRepository subscriptionPlanRepository,
@@ -51,13 +54,15 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             UsageRecordRepository usageRecordRepository,
             UserRepository userRepository,
             EntityManager em,
-            SubscriptionCycleService cycleService) {
+            SubscriptionCycleService cycleService,
+            TenantTransactionScope tenantTransactionScope) {
         this.subscriptionPlanRepository = subscriptionPlanRepository;
         this.tenantSubscriptionRepository = tenantSubscriptionRepository;
         this.usageRecordRepository = usageRecordRepository;
         this.userRepository = userRepository;
         this.em = em;
         this.cycleService = cycleService;
+        this.tenantTransactionScope = tenantTransactionScope;
     }
 
     @Override
@@ -66,6 +71,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         UUID tenantId = SecurityUtils.getCurrentTenantId();
         UUID currentPlanId = null;
         if (tenantId != null) {
+            tenantTransactionScope.apply(tenantId);
             Optional<TenantSubscription> subOpt = tenantSubscriptionRepository.findFirstByTenantIdOrderByCreatedAtDesc(tenantId);
             if (subOpt.isPresent()) {
                 currentPlanId = subOpt.get().getPlanId();
@@ -84,6 +90,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     @Transactional
     public ThueBaoResponse getCurrentSubscription() {
         UUID tenantId = requireCurrentTenantId();
+        tenantTransactionScope.apply(tenantId);
         TenantSubscription sub = getOrCreateSubscription(tenantId);
 
         SubscriptionPlan plan = subscriptionPlanRepository.findById(sub.getPlanId())
@@ -105,6 +112,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         }
 
         UUID tenantId = requireCurrentTenantId();
+        tenantTransactionScope.apply(tenantId);
         String targetCode = request.planCode() != null ? request.planCode().trim().toUpperCase() : "";
 
         SubscriptionPlan targetPlan = subscriptionPlanRepository.findByCode(targetCode)
@@ -171,6 +179,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     @Override
     @Transactional
     public ThueBaoResponse activatePaidPlan(UUID tenantId, UUID targetPlanId, UUID actorUserId) {
+        tenantTransactionScope.apply(tenantId);
         SubscriptionPlan targetPlan = subscriptionPlanRepository.findById(targetPlanId)
                 .orElseThrow(() -> new AppException("Không tìm thấy gói dịch vụ để kích hoạt.", HttpStatus.NOT_FOUND));
         TenantSubscription sub = getOrCreateSubscription(tenantId);
@@ -223,6 +232,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     @Transactional
     public HanMucSuDungResponse getCurrentUsage() {
         UUID tenantId = requireCurrentTenantId();
+        tenantTransactionScope.apply(tenantId);
         TenantSubscription sub = getOrCreateSubscription(tenantId);
         SubscriptionPlan plan = subscriptionPlanRepository.findById(sub.getPlanId())
                 .orElseThrow(() -> new AppException("Không tìm thấy thông tin gói dịch vụ.", HttpStatus.NOT_FOUND));
@@ -341,11 +351,8 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     }
 
     private UUID requireCurrentTenantId() {
-        UUID tenantId = SecurityUtils.getCurrentTenantId();
-        if (tenantId == null) {
-            throw new AppException("Phiên làm việc không hợp lệ hoặc thiếu mã doanh nghiệp.", HttpStatus.UNAUTHORIZED);
-        }
-        return tenantId;
+        // Dung chung logic voi CurrentActor: da dang nhap ma thieu tenant => 403, chua dang nhap => 401.
+        return CurrentActor.requireTenantId();
     }
 
     private GoiDichVuResponse toGoiDichVu(SubscriptionPlan p, boolean isCurrent) {
