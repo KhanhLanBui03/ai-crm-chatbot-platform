@@ -44,8 +44,8 @@ export function WidgetTestChat() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="bg-muted/30 flex h-72 flex-col gap-2 overflow-y-auto rounded-lg border p-3">
+    <div className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+      <div className="bg-muted/30 flex h-72 flex-col gap-2 overflow-y-auto rounded-lg border p-3 lg:h-auto lg:min-h-0 lg:flex-1">
         {luot.length === 0 && (
           <p className="text-muted-foreground m-auto max-w-xs text-center text-[13px]">
             Hỏi thử như một khách hàng, ví dụ "Gói Pro giá bao nhiêu?". Câu trả lời dùng đúng kho tri

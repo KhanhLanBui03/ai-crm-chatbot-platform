@@ -3,9 +3,7 @@ import {
   CreditCard,
   Gauge,
   KeyRound,
-  MessageSquareShare,
   Puzzle,
-  Route,
   ShieldCheck,
   Users,
   type LucideIcon,
@@ -25,6 +23,17 @@ interface MucCaiDat {
 }
 
 const MUC: { nhom: string; muc: MucCaiDat[] }[] = [
+  {
+    nhom: 'Tài khoản cá nhân',
+    muc: [
+      {
+        duongDan: '/cai-dat/bao-mat',
+        nhan: 'Bảo mật 2 lớp (Google Authenticator)',
+        moTa: 'Yêu cầu mã 6 số trên điện thoại mỗi khi đăng nhập bằng mật khẩu.',
+        BieuTuong: KeyRound,
+      },
+    ],
+  },
   {
     nhom: 'Doanh nghiệp',
     muc: [
@@ -71,37 +80,23 @@ const MUC: { nhom: string; muc: MucCaiDat[] }[] = [
   {
     nhom: 'Kết nối',
     muc: [
-      {
-        duongDan: '/cai-dat/quy-tac-phan-cong',
-        nhan: 'Quy tắc phân công',
-        moTa: 'Hội thoại và cơ hội tiềm năng tự về tay ai, theo thứ tự ưu tiên nào.',
-        BieuTuong: Route,
-        chiQuanTri: true,
-      },
-      {
-        duongDan: '/cai-dat/kenh',
-        nhan: 'Kênh',
-        moTa: 'Zalo OA, Facebook Messenger, Web Widget.',
-        BieuTuong: MessageSquareShare,
-        chiQuanTri: true,
-      },
+      /*
+       * Mục "Kênh" (`/cai-dat/kenh`) đã gỡ khỏi đây, không xoá màn.
+       *
+       * Màn đó gọi `GET|POST|DELETE /api/v1/channels` để quản lý nhiều kênh tiếp nhận. Hợp đồng
+       * `docs/openapi/dashboard-api.yaml` có khai, nhưng java-core chưa hiện thực, mà gateway đẩy
+       * mọi `/api/v1/**` sang java-core nên lời gọi chắc chắn trả 404.
+       *
+       * Hệ thống hiện chỉ có đúng một kênh là Web Widget, cấu hình ở mục ngay dưới, nên màn quản
+       * lý nhiều kênh chưa có việc để làm. Để lại lối vào thì người dùng bấm vào chỉ gặp lỗi và
+       * hiểu nhầm là hỏng. Khi nào nối Zalo OA hoặc Messenger thì viết endpoint rồi mở lại mục này.
+       */
       {
         duongDan: '/cai-dat/widget',
         nhan: 'Web Widget',
         moTa: 'Màu sắc, lời chào, mã nhúng cho website.',
         BieuTuong: Puzzle,
         chiQuanTri: true,
-      },
-    ],
-  },
-  {
-    nhom: 'Tài khoản của bạn',
-    muc: [
-      {
-        duongDan: '/cai-dat/phien',
-        nhan: 'Phiên đăng nhập',
-        moTa: 'Thiết bị đang đăng nhập, thu hồi phiên lạ.',
-        BieuTuong: KeyRound,
       },
     ],
   },

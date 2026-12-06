@@ -57,16 +57,16 @@ export function AdminOverviewPage() {
     },
     {
       nhan: 'Hội thoại tháng này',
-      giaTri: dinhDangSo(tk.tongHoiThoaiThang),
+      giaTri: dinhDangSo(tk.tongHoiThoaiChuKy),
       icon: Activity,
       moTa: 'Tổng hội thoại trên toàn sàn',
       mau: 'bg-muted text-muted-foreground',
     },
     {
       nhan: 'Token AI tiêu thụ',
-      giaTri: dinhDangSo(tk.tongTokenAiThang),
+      giaTri: dinhDangSo(tk.tongTokenAiChuKy),
       icon: Cpu,
-      moTa: '≈ ' + dinhDangTien(Math.round(tk.tongTokenAiThang / 1000 * 0.003 * 25000)) + ' chi phí ước tính',
+      moTa: '≈ ' + dinhDangTien(Math.round(tk.tongTokenAiChuKy / 1000 * 0.003 * 25000)) + ' chi phí ước tính',
       mau: 'bg-muted text-muted-foreground',
     },
   ]
@@ -102,13 +102,13 @@ export function AdminOverviewPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {tk.phanBoTheoGoi.map((pb) => {
-              const phanTram = Math.round((pb.soLuong / tk.tongDoanhNghiep) * 100)
+              const phanTram = Math.round((pb.soDoanhNghiep / tk.tongDoanhNghiep) * 100)
               return (
-                <div key={pb.goi} className="space-y-1.5">
+                <div key={pb.tenGoi} className="space-y-1.5">
                   <div className="flex justify-between text-sm">
-                    <span className="font-medium">{pb.goi}</span>
+                    <span className="font-medium">{pb.tenGoi}</span>
                     <span className="text-muted-foreground tabular-nums">
-                      {pb.soLuong} DN ({phanTram}%)
+                      {pb.soDoanhNghiep} DN ({phanTram}%)
                     </span>
                   </div>
                   <Progress value={phanTram} className="h-2" />
@@ -140,7 +140,7 @@ export function AdminOverviewPage() {
                   <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
                     <TrendingUp className="size-3.5" />
                     <span className="tabular-nums text-xs font-medium">
-                      {dinhDangTien(t.mrr)}
+                      {dinhDangTien(t.mrrVnd)}
                     </span>
                   </div>
                 </div>

@@ -1,6 +1,8 @@
 #!/bin/sh
-# [R&D] Điền mã nhúng vào trang "Cửa hàng Demo" lúc container khởi động — tương đương doanh nghiệp
-# dán đoạn <script> lấy từ dashboard. Ảnh nginx tự chạy mọi script trong /docker-entrypoint.d/.
+# [PRODUCTION] Điền mã nhúng vào trang website doanh nghiệp giả lúc container khởi động — tương
+# đương doanh nghiệp dán đoạn <script> lấy từ dashboard. Ảnh nginx tự chạy mọi script trong
+# /docker-entrypoint.d/. Trang nguồn là `web-widget/index.html`, dùng chung với bản chạy Vite dev:
+# chỗ nào chưa điền thì trang tự lấy khoá từ địa chỉ trang (xem khối CAU_HINH_NHUNG trong trang).
 #
 # Chỉ thay ĐÚNG ba biến của mã nhúng (envsubst có danh sách) — để các ký tự $ khác trong trang không
 # bị nuốt mất. Cả ba giá trị nằm trong thuộc tính HTML nên được kiểm trước: giá trị lạ thì DỪNG
@@ -35,4 +37,4 @@ done
 envsubst '${WIDGET_SCRIPT_URL} ${WIDGET_PUBLIC_API_URL} ${DEMO_WIDGET_KEY}' \
   < /usr/share/nginx/demo/index.template.html \
   > /usr/share/nginx/demo/index.html
-echo "Cửa hàng Demo: widget ${WIDGET_SCRIPT_URL}, API ${WIDGET_PUBLIC_API_URL}, khoá ${DEMO_WIDGET_KEY}"
+echo "Website doanh nghiep gia: widget ${WIDGET_SCRIPT_URL}, API ${WIDGET_PUBLIC_API_URL}, khoá ${DEMO_WIDGET_KEY}"

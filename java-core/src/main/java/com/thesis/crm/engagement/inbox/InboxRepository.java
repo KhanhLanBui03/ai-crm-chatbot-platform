@@ -190,6 +190,16 @@ public class InboxRepository {
         return q.getResultStream().map(this::mapMsg).toList();
     }
 
+    /** Một tin theo id — dựng khung realtime MESSAGE_CREATED sau khi đã ghi. */
+    public Optional<MsgRow> findMessage(UUID tenantId, UUID conversationId, UUID messageId) {
+        return em.createQuery(MSG_SELECT
+                        + " WHERE m.tenantId = :t AND m.conversationId = :c AND m.id = :id", Object[].class)
+                .setParameter("t", tenantId)
+                .setParameter("c", conversationId)
+                .setParameter("id", messageId)
+                .getResultStream().findFirst().map(this::mapMsg);
+    }
+
     /**
      * Hội thoại bị chuyển cho người VÌ HẾT HẠN MỨC và hạn mức hội thoại của thuê bao hiện hành vẫn
      * đang hết — trả lại cho AI lúc này là lách hạn mức (widget chỉ kiểm hạn mức khi mở hội thoại mới).

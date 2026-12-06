@@ -64,46 +64,6 @@ const luocDo = z
 
 type GiaTri = z.infer<typeof luocDo>
 
-const RESEND_API_KEY = import.meta.env.VITE_RESEND_API_KEY || ''
-
-async function guiOtpQuaResendDirect(toEmail: string, companyName: string, otpCode: string) {
-  const html = `
-    <div style="font-family: sans-serif; max-width: 500px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
-      <h2 style="color: #4f46e5; text-align: center; margin-bottom: 8px;">✦ CRM AI PLATFORM</h2>
-      <h3 style="text-align: center; color: #1e293b; margin-top: 0;">Mã xác thực đăng ký tài khoản</h3>
-      <p style="color: #475569; font-size: 14px; line-height: 1.6;">
-        Chào bạn, cảm ơn bạn đã đăng ký tài khoản CRM AI cho <strong>${companyName || 'Doanh nghiệp của bạn'}</strong>.
-      </p>
-      <div style="background: #f1f5f9; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 16px; text-align: center; margin: 20px 0;">
-        <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Mã OTP của bạn</div>
-        <div style="font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #4f46e5; font-family: monospace;">${otpCode}</div>
-      </div>
-      <p style="color: #64748b; font-size: 13px; line-height: 1.5;">
-        Mã xác thực có hiệu lực trong 5 phút. Vui lòng không chia sẻ mã này cho bất kỳ ai vì lý do bảo mật.
-      </p>
-      <div style="font-size: 11px; color: #94a3b8; text-align: center; margin-top: 20px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
-        CRM AI Platform - Hệ thống tự động
-      </div>
-    </div>
-  `
-
-  const url = window.location.port === '5173' ? '/resend-api/emails' : 'https://api.resend.com/emails'
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: 'CRM AI Platform <onboarding@resend.dev>',
-      to: [toEmail],
-      subject: `[CRM AI] Mã OTP xác nhận đăng ký: ${otpCode}`,
-      html: html,
-    }),
-  })
-  return res.ok
-}
-
 export function RegisterPage() {
   const [buoc, datBuoc] = useState<1 | 2>(1)
   const [otp, datOtp] = useState(['', '', '', '', '', ''])
@@ -144,22 +104,21 @@ export function RegisterPage() {
 
   // Xử lý gửi mã OTP ở bước 1
   async function xuLyBuoc1(giaTri: GiaTri) {
-    sessionStorage.removeItem(`otp_reg_${giaTri.email.toLowerCase().trim()}`)
-
+    // Mã OTP chỉ do MÁY CHỦ sinh và giữ — không tự sinh ở trình duyệt rồi hiện ra màn hình.
     try {
       await guiOtp({
         email: giaTri.email.trim(),
         companyName: giaTri.companyName,
         purpose: 'REGISTER',
       }).unwrap()
-      toast.success(`Mã xác thực OTP đã được gửi đến ${giaTri.email}!`, { duration: 6000 })
-    } catch {
-      const randomOtp = String(Math.floor(100000 + Math.random() * 900000))
-      sessionStorage.setItem(`otp_reg_${giaTri.email.toLowerCase().trim()}`, randomOtp)
-      await guiOtpQuaResendDirect(giaTri.email.trim(), giaTri.companyName, randomOtp).catch(() => { })
-      toast.info(`Mã OTP xác thực của bạn là: ${randomOtp}`, { duration: 10000 })
+    } catch (err) {
+      toast.error(
+        laLoiTruyVan(err) ? err.message : 'Chưa gửi được mã xác thực. Bạn thử lại sau ít phút.',
+      )
+      return
     }
 
+    toast.success(`Mã xác thực OTP đã được gửi đến ${giaTri.email}!`, { duration: 6000 })
     datBuoc(2)
     datDemNguoc(60)
     datLoiOtp(null)
@@ -169,7 +128,6 @@ export function RegisterPage() {
   async function xuLyGuiLaiOtp() {
     if (demNguoc > 0 || dangGuiLai) return
     datDangGuiLai(true)
-    sessionStorage.removeItem(`otp_reg_${emailHienTai.toLowerCase().trim()}`)
     try {
       await guiOtp({
         email: emailHienTai.trim(),
@@ -177,11 +135,10 @@ export function RegisterPage() {
         purpose: 'REGISTER',
       }).unwrap()
       toast.success('Đã gửi lại mã OTP mới vào hộp thư!', { duration: 6000 })
-    } catch {
-      const randomOtp = String(Math.floor(100000 + Math.random() * 900000))
-      sessionStorage.setItem(`otp_reg_${emailHienTai.toLowerCase().trim()}`, randomOtp)
-      await guiOtpQuaResendDirect(emailHienTai.trim(), tenCtyHienTai, randomOtp).catch(() => { })
-      toast.info(`Mã OTP mới của bạn là: ${randomOtp}`, { duration: 10000 })
+    } catch (err) {
+      toast.error(
+        laLoiTruyVan(err) ? err.message : 'Chưa gửi lại được mã xác thực. Bạn thử lại sau ít phút.',
+      )
     } finally {
       datDemNguoc(60)
       datOtp(['', '', '', '', '', ''])
@@ -238,11 +195,6 @@ export function RegisterPage() {
     }
 
     const giaTri = form.getValues()
-    const savedOtp = sessionStorage.getItem(`otp_reg_${giaTri.email.toLowerCase().trim()}`)
-    if (savedOtp && savedOtp !== maOtp) {
-      datLoiOtp('Mã OTP không chính xác hoặc đã hết hạn. Vui lòng thử lại.')
-      return
-    }
 
     try {
       await dangKy({

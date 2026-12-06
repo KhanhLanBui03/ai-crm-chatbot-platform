@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
-import { useDangNhapMutation } from '@/api/auth'
+import { useDangNhapMutation, useXacThucDangNhap2faMutation } from '@/api/auth'
 import { laLoiTruyVan } from '@/api/baseQuery'
 import { dangNhap } from '@/app/store/authSlice'
 import { useAppDispatch } from '@/app/store/hooks'
@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { AuthLayout } from '@/features/auth/AuthLayout'
+import type { KetQuaDangNhap } from '@/types/schema'
 
 const KHOA_GHI_NHO_TRANG_THAI = 'auth_ghi_nho_dang_nhap'
 const KHOA_GHI_NHO_EMAIL = 'auth_ghi_nho_email'
@@ -33,44 +34,119 @@ export function LoginPage() {
     }
   })
   const [matKhau, datMatKhau] = useState('')
+  const [mfaToken, datMfaToken] = useState<string | null>(null)
+  const [ma2fa, datMa2fa] = useState('')
   const dispatch = useAppDispatch()
   const dieuHuong = useNavigate()
   const viTri = useLocation()
 
   const [guiDangNhap, ketQua] = useDangNhapMutation()
+  const [xacThuc2fa, ketQua2fa] = useXacThucDangNhap2faMutation()
+
+  function hoanTatSauDangNhap(kq: KetQuaDangNhap) {
+    try {
+      localStorage.removeItem('auth_ghi_nho_mat_khau')
+      if (ghiNho) {
+        localStorage.setItem(KHOA_GHI_NHO_TRANG_THAI, 'true')
+        localStorage.setItem(KHOA_GHI_NHO_EMAIL, email)
+      } else {
+        localStorage.removeItem(KHOA_GHI_NHO_TRANG_THAI)
+        localStorage.removeItem(KHOA_GHI_NHO_EMAIL)
+      }
+    } catch {
+      // Tránh gián đoạn nếu môi trường chặn localStorage
+    }
+
+    dispatch(dangNhap({ accessToken: kq.accessToken, nguoiDung: kq.nguoiDung }))
+    const laAdmin =
+      kq.nguoiDung.roleCode === 'PLATFORM_ADMIN' || kq.nguoiDung.scope === 'PLATFORM'
+    const tu = (viTri.state as { tu?: string } | null)?.tu
+    const dichDen = laAdmin
+      ? (tu && tu.startsWith('/admin') ? tu : '/admin/tong-quan')
+      : (tu && !tu.startsWith('/admin') ? tu : '/hop-thu')
+    dieuHuong(dichDen, { replace: true })
+  }
 
   async function xuLyGui(su: React.FormEvent) {
     su.preventDefault()
     try {
-      // `.unwrap()` ném lỗi ra thay vì trả về nhánh `{ error }` — nhờ vậy hai việc phải làm khi
-      // thành công (lưu phiên rồi điều hướng) nằm gọn trong luồng thẳng bên dưới.
       const kq = await guiDangNhap({ email, password: matKhau }).unwrap()
-
-      // Xử lý ghi nhớ đăng nhập (chỉ lưu email và trạng thái, tuyệt đối không lưu plaintext password)
-      try {
-        localStorage.removeItem('auth_ghi_nho_mat_khau')
-        if (ghiNho) {
-          localStorage.setItem(KHOA_GHI_NHO_TRANG_THAI, 'true')
-          localStorage.setItem(KHOA_GHI_NHO_EMAIL, email)
-        } else {
-          localStorage.removeItem(KHOA_GHI_NHO_TRANG_THAI)
-          localStorage.removeItem(KHOA_GHI_NHO_EMAIL)
-        }
-      } catch {
-        // Tránh gián đoạn nếu môi trường chặn localStorage
+      if (kq.mfaRequired && kq.mfaToken) {
+        datMfaToken(kq.mfaToken)
+        datMa2fa('')
+        return
       }
-
-      dispatch(dangNhap({ accessToken: kq.accessToken, nguoiDung: kq.nguoiDung }))
-      const laAdmin =
-        kq.nguoiDung.roleCode === 'PLATFORM_ADMIN' || kq.nguoiDung.scope === 'PLATFORM'
-      const tu = (viTri.state as { tu?: string } | null)?.tu
-      const dichDen = laAdmin
-        ? (tu && tu.startsWith('/admin') ? tu : '/admin/tong-quan')
-        : (tu && !tu.startsWith('/admin') ? tu : '/hop-thu')
-      dieuHuong(dichDen, { replace: true })
+      hoanTatSauDangNhap(kq)
     } catch {
-      // Lỗi đã nằm trong `ketQua.error`, phần hiển thị bên dưới đọc từ đó
+      // Lỗi đã nằm trong `ketQua.error`
     }
+  }
+
+  async function xuLyXacThuc2fa(su: React.FormEvent) {
+    su.preventDefault()
+    if (!mfaToken) return
+    try {
+      const kq = await xacThuc2fa({ mfaToken, code: ma2fa.trim() }).unwrap()
+      hoanTatSauDangNhap(kq)
+    } catch {
+      // Lỗi đã nằm trong `ketQua2fa.error`
+    }
+  }
+
+  if (mfaToken) {
+    return (
+      <AuthLayout
+        tieuDe="Xác thực 2 lớp (2FA)"
+        phuDe="Mở ứng dụng Google Authenticator / Microsoft Authenticator trên điện thoại và nhập mã 6 chữ số."
+        chanTrang="Mã đổi mỗi 30 giây. Tối đa 5 lần nhập sai trước khi phiên hết hiệu lực."
+      >
+        <form className="flex flex-col gap-4" onSubmit={xuLyXacThuc2fa} noValidate>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="ma-2fa">Mã xác thực 6 số</Label>
+            <Input
+              id="ma-2fa"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="000000"
+              className="text-center font-mono text-lg tracking-[0.35em]"
+              value={ma2fa}
+              onChange={(e) => datMa2fa(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              aria-invalid={ketQua2fa.isError}
+              autoFocus
+            />
+            {ketQua2fa.isError && (
+              <span className="text-destructive text-xs leading-relaxed">
+                {laLoiTruyVan(ketQua2fa.error)
+                  ? ketQua2fa.error.message
+                  : 'Mã xác thực không hợp lệ. Vui lòng thử lại.'}
+              </span>
+            )}
+          </div>
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={ketQua2fa.isLoading || ma2fa.length !== 6}
+          >
+            {ketQua2fa.isLoading ? 'Đang xác thực…' : 'Xác nhận đăng nhập'}
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              datMfaToken(null)
+              datMa2fa('')
+            }}
+          >
+            Quay lại đăng nhập bằng mật khẩu
+          </Button>
+        </form>
+      </AuthLayout>
+    )
   }
 
   return (

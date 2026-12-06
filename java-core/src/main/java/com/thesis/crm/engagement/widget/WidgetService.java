@@ -19,7 +19,10 @@ import com.thesis.crm.engagement.widget.WidgetDtos.Appearance;
 import com.thesis.crm.engagement.widget.WidgetDtos.CitationDto;
 import com.thesis.crm.engagement.widget.WidgetDtos.FeedbackRequest;
 import com.thesis.crm.engagement.widget.WidgetDtos.FeedbackResponse;
+import com.thesis.crm.engagement.realtime.RealtimeInboxPublisher;
 import com.thesis.crm.engagement.widget.WidgetDtos.MessageDto;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.thesis.crm.engagement.widget.WidgetDtos.SessionResponse;
 import com.thesis.crm.engagement.widget.WidgetDtos.TurnResponse;
 import com.thesis.crm.engagement.widget.WidgetRepository.ChannelRow;
@@ -69,6 +72,8 @@ public class WidgetService {
     /** UC014 b8 — đã có người đang trực nhận ngay. */
     static final String ASSIGNED_TEXT = "Đã có nhân viên tiếp nhận, bạn chờ trong giây lát nhé.";
 
+    private static final Logger log = LoggerFactory.getLogger(WidgetService.class);
+
     private final WidgetRepository repo;
     private final WidgetTokenService tokens;
     private final WidgetRateLimiter limiter;
@@ -79,11 +84,12 @@ public class WidgetService {
     private final ObjectMapper json;
     private final AssignmentService assignment;
     private final AiInteractionClient danhGia;
+    private final RealtimeInboxPublisher realtime;
 
     public WidgetService(WidgetRepository repo, WidgetTokenService tokens, WidgetRateLimiter limiter,
                          AiChatClient ai, TenantTransactionScope scope, AuditLogWriter audit,
                          TransactionTemplate tx, ObjectMapper json, AssignmentService assignment,
-                         AiInteractionClient danhGia) {
+                         AiInteractionClient danhGia, RealtimeInboxPublisher realtime) {
         this.repo = repo;
         this.tokens = tokens;
         this.limiter = limiter;
@@ -94,6 +100,7 @@ public class WidgetService {
         this.json = json;
         this.assignment = assignment;
         this.danhGia = danhGia;
+        this.realtime = realtime;
     }
 
     // ── Mở phiên (UC009 bước 10–11) ─────────────────────────────────────────────
@@ -207,6 +214,10 @@ public class WidgetService {
             return new Accepted(conversationId, Next.CALL_AI, out, history, hoursNote);
         });
 
+        // Khách vừa gửi tin → hộp thư nhân viên sáng lên ngay (CONVERSATION_UPDATED toàn tenant) và nếu
+        // ai đang mở hội thoại thì thấy tin (MESSAGE_CREATED). Phát NGOÀI transaction, sau khi đã commit.
+        phatRealtime(s.tenantId(), acc.conversationId(), acc.messages(), 0);
+
         if (acc.next() == Next.NONE) {
             return new TurnResponse(currentStatus(s, acc.conversationId()), acc.messages());
         }
@@ -216,6 +227,7 @@ public class WidgetService {
 
         // (2) Lưu kết quả AI
         List<MessageDto> out = new ArrayList<>(acc.messages());
+        String[] lyDoChuyenGiao = {null};   // đặt trong lambda khi AI chuyển giao — phát HANDOFF_REQUESTED sau commit
         tx.executeWithoutResult(st -> {
             scope.apply(s.tenantId());
             // Trong vài giây chờ AI, nhân viên có thể đã nhận hội thoại (UC015) hoặc đã đóng nó.
@@ -239,6 +251,7 @@ public class WidgetService {
                 // TOOL_CALL (thao tác cần nhân viên, MCP đã hoãn) — đều là khách CHỦ ĐỘNG cần người;
                 // độ tin cậy thấp thì AI hỏi lại chứ không chuyển giao (router.py BRANCH_TO_ROUTE).
                 String reason = r.refused() ? "NO_GROUNDING" : "CUSTOMER_REQUEST";
+                lyDoChuyenGiao[0] = reason;
                 if (r.answer().isBlank()) {
                     handoffWithNotice(s.tenantId(), acc.conversationId(), reason, "AI_AGENT", acc.hoursNote(), out);
                 } else {
@@ -250,7 +263,32 @@ public class WidgetService {
                 handoffWithNotice(s.tenantId(), acc.conversationId(), "LLM_ERROR", "SYSTEM", acc.hoursNote(), out);
             }
         });
+
+        // Câu trả lời AI (và tin hệ thống nếu có) → đẩy xuống nhân viên đang xem; cập nhật dòng hội thoại.
+        phatRealtime(s.tenantId(), acc.conversationId(), out, acc.messages().size());
+        if (lyDoChuyenGiao[0] != null) {
+            try {
+                realtime.phatChuyenGiao(s.tenantId(), acc.conversationId(), lyDoChuyenGiao[0]);
+            } catch (RuntimeException e) {
+                log.debug("Phat HANDOFF_REQUESTED that bai (bo qua): {}", e.toString());
+            }
+        }
         return new TurnResponse(currentStatus(s, acc.conversationId()), out);
+    }
+
+    /**
+     * Phát khung realtime cho các tin mới (từ chỉ số {@code tu}) và một lần cập nhật dòng hội thoại.
+     * Best-effort: một lỗi đẩy khung KHÔNG được làm hỏng lượt gửi của khách — khách đã lưu tin rồi.
+     */
+    private void phatRealtime(UUID tenantId, UUID convId, List<MessageDto> tins, int tu) {
+        try {
+            for (int i = tu; i < tins.size(); i++) {
+                realtime.phatTinNhanMoi(tenantId, convId, tins.get(i).id());
+            }
+            realtime.phatHoiThoaiDoi(tenantId, convId);
+        } catch (RuntimeException e) {
+            log.debug("Phat realtime that bai (bo qua): {}", e.toString());
+        }
     }
 
     // ── Nút "Gặp nhân viên" ─────────────────────────────────────────────────────
@@ -258,7 +296,9 @@ public class WidgetService {
     public TurnResponse requestAgent(String token, String origin) {
         WidgetSession s = tokens.require(token);
         limiter.checkMessage(s.visitorId().toString());
-        return tx.execute(st -> {
+        UUID[] convRef = {null};
+        boolean[] daChuyen = {false};
+        TurnResponse resp = tx.execute(st -> {
             scope.apply(s.tenantId());
             BusinessHours hours = requireAccess(s, origin);
             ConversationRow conv = repo.latestConversationOfVisitor(s.tenantId(), s.channelId(), s.visitorId().toString())
@@ -266,14 +306,27 @@ public class WidgetService {
                     .orElseThrow(() -> new AppException(
                             "Bạn gửi một tin nhắn trước để nhân viên biết bạn cần hỗ trợ gì nhé.",
                             HttpStatus.CONFLICT));
+            convRef[0] = conv.id();
             List<MessageDto> out = new ArrayList<>();
             if ("BOT_HANDLING".equals(conv.status())) {
                 // Khách tự bấm nút — hệ thống ghi nhận, không phải AI quyết
                 handoffWithNotice(s.tenantId(), conv.id(), "CUSTOMER_REQUEST", "SYSTEM",
                         hours.isOpenNow() ? "" : outsideHoursNote(hours), out);
+                daChuyen[0] = true;
             }
             return new TurnResponse(currentStatus(s, conv.id()), out);
         });
+
+        // Khách chủ động xin gặp người → chuông nhân viên kêu (HANDOFF_REQUESTED) + cập nhật hộp thư.
+        if (daChuyen[0]) {
+            phatRealtime(s.tenantId(), convRef[0], resp.messages(), 0);
+            try {
+                realtime.phatChuyenGiao(s.tenantId(), convRef[0], "CUSTOMER_REQUEST");
+            } catch (RuntimeException e) {
+                log.debug("Phat HANDOFF_REQUESTED that bai (bo qua): {}", e.toString());
+            }
+        }
+        return resp;
     }
 
     // ── Khách để lại thông tin (bổ sung UC010) ──────────────────────────────────

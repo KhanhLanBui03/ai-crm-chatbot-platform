@@ -10,5 +10,17 @@ public record NguoiDungHienTaiDto(
         String roleCode,
         List<String> permissions,
         String tenantName,
-        String planName
-) {}
+        String planName,
+        boolean twoFactorEnabled
+) {
+    public NguoiDungHienTaiDto(
+            UUID id,
+            String fullName,
+            String email,
+            String roleCode,
+            List<String> permissions,
+            String tenantName,
+            String planName) {
+        this(id, fullName, email, roleCode, permissions, tenantName, planName, false);
+    }
+}

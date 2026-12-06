@@ -82,19 +82,31 @@ const MUC_BAN_HANG = [
   { duongDan: '/ban-hang/hoat-dong', nhan: 'Hoạt động' },
 ] as const
 
+/*
+ * Bốn mục đã gỡ khỏi hai nhóm dưới đây, màn vẫn còn trong `router.tsx`.
+ *
+ * Cả bốn gọi những đường dẫn có khai trong `docs/openapi/dashboard-api.yaml` nhưng java-core
+ * chưa hiện thực; gateway đẩy mọi `/api/v1/**` sang java-core nên chúng trả 404:
+ *
+ *   /tri-thuc/tim-thu       → GET  /api/v1/knowledge/search
+ *   /tac-tu-ai/goi-cong-cu  → GET  /api/v1/tool-calls      (UC021, hoãn sau đồ án)
+ *   /tac-tu-ai/mcp          → GET  /api/v1/mcp-servers     (UC028, hoãn sau đồ án)
+ *   /tac-tu-ai/cong-cu      → GET  /api/v1/tools           (UC024, hoãn sau đồ án)
+ *
+ * Ba mục MCP nằm ngoài phạm vi đồ án theo CLAUDE.md gốc. "Tìm thử" thì trong phạm vi nhưng
+ * chưa có endpoint ở cả java-core lẫn ai-service.
+ *
+ * Giữ lối vào trong thực đơn cho một màn luôn báo lỗi là nói với người dùng rằng hệ thống hỏng,
+ * trong khi thật ra nhóm chủ động chưa làm. Phạm vi đã cắt thì thực đơn phải phản ánh đúng.
+ * Có endpoint rồi thì thêm dòng tương ứng trở lại là màn chạy ngay.
+ */
 const MUC_TRI_THUC = [
   { duongDan: '/tri-thuc', nhan: 'Tài liệu' },
-  { duongDan: '/tri-thuc/tim-thu', nhan: 'Tìm thử' },
   { duongDan: '/tri-thuc/tien-do', nhan: 'Tiến độ nạp' },
   { duongDan: '/tri-thuc/khoang-trong', nhan: 'Khoảng trống' },
 ] as const
 
-const MUC_TAC_TU = [
-  { duongDan: '/tac-tu-ai/luot-xu-ly', nhan: 'Lượt xử lý' },
-  { duongDan: '/tac-tu-ai/goi-cong-cu', nhan: 'Nhật ký gọi công cụ' },
-  { duongDan: '/tac-tu-ai/mcp', nhan: 'Máy chủ MCP' },
-  { duongDan: '/tac-tu-ai/cong-cu', nhan: 'Sổ đăng ký công cụ' },
-] as const
+const MUC_TAC_TU = [{ duongDan: '/tac-tu-ai/luot-xu-ly', nhan: 'Lượt xử lý' }] as const
 
 /**
  * Kiểm toán gom riêng chứ không nhét vào Cài đặt.
