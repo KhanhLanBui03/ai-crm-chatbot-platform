@@ -181,6 +181,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             sub.setScheduledEffectiveAt(now);
             sub.setChangedBy(actorUserId);
             TenantSubscription moi = cycleService.moChuKyTiep(sub, now, now);
+            dongBoTrangThaiTenantKhiTraPhi(tenantId, targetPlan);
             log.info("Kích hoạt gói {} sau thanh toán (chu kỳ mới) cho tenantId={}", targetPlan.getCode(), tenantId);
             return toThueBaoResponse(moi, targetPlan, null);
         }
@@ -193,9 +194,29 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         sub.setUpdatedAt(now);
         tenantSubscriptionRepository.save(sub);
         syncUsageRecordQuotas(tenantId, sub.getId(), targetPlan);
+        dongBoTrangThaiTenantKhiTraPhi(tenantId, targetPlan);
 
         log.info("Kích hoạt gói {} sau thanh toán cho tenantId={}", targetPlan.getCode(), tenantId);
         return toThueBaoResponse(sub, targetPlan, null);
+    }
+
+    /**
+     * Khi doanh nghiep tra phi mot goi CO PHI, chuyen {@code Tenant.status} sang ACTIVE.
+     *
+     * <p>Truoc 06/12/2026 activatePaidPlan chi dat trang thai cho CHU KY (tenant_subscriptions.status)
+     * ma khong dong toi Tenant.status. Hau qua do duoc: mot doanh nghiep da tra tien that van bi dem
+     * vao "doanh nghiep dung thu" o Cong Quan tri, va vi truy van MRR doi t.status='ACTIVE' nen doanh
+     * thu cua ho bi bo sot. Goi mien phi (TRIAL, gia 0) thi khong doi — van la dung thu.
+     */
+    private void dongBoTrangThaiTenantKhiTraPhi(UUID tenantId, SubscriptionPlan plan) {
+        boolean coPhi = plan.getMonthlyPriceVnd() != null && plan.getMonthlyPriceVnd().signum() > 0;
+        if (!coPhi) {
+            return;
+        }
+        Tenant t = em.find(Tenant.class, tenantId);
+        if (t != null && !"ACTIVE".equals(t.getStatus())) {
+            t.setStatus("ACTIVE");
+        }
     }
 
     @Override
