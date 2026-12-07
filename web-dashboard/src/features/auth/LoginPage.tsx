@@ -57,7 +57,7 @@ export function LoginPage() {
       // Tránh gián đoạn nếu môi trường chặn localStorage
     }
 
-    dispatch(dangNhap({ accessToken: kq.accessToken, nguoiDung: kq.nguoiDung }))
+    dispatch(dangNhap({ accessToken: kq.accessToken, nguoiDung: kq.nguoiDung, ghiNho }))
     const laAdmin =
       kq.nguoiDung.roleCode === 'PLATFORM_ADMIN' || kq.nguoiDung.scope === 'PLATFORM'
     const tu = (viTri.state as { tu?: string } | null)?.tu
@@ -70,7 +70,7 @@ export function LoginPage() {
   async function xuLyGui(su: React.FormEvent) {
     su.preventDefault()
     try {
-      const kq = await guiDangNhap({ email, password: matKhau }).unwrap()
+      const kq = await guiDangNhap({ email, password: matKhau, rememberMe: ghiNho }).unwrap()
       if (kq.mfaRequired && kq.mfaToken) {
         datMfaToken(kq.mfaToken)
         datMa2fa('')
@@ -206,7 +206,7 @@ export function LoginPage() {
               htmlFor="ghi-nho-tai-khoan"
               className="text-xs font-normal text-muted-foreground cursor-pointer select-none leading-none"
             >
-              Ghi nhớ tài khoản
+              Ghi nhớ đăng nhập
             </Label>
           </div>
           <Link to="/quen-mat-khau" className="text-primary text-[13px] hover:underline">

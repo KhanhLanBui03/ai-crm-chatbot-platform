@@ -11,6 +11,7 @@ export type NguoiDung = NguoiDungHienTai
 export interface TrangThaiAuth {
   accessToken: string | null
   nguoiDung: NguoiDung | null
+  ghiNho: boolean
 }
 
 const KHOA_LUU = 'crm-ai-phien'
@@ -21,27 +22,36 @@ const KHOA_LUU = 'crm-ai-phien'
  * Chỉ `accessToken` và hồ sơ người dùng nằm ở đây. Mã làm mới nằm ở cookie `HttpOnly` do máy chủ
  * đặt, không đi qua JavaScript — nên `localStorage` bị đọc trộm cũng chỉ mất một token ngắn hạn.
  */
-function khoiPhucPhien(): TrangThaiAuth {
-  const rong: TrangThaiAuth = { accessToken: null, nguoiDung: null }
+function docPhienTu(storage: Storage, ghiNho: boolean): TrangThaiAuth | null {
   try {
-    const thoRaw = localStorage.getItem(KHOA_LUU)
-    if (!thoRaw) return rong
+    const thoRaw = storage.getItem(KHOA_LUU)
+    if (!thoRaw) return null
     const tho = JSON.parse(thoRaw) as Partial<TrangThaiAuth>
-    if (typeof tho.accessToken !== 'string' || !tho.nguoiDung) return rong
-    return { accessToken: tho.accessToken, nguoiDung: tho.nguoiDung }
+    if (typeof tho.accessToken !== 'string' || !tho.nguoiDung) return null
+    return { accessToken: tho.accessToken, nguoiDung: tho.nguoiDung, ghiNho: tho.ghiNho ?? ghiNho }
   } catch {
-    // Dữ liệu cũ hỏng hoặc lệch phiên bản — bỏ qua, coi như chưa đăng nhập
-    return rong
+    return null
   }
+}
+
+function khoiPhucPhien(): TrangThaiAuth {
+  return (
+    docPhienTu(localStorage, true) ??
+    docPhienTu(sessionStorage, false) ?? { accessToken: null, nguoiDung: null, ghiNho: true }
+  )
 }
 
 const authSlice = createSlice({
   name: 'auth',
   initialState: khoiPhucPhien(),
   reducers: {
-    dangNhap(state, action: PayloadAction<{ accessToken: string; nguoiDung: NguoiDung }>) {
+    dangNhap(
+      state,
+      action: PayloadAction<{ accessToken: string; nguoiDung: NguoiDung; ghiNho?: boolean }>,
+    ) {
       state.accessToken = action.payload.accessToken
       state.nguoiDung = action.payload.nguoiDung
+      state.ghiNho = action.payload.ghiNho ?? true
     },
     dangXuat(state) {
       state.accessToken = null
@@ -100,6 +110,13 @@ luuPhienListener.startListening({
       sessionStorage.clear()
       return
     }
-    localStorage.setItem(KHOA_LUU, JSON.stringify(auth))
+    const payload = JSON.stringify(auth)
+    if (auth.ghiNho) {
+      localStorage.setItem(KHOA_LUU, payload)
+      sessionStorage.removeItem(KHOA_LUU)
+    } else {
+      sessionStorage.setItem(KHOA_LUU, payload)
+      localStorage.removeItem(KHOA_LUU)
+    }
   },
 })

@@ -1,4 +1,15 @@
-import { ArrowLeft, Bot, Check, Lock, Send, UserPlus } from 'lucide-react'
+import {
+  ArrowLeft,
+  Bot,
+  Check,
+  Lock,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+  Send,
+  UserPlus,
+} from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
 
@@ -9,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusChip } from '@/components/ui/status-chip'
 import { Textarea } from '@/components/ui/textarea'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { NHAN_KENH } from '@/features/conversations/nhan'
 import { chuCaiDau } from '@/utils/ten'
 import type { HoiThoaiChiTiet, LuotXuLyAi, TinNhan } from '@/types/schema'
@@ -28,6 +40,10 @@ export function MessageThread({
   dangGui = false,
   nguoiKhacGiu = null,
   thaoTacPhanCong,
+  moDanhSach = true,
+  onDoiMoDanhSach,
+  moNguCanh = false,
+  onDoiMoNguCanh,
 }: {
   chiTiet: HoiThoaiChiTiet | undefined
   tenKhachHang: string
@@ -47,6 +63,10 @@ export function MessageThread({
   nguoiKhacGiu?: string | null
   /** UC015 — "Giao cho…" (quản trị) và "Trả về hàng chờ" (người giữ / quản trị), do trang ghép vào. */
   thaoTacPhanCong?: React.ReactNode
+  moDanhSach?: boolean
+  onDoiMoDanhSach?: () => void
+  moNguCanh?: boolean
+  onDoiMoNguCanh?: () => void
 }) {
   const khungCuon = useRef<HTMLDivElement>(null)
   const [nhap, datNhap] = useState('')
@@ -74,12 +94,68 @@ export function MessageThread({
     if (conCachDay < 160) el.scrollTop = el.scrollHeight
   }, [soTin, dangGo])
 
+  const nutBatTatDanhSach = onDoiMoDanhSach ? (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="hidden md:inline-flex shrink-0"
+          onClick={onDoiMoDanhSach}
+          aria-pressed={moDanhSach}
+          aria-label={moDanhSach ? 'Ẩn danh sách hội thoại' : 'Hiện danh sách hội thoại'}
+        >
+          {moDanhSach ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{moDanhSach ? 'Ẩn danh sách hội thoại' : 'Hiện danh sách hội thoại'}</TooltipContent>
+    </Tooltip>
+  ) : null
+
+  const nutBatTatNguCanh = onDoiMoNguCanh ? (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant={moNguCanh ? 'secondary' : 'outline'}
+          size="sm"
+          onClick={onDoiMoNguCanh}
+          aria-pressed={moNguCanh}
+          aria-label={moNguCanh ? 'Đóng bảng thông tin và tóm tắt AI' : 'Mở bảng thông tin và tóm tắt AI'}
+        >
+          {moNguCanh ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
+          <span className="hidden sm:inline">Thông tin</span>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {moNguCanh ? 'Đóng bảng thông tin & AI' : 'Mở bảng thông tin & tóm tắt AI'}
+      </TooltipContent>
+    </Tooltip>
+  ) : null
+
   if (dangTai || !chiTiet) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
-        <Skeleton className="h-10 w-2/3 self-start rounded-xl" />
-        <Skeleton className="h-16 w-3/4 self-end rounded-xl" />
-        <Skeleton className="h-10 w-1/2 self-start rounded-xl" />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
+          {onQuayLai && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden size-8 -ml-1 shrink-0"
+              onClick={onQuayLai}
+              aria-label="Quay lại danh sách"
+            >
+              <ArrowLeft className="size-4" />
+            </Button>
+          )}
+          {nutBatTatDanhSach}
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{tenKhachHang}</span>
+          {nutBatTatNguCanh}
+        </div>
+        <div className="flex flex-1 flex-col gap-3 p-4">
+          <Skeleton className="h-10 w-2/3 self-start rounded-xl" />
+          <Skeleton className="h-16 w-3/4 self-end rounded-xl" />
+          <Skeleton className="h-10 w-1/2 self-start rounded-xl" />
+        </div>
       </div>
     )
   }
@@ -95,7 +171,7 @@ export function MessageThread({
   return (
     <div className="flex min-w-0 flex-1 flex-col h-full">
       {/* flex-wrap: cột giữa hẹp (cột ngữ cảnh đang mở) thì hàng nút xuống dòng thay vì tràn sang cột phải */}
-      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-2.5 border-b p-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-2.5 border-b px-3 py-2.5">
         {onQuayLai && (
           <Button
             variant="ghost"
@@ -107,56 +183,61 @@ export function MessageThread({
             <ArrowLeft className="size-4" />
           </Button>
         )}
+        {nutBatTatDanhSach}
         <div className="bg-secondary text-secondary-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-medium">
           {chuCaiDau(tenKhachHang)}
         </div>
-        <div className="flex min-w-0 flex-1 basis-40 flex-col">
+        <div className="flex min-w-0 flex-1 basis-36 flex-col">
           <span className="truncate text-sm font-medium">{tenKhachHang}</span>
           <span className="text-muted-foreground text-xs truncate">
             {NHAN_KENH[chiTiet.channelType]} · {chiTiet.messageCount} tin nhắn
             {chiTiet.assignedUserName ? ` · ${chiTiet.assignedUserName} phụ trách` : ''}
           </span>
         </div>
-        {/* Nút hiện theo trạng thái thật, không phải lúc nào cũng đủ ba nút: hội thoại tác tử
-            đang giữ thì "Đánh dấu xong" là vô nghĩa, còn hội thoại đã có người thì "Nhận xử lý"
-            chỉ tổ giành việc của đồng nghiệp. */}
-        {daDong || nguoiKhacGiu ? null : chiTiet.autoReplyEnabled ? (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={dangThaoTac}
-            onClick={() => onChuyenGiao?.('BOT_TO_AGENT')}
-          >
-            <UserPlus />
-            Chuyển cho người
-          </Button>
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={dangThaoTac}
-            onClick={() => onChuyenGiao?.('AGENT_TO_BOT')}
-          >
-            <Bot />
-            Trả lại cho AI
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Nút hiện theo trạng thái thật, không phải lúc nào cũng đủ ba nút: hội thoại tác tử
+              đang giữ thì "Đánh dấu xong" là vô nghĩa, còn hội thoại đã có người thì "Nhận xử lý"
+              chỉ tổ giành việc của đồng nghiệp. */}
+          {daDong || nguoiKhacGiu ? null : chiTiet.autoReplyEnabled ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={dangThaoTac}
+              onClick={() => onChuyenGiao?.('BOT_TO_AGENT')}
+            >
+              <UserPlus />
+              Chuyển cho người
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={dangThaoTac}
+              onClick={() => onChuyenGiao?.('AGENT_TO_BOT')}
+            >
+              <Bot />
+              Trả lại cho AI
+            </Button>
+          )}
 
-        {!daDong && thaoTacPhanCong}
+          {!daDong && thaoTacPhanCong}
 
-        {!chiTiet.assignedUserName && !daDong && (
-          <Button variant="outline" size="sm" disabled={dangThaoTac} onClick={onNhanXuLy}>
-            <UserPlus />
-            Nhận xử lý
-          </Button>
-        )}
+          {!chiTiet.assignedUserName && !daDong && (
+            <Button variant="outline" size="sm" disabled={dangThaoTac} onClick={onNhanXuLy}>
+              <UserPlus />
+              Nhận xử lý
+            </Button>
+          )}
 
-        {!daDong && !nguoiKhacGiu && (
-          <Button variant="outline" size="sm" disabled={dangThaoTac} onClick={onDanhDauXong}>
-            <Check />
-            Đánh dấu xong
-          </Button>
-        )}
+          {!daDong && !nguoiKhacGiu && (
+            <Button variant="outline" size="sm" disabled={dangThaoTac} onClick={onDanhDauXong}>
+              <Check />
+              Đánh dấu xong
+            </Button>
+          )}
+
+          {nutBatTatNguCanh}
+        </div>
       </div>
 
       <div ref={khungCuon} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">

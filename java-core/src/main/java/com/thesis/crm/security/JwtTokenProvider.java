@@ -10,6 +10,8 @@ import com.nimbusds.jwt.SignedJWT;
 import com.thesis.crm.platform.entity.Role;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -21,23 +23,36 @@ import java.util.*;
 public class JwtTokenProvider {
 
     private static final Logger log = LoggerFactory.getLogger(JwtTokenProvider.class);
-    private static final Duration ACCESS_TOKEN_TTL = Duration.ofMinutes(15);
+    private static final Duration DEFAULT_ACCESS_TOKEN_TTL = Duration.ofMinutes(15);
     private static final Duration REFRESH_TOKEN_TTL = Duration.ofDays(7);
 
     private final RsaKeyProperties rsaKeyProperties;
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
+    private final Duration accessTokenTtl;
 
     public JwtTokenProvider(RsaKeyProperties rsaKeyProperties, StringRedisTemplate redisTemplate, ObjectMapper objectMapper) {
+        this(rsaKeyProperties, redisTemplate, objectMapper, DEFAULT_ACCESS_TOKEN_TTL);
+    }
+
+    @Autowired
+    public JwtTokenProvider(
+            RsaKeyProperties rsaKeyProperties,
+            StringRedisTemplate redisTemplate,
+            ObjectMapper objectMapper,
+            @Value("${crm.auth.access-token-ttl:15m}") Duration accessTokenTtl) {
         this.rsaKeyProperties = rsaKeyProperties;
         this.redisTemplate = redisTemplate;
         this.objectMapper = objectMapper;
+        this.accessTokenTtl = (accessTokenTtl == null || accessTokenTtl.isNegative() || accessTokenTtl.isZero())
+                ? DEFAULT_ACCESS_TOKEN_TTL
+                : accessTokenTtl;
     }
 
     public String generateAccessToken(UUID userId, UUID tenantId, String email, String scope, List<Role> roles) {
         try {
             Instant now = Instant.now();
-            Instant expiry = now.plus(ACCESS_TOKEN_TTL);
+            Instant expiry = now.plus(accessTokenTtl);
 
             Set<String> allPermissions = new HashSet<>();
             String primaryRole = "AGENT";
@@ -93,6 +108,11 @@ public class JwtTokenProvider {
     }
 
     public String createRefreshToken(UUID userId, UUID tenantId) {
+        return createRefreshToken(userId, tenantId, REFRESH_TOKEN_TTL);
+    }
+
+    public String createRefreshToken(UUID userId, UUID tenantId, Duration ttl) {
+        Duration effectiveTtl = (ttl == null || ttl.isNegative() || ttl.isZero()) ? REFRESH_TOKEN_TTL : ttl;
         String token = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
         String redisKey = "auth:refresh:" + token;
         Map<String, String> sessionData = new HashMap<>();
@@ -103,7 +123,7 @@ public class JwtTokenProvider {
         sessionData.put("createdAt", Instant.now().toString());
 
         try {
-            redisTemplate.opsForValue().set(redisKey, objectMapper.writeValueAsString(sessionData), REFRESH_TOKEN_TTL);
+            redisTemplate.opsForValue().set(redisKey, objectMapper.writeValueAsString(sessionData), effectiveTtl);
         } catch (Exception e) {
             log.error("Lỗi lưu refresh token vào Redis", e);
             throw new IllegalStateException("Không thể lưu phiên đăng nhập", e);

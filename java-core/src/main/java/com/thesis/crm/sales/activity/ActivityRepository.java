@@ -154,6 +154,17 @@ public class ActivityRepository {
         return new TodoCount(soNguyen(r[0]), soNguyen(r[1]));
     }
 
+    /** Kiểm tra deal đã có nhắc việc đang chờ chưa — tránh tạo trùng khi mở lại rồi chốt thắng lần nữa. */
+    public boolean hasPendingReminderForDeal(UUID tenantId, UUID dealId) {
+        return em.createQuery("""
+                SELECT count(a) FROM Activity a
+                WHERE a.tenantId = :t AND a.dealId = :d
+                  AND a.remindStatus IN ('PENDING', 'SENT')""", Long.class)
+                .setParameter("t", tenantId)
+                .setParameter("d", dealId)
+                .getSingleResult() > 0;
+    }
+
     /** Khách của lead / deal — để chặn gắn hoạt động của khách A vào lead của khách B. */
     public Optional<UUID> contactOfLead(UUID tenantId, UUID leadId) {
         return motId("SELECT l.contactId FROM Lead l WHERE l.tenantId = :t AND l.id = :id", tenantId, leadId);

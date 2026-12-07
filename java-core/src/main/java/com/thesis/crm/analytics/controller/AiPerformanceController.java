@@ -6,6 +6,7 @@ import static com.thesis.crm.security.CurrentActor.requireTenantId;
 import com.thesis.crm.analytics.dto.response.AiPerformanceDtos.HieuQuaAi;
 import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.BacPheu;
 import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.DiemHoiThoaiNgay;
+import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.ThongKeLyDoRot;
 import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.TongQuan;
 import com.thesis.crm.analytics.dto.response.TopicDtos.KyPhanCum;
 import com.thesis.crm.analytics.dto.response.TopicDtos.ThongKeChuDe;
@@ -69,6 +70,16 @@ public class AiPerformanceController {
             @RequestParam(required = false) String leadSource) {
         return ResponseEntity.ok(ApiResponse.ok(
                 overviewAndFunnel.funnel(requireTenantId(), from, to, leadSource)));
+    }
+
+    /** UC037 — thống kê lý do thua deal & loại lead theo phễu. */
+    @GetMapping("/loss-reasons")
+    public ResponseEntity<ApiResponse<ThongKeLyDoRot>> lossReasons(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String leadSource) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                overviewAndFunnel.lossReasons(requireTenantId(), from, to, leadSource)));
     }
 
     @GetMapping("/ai-performance")

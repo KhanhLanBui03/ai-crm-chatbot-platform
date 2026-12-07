@@ -52,12 +52,26 @@ async function lamMoiToken(): Promise<string | null> {
     // nếu không nó sẽ tự đệ quy khi chính lời gọi làm mới trả về 401.
     const { data } = await axios.post<ApiResponse<{ accessToken: string }>>(
       '/api/v1/auth/refresh',
-      null,
-      { withCredentials: true, headers: { 'X-Trace-Id': sinhTraceId() } },
+      {},
+      {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Trace-Id': sinhTraceId(),
+        },
+      },
     )
     return data.data.accessToken
   } catch {
     return null
+  }
+}
+
+function ganTokenVaoHeader(config: AxiosRequestConfig, token: string) {
+  if (config.headers && typeof (config.headers as { set?: unknown }).set === 'function') {
+    ;(config.headers as { set: (k: string, v: string) => void }).set('Authorization', `Bearer ${token}`)
+  } else {
+    config.headers = { ...(config.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` }
   }
 }
 
@@ -99,20 +113,28 @@ axiosClient.interceptors.response.use(
       // Chờ lượt làm mới đang chạy thay vì gọi thêm một lượt nữa
       const token = await new Promise<string | null>((resolve) => hangCho.push(resolve))
       if (!token) return Promise.reject(bocLoi(error))
+      ganTokenVaoHeader(yeuCau, token)
       return axiosClient(yeuCau)
     }
 
     dangLamMoi = true
-    const tokenMoi = await lamMoiToken()
-    dangLamMoi = false
-    giaiPhongHangCho(tokenMoi)
+    let tokenMoi: string | null = null
+    try {
+      tokenMoi = await lamMoiToken()
+    } finally {
+      dangLamMoi = false
+    }
 
     if (!tokenMoi) {
+      giaiPhongHangCho(null)
       layStore()?.dispatch(dangXuat())
       return Promise.reject(bocLoi(error))
     }
 
+    // Cập nhật token mới vào store TRƯỚC khi giải phóng hàng đợi để các request chờ không gửi lại token cũ
     layStore()?.dispatch(datAccessToken(tokenMoi))
+    giaiPhongHangCho(tokenMoi)
+    ganTokenVaoHeader(yeuCau, tokenMoi)
     return axiosClient(yeuCau)
   },
 )

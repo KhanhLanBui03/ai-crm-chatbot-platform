@@ -201,6 +201,32 @@ public class LeadRepository {
                 .toList();
     }
 
+    public Optional<ScoreRow> latestScoreOfContact(UUID tenantId, UUID contactId) {
+        return em.createQuery("""
+                SELECT s.score, s.modelVersion, s.topFactors, s.confidence, s.scoredAt
+                FROM LeadScore s
+                WHERE s.tenantId = :t AND s.contactId = :c
+                ORDER BY s.scoredAt DESC""", Object[].class)
+                .setParameter("t", tenantId)
+                .setParameter("c", contactId)
+                .setMaxResults(1)
+                .getResultList().stream()
+                .map(r -> new ScoreRow(((Number) r[0]).intValue(), (String) r[1], (String) r[2], (String) r[3],
+                        (Instant) r[4]))
+                .findFirst();
+    }
+
+    public Optional<UUID> latestConversationOfContact(UUID tenantId, UUID contactId) {
+        return em.createQuery("""
+                SELECT c.id FROM Conversation c
+                WHERE c.tenantId = :t AND c.contactId = :c
+                ORDER BY coalesce(c.lastMessageAt, c.createdAt) DESC""", UUID.class)
+                .setParameter("t", tenantId)
+                .setParameter("c", contactId)
+                .setMaxResults(1)
+                .getResultStream().findFirst();
+    }
+
     // ── ghi ─────────────────────────────────────────────────────────────────────
 
     public UUID insert(UUID tenantId, LeadDtos.CreateLeadRequest r, UUID ownerUserId) {
@@ -214,6 +240,44 @@ public class LeadRepository {
         em.persist(l);
         em.flush(); // vi phạm "một lead mở mỗi khách" nổ ngay tại đây, như INSERT trước đây
         return l.getId();
+    }
+
+    public UUID insertAuto(UUID tenantId, UUID contactId, UUID sourceConversationId, String interestedProduct,
+                           BigDecimal budgetMin, String urgency, UUID ownerUserId) {
+        Lead l = new Lead(tenantId, contactId, LeadSource.AI_AUTO);
+        l.setSourceConversationId(sourceConversationId);
+        l.setInterestedProduct(interestedProduct);
+        l.setBudgetMin(budgetMin);
+        l.setUrgency(urgency == null ? null : Level.valueOf(urgency));
+        l.setOwnerUserId(ownerUserId);
+        em.persist(l);
+        em.flush();
+        return l.getId();
+    }
+
+    public void insertScore(UUID tenantId, UUID leadId, UUID contactId, short score, String modelVersion,
+                            String featuresJson, String topFactorsJson, String confidence, Instant scoredAt,
+                            Map<String, Object> scoreReason, String extractedProduct, BigDecimal extractedBudget,
+                            String extractedUrgency) {
+        LeadScore entry = new LeadScore(tenantId, leadId, contactId, score, modelVersion,
+                featuresJson, topFactorsJson, confidence, scoredAt);
+        em.persist(entry);
+        managed(tenantId, leadId, LockModeType.PESSIMISTIC_WRITE).ifPresent(l -> {
+            l.capNhatDiem(score, scoreReason, scoredAt);
+            if (l.getInterestedProduct() == null && extractedProduct != null && !extractedProduct.isBlank()) {
+                String clean = extractedProduct.strip();
+                l.setInterestedProduct(clean.length() > 200 ? clean.substring(0, 200) : clean);
+            }
+            if (l.getBudgetMin() == null && l.getBudgetMax() == null && extractedBudget != null
+                    && extractedBudget.signum() > 0) {
+                l.setBudgetMin(extractedBudget);
+            }
+            if (l.getUrgency() == null && extractedUrgency != null
+                    && List.of("LOW", "MEDIUM", "HIGH").contains(extractedUrgency)) {
+                l.setUrgency(Level.valueOf(extractedUrgency));
+            }
+        });
+        em.flush();
     }
 
     /** Ghi đè trọn các trường người dùng sửa được — service đã gộp giá trị cũ với phần thay đổi. */

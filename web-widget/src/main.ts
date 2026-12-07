@@ -171,18 +171,27 @@ class WidgetApp {
   }
 
   private async gui(noiDung: string): Promise<void> {
-    if (!this.token) {
-      await this.khoiTao()
-      if (!this.token) return
-    }
+    const tamId = this.ui.themTinTam(noiDung)
     this.ui.baoLoi(null)
     this.ui.datDangGo(true)
     try {
+      if (!this.token) {
+        await this.khoiTao()
+        if (!this.token) {
+          this.ui.chotTinTam(tamId)
+          this.ui.datDangGo(false)
+          return
+        }
+      }
       const kq = await this.api.guiTin(this.token, noiDung)
+      const tinKhach = kq.messages.find((m) => m.senderType === 'CUSTOMER')
+      this.ui.chotTinTam(tamId, tinKhach)
       this.ui.datDangGo(false)
       this.capNhat(kq.conversationStatus, kq.messages)
     } catch (e) {
+      this.ui.chotTinTam(tamId)
       this.ui.datDangGo(false)
+      this.ui.khoiPhucNhap(noiDung)
       this.xuLyLoi(e)
     }
   }

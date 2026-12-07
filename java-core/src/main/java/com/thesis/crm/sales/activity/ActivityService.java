@@ -13,10 +13,13 @@ import com.thesis.crm.sales.lead.LeadRepository;
 import com.thesis.crm.sales.lead.LeadRepository.ContactRef;
 import com.thesis.crm.sales.lead.LeadService.Actor;
 import com.thesis.crm.security.TenantTransactionScope;
+import java.math.BigDecimal;
+import java.text.NumberFormat;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -62,6 +65,13 @@ public class ActivityService {
             "WRITE_TOOL_APPROVAL", "cần nhân viên duyệt thao tác",
             "QUOTA_EXCEEDED", "hết hạn mức hội thoại AI",
             "LLM_ERROR", "AI tạm thời gặp lỗi");
+    private static final Map<String, String> LY_DO_THUA_NHAN = Map.of(
+            "PRICE", "Giá cao hơn mong đợi",
+            "COMPETITOR", "Chọn đối thủ",
+            "NO_BUDGET", "Không có ngân sách",
+            "NO_DECISION", "Khách hoãn / không quyết",
+            "UNREACHABLE", "Mất liên lạc",
+            "OTHER", "Khác");
 
     private final ActivityRepository repo;
     private final LeadRepository leads;
@@ -236,6 +246,44 @@ public class ActivityService {
         return Optional.of(repo.insert(tenantId, new NewActivity(contactId, leadId, deal.orElse(null), conversationId,
                 "NOTE", "Tiếp nhận hội thoại từ AI", "Lý do chuyển giao: " + lyDo + ".", null, "AUTO", userId,
                 null, null, null)));
+    }
+
+    /**
+     * Khi chốt thắng Deal: tự ghi mốc bàn giao doanh thu (AUTO) và tạo nhắc việc chăm sóc sau bán (+7 ngày)
+     * có thể đánh dấu xong/dời lịch nếu deal chưa có nhắc việc đang chờ.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordDealWon(UUID tenantId, UUID contactId, UUID dealId, String dealTitle, BigDecimal amount,
+                              UUID ownerUserId, UUID actorUserId) {
+        String giaTri = amount == null ? null
+                : NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(amount) + " ₫";
+        String noiDung = "Đã chốt thắng deal \"" + dealTitle + "\""
+                + (giaTri != null ? " (giá trị " + giaTri + ")" : "")
+                + ". Ghi nhận doanh thu và chuyển sang chăm sóc sau bán.";
+        repo.insert(tenantId, new NewActivity(contactId, null, dealId, null,
+                "NOTE", "Chốt thắng deal", noiDung, "DONE", "AUTO", actorUserId,
+                null, null, null));
+
+        if (!repo.hasPendingReminderForDeal(tenantId, dealId)) {
+            UUID nguoiDuocNhac = ownerUserId != null ? ownerUserId : actorUserId;
+            Instant nhacLuc = Instant.now().plus(Duration.ofDays(7));
+            String noiDungNhac = "Gọi hỏi thăm khách sau khi chốt deal \"" + dealTitle
+                    + "\", xác nhận giao hàng/lắp đặt và mức độ hài lòng.";
+            repo.insert(tenantId, new NewActivity(contactId, null, dealId, null,
+                    "CALL", "Chăm sóc sau bán & xác nhận bàn giao", noiDungNhac, null, "MANUAL", actorUserId,
+                    null, nhacLuc, nguoiDuocNhac));
+        }
+    }
+
+    /** Khi đóng Deal ở trạng thái Thua: tự ghi mốc tổng kết lý do thua (AUTO) vào dòng thời gian. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordDealLost(UUID tenantId, UUID contactId, UUID dealId, String dealTitle, String closeReason,
+                               UUID actorUserId) {
+        String lyDo = closeReason == null ? "Khác" : LY_DO_THUA_NHAN.getOrDefault(closeReason, closeReason);
+        String noiDung = "Deal \"" + dealTitle + "\" đã đóng ở trạng thái Thua. Lý do: " + lyDo + ".";
+        repo.insert(tenantId, new NewActivity(contactId, null, dealId, null,
+                "NOTE", "Đóng deal (Thua)", noiDung, null, "AUTO", actorUserId,
+                null, null, null));
     }
 
     // ── nội bộ ──────────────────────────────────────────────────────────────────

@@ -26,6 +26,11 @@ import com.thesis.crm.engagement.inbox.InboxRepository.MsgRow;
 import com.thesis.crm.engagement.repository.ContactQueryRepository;
 import com.thesis.crm.platform.service.AiInteractionService;
 import com.thesis.crm.platform.service.OutboxService;
+import com.thesis.crm.sales.lead.LeadDtos.ScoreDto;
+import com.thesis.crm.sales.lead.LeadRepository;
+import com.thesis.crm.sales.lead.LeadRepository.LeadRow;
+import com.thesis.crm.sales.lead.LeadRepository.ScoreRow;
+import com.thesis.crm.sales.lead.LeadScoringService;
 import com.thesis.crm.security.TenantTransactionScope;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -85,11 +90,13 @@ public class InboxService {
     private final OutboxService outbox;
     private final SummaryService summaries;
     private final AiInteractionService aiInteractions;
+    private final LeadRepository leads;
     private final TransactionTemplate tx;
 
     public InboxService(InboxRepository repo, ContactQueryRepository contacts, TenantTransactionScope scope,
                         AuditLogWriter audit, ObjectMapper json, AssignmentService assignment, OutboxService outbox,
-                        SummaryService summaries, AiInteractionService aiInteractions, TransactionTemplate tx) {
+                        SummaryService summaries, AiInteractionService aiInteractions, LeadRepository leads,
+                        TransactionTemplate tx) {
         this.repo = repo;
         this.contacts = contacts;
         this.scope = scope;
@@ -99,6 +106,7 @@ public class InboxService {
         this.outbox = outbox;
         this.summaries = summaries;
         this.aiInteractions = aiInteractions;
+        this.leads = leads;
         this.tx = tx;
     }
 
@@ -164,7 +172,15 @@ public class InboxService {
             ConvRow r = require(tenantId, conversationId);
             ContactDto contact = r.contactId() == null ? null
                     : contacts.findById(tenantId, r.contactId()).orElse(null);
-            return new ConversationContext(contact, summaries.current(tenantId, conversationId), null, null, null);
+            UUID openLeadId = r.contactId() == null ? null
+                    : leads.findOpenByContact(tenantId, r.contactId()).map(LeadRow::id).orElse(null);
+            ScoreRow scoreRow = r.contactId() == null ? null
+                    : (openLeadId != null
+                            ? leads.scores(tenantId, openLeadId, 1).stream().findFirst().orElse(null)
+                            : leads.latestScoreOfContact(tenantId, r.contactId()).orElse(null));
+            ScoreDto leadScore = scoreRow == null ? null : LeadScoringService.toScoreDto(json, scoreRow);
+            return new ConversationContext(contact, summaries.current(tenantId, conversationId), null,
+                    leadScore, openLeadId);
         });
         Object lastAi = null;
         try {
@@ -176,7 +192,7 @@ public class InboxService {
         } catch (BusinessException ex) {
             log.warn("Cột ngữ cảnh {}: không đọc được lượt AI gần nhất ({})", conversationId, ex.getCode());
         }
-        return new ConversationContext(db.contact(), db.summary(), lastAi, null, null);
+        return new ConversationContext(db.contact(), db.summary(), lastAi, db.leadScore(), db.openLeadId());
     }
 
     /** UC012 bước 10. Không ghi nhật ký: chỉ là trạng thái hiển thị, không phải thao tác nghiệp vụ. */

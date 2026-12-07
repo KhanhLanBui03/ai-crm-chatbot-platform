@@ -655,3 +655,45 @@ class TopicClusterRun(BaseModel):
     naming_method: str | None = None
     clusters: list[TopicClusterItem] = Field(default_factory=list)
     assignments: list[TopicClusterAssignment] = Field(default_factory=list)
+
+
+# ── Chấm điểm Lead ────────────────────────────────────────────────────────────
+
+
+class LeadScoreFactor(BaseModel):
+    name: str
+    contribution: int
+    value: str | None = None
+
+
+class LeadScoreExtracted(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    interested_product: str | None = Field(default=None, alias="interestedProduct")
+    budget_vnd: float | None = Field(default=None, alias="budgetVnd")
+    urgency: Literal["LOW", "MEDIUM", "HIGH"] | None = None
+
+
+class LeadScoreRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    conversation_id: UUID | None = None
+    messages: list[SummarizeMessage] = Field(default_factory=list, max_length=200)
+    contact_has_phone: bool = False
+    contact_has_email: bool = False
+    interested_product: str | None = None
+    budget_min: float | None = None
+    budget_max: float | None = None
+    urgency: Literal["LOW", "MEDIUM", "HIGH"] | None = None
+
+
+class LeadScoreResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    score: int = Field(ge=0, le=100)
+    model_version: str = Field(alias="modelVersion", max_length=50)
+    confidence: Literal["LOW", "MEDIUM", "HIGH"]
+    top_factors: list[LeadScoreFactor] = Field(alias="topFactors")
+    features: dict[str, object]
+    extracted: LeadScoreExtracted = Field(default_factory=LeadScoreExtracted)
+    computed_at: datetime = Field(alias="computedAt")

@@ -22,6 +22,10 @@ COPY nginx/widget.conf /etc/nginx/conf.d/default.conf
 COPY index.html /usr/share/nginx/demo/index.template.html
 COPY demo-truoc.html /usr/share/nginx/demo/demo-truoc.html
 COPY demo-sau.html /usr/share/nginx/demo/demo-sau.html
+COPY tenant-antam.html /usr/share/nginx/demo/tenant-antam.html
+COPY tenant-triviet.html /usr/share/nginx/demo/tenant-triviet.html
+COPY tenant-giobien.html /usr/share/nginx/demo/tenant-giobien.html
+COPY assets /usr/share/nginx/demo/assets
 COPY nginx/40-dien-ma-nhung.sh /docker-entrypoint.d/40-dien-ma-nhung.sh
 RUN chmod +x /docker-entrypoint.d/40-dien-ma-nhung.sh
 

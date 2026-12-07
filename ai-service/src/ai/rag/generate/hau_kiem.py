@@ -276,8 +276,17 @@ def danh_so_lai(van_ban: str) -> tuple[str, list[int]]:
     return _TRICH_DAN.sub(thay, van_ban), thu_tu
 
 
+def _bo_markdown_tho(van_ban: str) -> str:
+    """Loại bỏ ký hiệu markdown phổ biến (**đậm**, __đậm__, ### tiêu đề) trước khi hiển thị."""
+    s = re.sub(r"\*\*(.+?)\*\*", r"\1", van_ban)
+    s = re.sub(r"__(.+?)__", r"\1", s)
+    s = re.sub(r"(?m)^\s*#{1,6}\s+", "", s)
+    return s
+
+
 def hau_kiem(cau_tra_loi: str, cac_doan: Sequence[str]) -> KetQuaHauKiem:
     """``cac_doan[i]`` là nội dung đoạn mang số ``[i+1]`` trong lời nhắc."""
+    cau_tra_loi = _bo_markdown_tho(cau_tra_loi)
     da_loc, bi_loai = loc_trich_dan(cau_tra_loi, len(cac_doan))
     diem, so_cau = do_bam_nguon(da_loc, cac_doan)
     da_che, so_pii = che_pii_la(da_loc, cac_doan)

@@ -131,6 +131,11 @@ public class Lead {
     public Short getCurrentScore() { return currentScore; }
     public Map<String, Object> getScoreReason() { return scoreReason; }
     public Instant getScoreUpdatedAt() { return scoreUpdatedAt; }
+    public void capNhatDiem(short score, Map<String, Object> reason, Instant scoredAt) {
+        this.currentScore = score;
+        this.scoreReason = reason;
+        this.scoreUpdatedAt = scoredAt;
+    }
     public UUID getOwnerUserId() { return ownerUserId; }
     public void setOwnerUserId(UUID v) { this.ownerUserId = v; }
     public Instant getConvertedAt() { return convertedAt; }

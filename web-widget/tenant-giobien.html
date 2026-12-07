@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cà Phê Gió Biển Roastery — Rang xay thủ công &amp; Cold Brew ven biển</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --sand: #fbf8f2;
+      --sand-card: #ffffff;
+      --sand-deep: #f2ece0;
+      --espresso: #23170f;
+      --roast-mid: #574133;
+      --slate-muted: #7f7268;
+      --ocean: #164e63;
+      --ocean-dark: #0e3847;
+      --ocean-soft: #e4f1f5;
+      --crema: #c27832;
+      --crema-soft: #f9ede0;
+      --line: #e4dbcd;
+      --font-display: 'Bricolage Grotesque', sans-serif;
+      --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--sand);
+      color: var(--espresso);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Batch Strip */
+    .roast-ticker {
+      background: var(--ocean);
+      color: #e6f4f7;
+      font-size: 12.5px;
+      padding: 8px 0;
+    }
+
+    .ticker-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .batch-pill {
+      font-family: var(--font-mono);
+      background: rgba(255, 255, 255, 0.14);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+    }
+
+    /* Header */
+    header.site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(251, 248, 242, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 76px;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--ocean);
+      color: #fff;
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--crema);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 26px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--roast-mid);
+    }
+
+    .nav-links a:hover {
+      color: var(--ocean);
+    }
+
+    .bag-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--espresso);
+      color: #fff;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .bag-btn:hover {
+      background: var(--ocean);
+    }
+
+    .bag-count {
+      font-family: var(--font-mono);
+      background: var(--crema);
+      color: #fff;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 54px 0 64px;
+      background:
+        radial-gradient(560px 380px at 88% 15%, rgba(228, 241, 245, 0.9), transparent 72%),
+        radial-gradient(480px 320px at 10% 90%, rgba(249, 237, 224, 0.8), transparent 70%),
+        var(--sand);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--crema-soft);
+      color: var(--crema);
+      font-weight: 600;
+      font-size: 12.5px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 4.7vw, 56px);
+      line-height: 1.06;
+      font-weight: 700;
+      margin: 0 0 18px;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span {
+      color: var(--ocean);
+    }
+
+    .hero-lead {
+      color: var(--roast-mid);
+      font-size: 16px;
+      max-width: 520px;
+      margin: 0 0 28px;
+    }
+
+    .hero-btns {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: var(--ocean);
+      color: #fff;
+      border: 0;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: var(--ocean-dark);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--espresso);
+      border: 1px solid var(--line);
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-outline:hover {
+      border-color: var(--ocean);
+      color: var(--ocean);
+    }
+
+    .craft-card {
+      background: var(--sand-card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 26px;
+      box-shadow: 0 20px 44px -26px rgba(35, 23, 15, 0.28);
+    }
+
+    .craft-art {
+      background: var(--sand-deep);
+      border-radius: 16px;
+      padding: 0;
+      height: 206px;
+      overflow: hidden;
+      margin-bottom: 18px;
+      border: 1px solid var(--line);
+    }
+
+    .craft-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .menu-photo {
+      width: 100%;
+      height: 164px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--sand-deep);
+      border: 1px solid var(--line);
+    }
+
+    .menu-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .menu-card:hover .menu-photo img {
+      transform: scale(1.03);
+    }
+
+    .roast-banner {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 20px;
+      align-items: center;
+      background: var(--sand-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+
+    .roast-banner img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .roast-banner-body {
+      padding: 16px 22px 16px 0;
+    }
+
+    .craft-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      text-align: center;
+    }
+
+    .craft-stats strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: var(--ocean);
+    }
+
+    .craft-stats span {
+      font-size: 12px;
+      color: var(--slate-muted);
+    }
+
+    /* Menu */
+    section {
+      padding: 60px 0;
+    }
+
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    h2 {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3vw, 38px);
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .filter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      background: var(--sand-card);
+      border: 1px solid var(--line);
+      color: var(--roast-mid);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .tab.active,
+    .tab:hover {
+      background: var(--ocean);
+      border-color: var(--ocean);
+      color: #fff;
+    }
+
+    .search-input {
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--sand-card);
+      min-width: 240px;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .menu-card {
+      background: var(--sand-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .menu-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--ocean);
+    }
+
+    .menu-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .menu-badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--ocean-soft);
+      color: var(--ocean);
+    }
+
+    .menu-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      margin: 4px 0 4px;
+    }
+
+    .menu-desc {
+      font-size: 13.5px;
+      color: var(--slate-muted);
+      margin: 0;
+      flex: 1;
+    }
+
+    .menu-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .price {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 16px;
+      color: var(--espresso);
+    }
+
+    .btn-order {
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--crema);
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-order:hover {
+      background: #a96322;
+    }
+
+    /* Roast profiles */
+    .roast-band {
+      background: var(--sand-deep);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .roast-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .roast-card {
+      background: var(--sand-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .meter {
+      display: flex;
+      gap: 5px;
+      margin: 12px 0;
+    }
+
+    .meter span {
+      height: 7px;
+      flex: 1;
+      border-radius: 99px;
+      background: var(--line);
+    }
+
+    .meter span.on {
+      background: var(--crema);
+    }
+
+    .note-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .note-pill {
+      font-size: 12px;
+      background: var(--sand);
+      border: 1px solid var(--line);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    footer {
+      background: var(--espresso);
+      color: #e6dccf;
+      padding: 44px 0 30px;
+      font-size: 13.5px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 28px;
+    }
+
+    footer h4 {
+      color: #ffffff;
+      margin: 0 0 10px;
+    }
+
+    /* Modal & Drawer */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(35, 23, 15, 0.56);
+      display: none;
+      z-index: 60;
+    }
+
+    .overlay.open {
+      display: block;
+    }
+
+    .modal-box {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(460px, calc(100vw - 32px));
+      background: var(--sand-card);
+      border-radius: 20px;
+      padding: 26px;
+      z-index: 65;
+      display: none;
+    }
+
+    .modal-box.open {
+      display: block;
+    }
+
+    .opt-group {
+      margin-bottom: 16px;
+    }
+
+    .opt-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--roast-mid);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .opt-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .opt-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--sand);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .opt-pill.active {
+      background: var(--ocean);
+      border-color: var(--ocean);
+      color: #fff;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: min(400px, 100vw);
+      background: var(--sand-card);
+      z-index: 70;
+      transform: translateX(100%);
+      transition: transform 0.24s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow: auto;
+      padding: 18px 22px;
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .bag-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .qty-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--sand);
+      cursor: pointer;
+    }
+
+    .drawer-foot {
+      padding: 18px 22px;
+      border-top: 1px solid var(--line);
+      background: var(--sand);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      background: var(--ocean-dark);
+      color: #fff;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      display: none;
+      z-index: 80;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    @media (max-width: 960px) {
+
+      .hero-grid,
+      .menu-grid,
+      .roast-grid,
+      .roast-banner,
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .roast-banner-body {
+        padding: 0 20px 18px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="roast-ticker">
+    <div class="wrap ticker-inner">
+      <span><strong>Cà Phê Gió Biển Roastery</strong> · 18 Trần Phú, Nha Trang &amp; 46 Xuân Thủy, TP.HCM</span>
+      <span class="batch-pill">MẺ RANG SÁNG NAY · CẦU ĐẤT ARABICA #GB-1206</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap nav-row">
+      <a class="brand" href="#">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 8h1a4 4 0 0 1 0 8h-1" />
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+            <path d="M6 2v3M10 2v3M14 2v3" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">Gió Biển Roastery</div>
+          <div class="brand-sub">SPECIALTY COFFEE &amp; CRAFT BEANS</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#thuc-don">Thực đơn &amp; Hạt rang</a>
+        <a href="#ho-so-rang">Hồ sơ rang xay</a>
+      </nav>
+
+      <button class="bag-btn" type="button" id="open-bag">
+        Túi đặt món <span class="bag-count" id="bag-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="hero-tag">Ủ lạnh 18 giờ · Rang mộc 100% hạt cao nguyên</div>
+          <h1>Hương vị cà phê <span>gió biển</span> — thanh sạch, hậu ngọt dịu.</h1>
+          <p class="hero-lead">
+            Từ những ly Cold Brew ủ lạnh cùng cam vàng đến các túi hạt Arabica Cầu Đất rang mới mỗi 48 giờ. Đặt
+            mang đi, giao tận nơi hoặc chọn độ xay riêng cho máy pha tại nhà.
+          </p>
+          <div class="hero-btns">
+            <a class="btn-primary" href="#thuc-don">Xem thực đơn hôm nay</a>
+            <a class="btn-outline" href="#ho-so-rang">Khám phá hồ sơ hạt rang</a>
+          </div>
+        </div>
+
+        <aside class="craft-card">
+          <div class="craft-art">
+            <img src="assets/giobien/hero-roastery.jpg" alt="Quầy pha chế cà phê đặc sản Gió Biển Coffee & Roastery"
+              loading="eager" />
+          </div>
+          <div class="craft-stats">
+            <div>
+              <strong>18 giờ</strong>
+              <span>Ủ lạnh Cold Brew</span>
+            </div>
+            <div>
+              <strong>48 giờ</strong>
+              <span>Hạt rang xuất xưởng</span>
+            </div>
+            <div>
+              <strong>0%</strong>
+              <span>Hương liệu phụ gia</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="thuc-don">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <h2>Thực đơn &amp; Hạt rang mang về</h2>
+          </div>
+          <span style="color:var(--slate-muted); font-size:14px">Chọn món để tùy chỉnh Size, Đá/Đường hoặc Độ xay
+            hạt</span>
+        </div>
+
+        <div class="filter-row">
+          <div class="tabs" id="menu-tabs">
+            <button class="tab active" type="button" data-cat="all">Tất cả</button>
+            <button class="tab" type="button" data-cat="Cà phê đặc sản">Cà phê đặc sản</button>
+            <button class="tab" type="button" data-cat="Cold Brew Biển">Cold Brew Biển</button>
+            <button class="tab" type="button" data-cat="Trà trái cây">Trà trái cây</button>
+            <button class="tab" type="button" data-cat="Bánh nướng">Bánh nướng</button>
+            <button class="tab" type="button" data-cat="Hạt rang mang về">Hạt rang mang về</button>
+          </div>
+
+          <input class="search-input" type="search" id="menu-search" placeholder="Tìm món hoặc tên hạt..." />
+        </div>
+
+        <div class="menu-grid" id="menu-grid"></div>
+      </div>
+    </section>
+
+    <section id="ho-so-rang" class="roast-band">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>Hồ sơ rang xay tại xưởng</h2>
+          <span style="color:var(--roast-mid); font-size:14px">Hỗ trợ xay miễn phí theo phin, Pour Over, AeroPress hoặc
+            Espresso</span>
+        </div>
+
+        <div class="roast-banner">
+          <img src="assets/giobien/coffee-beans.jpg" alt="Hạt cà phê rang mộc từng mẻ nhỏ tại xưởng Gió Biển"
+            loading="lazy" />
+          <div class="roast-banner-body">
+            <div class="menu-badge" style="display:inline-block; margin-bottom:8px">RANG MỚI HÀNG TUẦN TẠI ĐÀ NẴNG</div>
+            <h3 style="font-family:var(--font-display); margin:0 0 6px; font-size:20px">Từ nông trại Cầu Đất &amp; Đắk
+              Lắk đến tách cà phê sáng</h3>
+            <p style="margin:0; font-size:14px; color:var(--slate-muted)">Mỗi mẻ hạt được kiểm soát biểu đồ nhiệt riêng,
+              nghỉ khí 48 giờ trước khi đóng túi van 1 chiều hoặc phục vụ tại quầy.</p>
+          </div>
+        </div>
+
+        <div class="roast-grid">
+          <div class="roast-card">
+            <div class="menu-badge">ARABICA CẦU ĐẤT · 1.550M</div>
+            <h3 style="font-family:var(--font-display); margin:10px 0 4px">Gió Sớm — Light Medium</h3>
+            <div style="font-size:13px; color:var(--slate-muted)">Phù hợp Pour Over, V60 &amp; Cold Brew</div>
+            <div class="meter" title="Độ rang 2/5"><span class="on"></span><span
+                class="on"></span><span></span><span></span><span></span></div>
+            <div class="note-pills">
+              <span class="note-pill">Hoa nhài</span>
+              <span class="note-pill">Cam vàng</span>
+              <span class="note-pill">Mật ong</span>
+            </div>
+          </div>
+
+          <div class="roast-card">
+            <div class="menu-badge" style="background:var(--crema-soft); color:var(--crema)">BLEND ĐẶC TRƯNG</div>
+            <h3 style="font-family:var(--font-display); margin:10px 0 4px">Sóng Trưa — Medium</h3>
+            <div style="font-size:13px; color:var(--slate-muted)">70% Arabica Cầu Đất · 30% Fine Robusta</div>
+            <div class="meter" title="Độ rang 3/5"><span class="on"></span><span class="on"></span><span
+                class="on"></span><span></span><span></span></div>
+            <div class="note-pills">
+              <span class="note-pill">Hạt phỉ</span>
+              <span class="note-pill">Caramel</span>
+              <span class="note-pill">Socola sữa</span>
+            </div>
+          </div>
+
+          <div class="roast-card">
+            <div class="menu-badge" style="background:#efe8da; color:var(--espresso)">FINE ROBUSTA ĐẮK LẮK</div>
+            <h3 style="font-family:var(--font-display); margin:10px 0 4px">Chiều Biển — Medium Dark</h3>
+            <div style="font-size:13px; color:var(--slate-muted)">Đậm đà cho cà phê sữa đá &amp; pha phin</div>
+            <div class="meter" title="Độ rang 4/5"><span class="on"></span><span class="on"></span><span
+                class="on"></span><span class="on"></span><span></span></div>
+            <div class="note-pills">
+              <span class="note-pill">Ca cao đắng</span>
+              <span class="note-pill">Đường nâu</span>
+              <span class="note-pill">Hậu vị dày</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-grid">
+      <div>
+        <div class="brand-name" style="color:#fff; margin-bottom:8px">Cà Phê Gió Biển Roastery</div>
+        <p style="margin:0; max-width:360px">Xưởng rang nhỏ ven biển, phục vụ đồ uống thủ công và hạt cà phê nguyên bản
+          mỗi ngày.</p>
+      </div>
+      <div>
+        <h4>Chi nhánh &amp; Giờ mở cửa</h4>
+        <div>18 Trần Phú, Nha Trang · 06:30 – 22:30</div>
+        <div>46 Xuân Thủy, Thảo Điền · 07:00 – 22:00</div>
+      </div>
+      <div>
+        <h4>Đặt sỉ &amp; Hạt rang</h4>
+        <div>Hotline: 0258 389 2026</div>
+        <div>Email: xinchao@giobienroastery.vn</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal tùy chỉnh món -->
+  <div class="overlay" id="overlay"></div>
+  <div class="modal-box" id="custom-modal" role="dialog" aria-modal="true">
+    <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:14px">
+      <div>
+        <span class="menu-badge" id="cm-cat"></span>
+        <h3 id="cm-title" style="font-family:var(--font-display); font-size:24px; margin:8px 0 4px"></h3>
+        <div id="cm-desc" style="font-size:13.5px; color:var(--slate-muted)"></div>
+      </div>
+      <button type="button" id="close-custom"
+        style="width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:var(--sand); cursor:pointer">&times;</button>
+    </div>
+
+    <div id="cm-options"></div>
+
+    <div
+      style="display:flex; justify-content:space-between; align-items:center; padding-top:14px; border-top:1px solid var(--line)">
+      <span id="cm-price"
+        style="font-family:var(--font-mono); font-size:20px; font-weight:600; color:var(--ocean)"></span>
+      <button class="btn-primary" type="button" id="cm-add">Thêm vào túi</button>
+    </div>
+  </div>
+
+  <!-- Túi đặt món -->
+  <aside class="drawer" id="bag-drawer" aria-label="Túi đặt món">
+    <div class="drawer-head">
+      <strong style="font-family:var(--font-display); font-size:22px">Túi đặt món</strong>
+      <button type="button" id="close-bag"
+        style="width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:var(--sand); cursor:pointer">&times;</button>
+    </div>
+    <div class="drawer-body" id="bag-items"></div>
+    <div class="drawer-foot">
+      <div class="opt-pills" id="mode-pills" style="margin-bottom:14px">
+        <button class="opt-pill active" type="button" data-mode="Giao tận nơi">Giao tận nơi</button>
+        <button class="opt-pill" type="button" data-mode="Nhận tại quầy">Nhận tại quầy</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-bottom:14px; font-weight:600">
+        <span>Tổng cộng</span>
+        <span id="bag-total" style="font-family:var(--font-mono); font-size:18px; color:var(--ocean)">0đ</span>
+      </div>
+      <button class="btn-primary" type="button" id="bag-submit" style="width:100%">Gửi đơn pha chế</button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const ITEMS = [
+        { id: 'm1', name: 'Latte Muối Biển Caramel', cat: 'Cà phê đặc sản', desc: 'Espresso đôi kết hợp kem muối biển đánh bông nhẹ và sốt caramel nhà làm.', price: 59000, type: 'drink', img: 'assets/giobien/hero-roastery.jpg' },
+        { id: 'm2', name: 'Cà Phê Sữa Đá Sài Gòn Blend', cat: 'Cà phê đặc sản', desc: 'Ủ phin chậm từ hạt Sóng Trưa, đậm hương socola và hậu ngọt dịu.', price: 45000, type: 'drink', img: 'assets/giobien/coldbrew.jpg' },
+        { id: 'm3', name: 'Cold Brew Cam Vàng Thảo Mộc', cat: 'Cold Brew Biển', desc: 'Arabica Cầu Đất ủ lạnh 18 giờ cùng vỏ cam vàng và lá hương thảo tươi.', price: 65000, type: 'drink', img: 'assets/giobien/coldbrew.jpg' },
+        { id: 'm4', name: 'Cold Brew Dừa Tươi Bến Tre', cat: 'Cold Brew Biển', desc: 'Vị thanh mát của nước dừa xiêm hòa quyện cà phê ủ lạnh ít đắng.', price: 62000, type: 'drink', img: 'assets/giobien/coldbrew.jpg' },
+        { id: 'm5', name: 'Trà Ô Long Vải Hoa Hồng', cat: 'Trà trái cây', desc: 'Trà ô long cao sơn ủ lạnh kèm vải thiều mọng nước và cánh hoa hồng sấy.', price: 55000, type: 'drink', img: 'assets/giobien/fruit-tea.jpg' },
+        { id: 'm6', name: 'Croissant Bơ Pháp Ngàn Lớp', cat: 'Bánh nướng', desc: 'Nướng mới mỗi sáng bằng bơ lạt Elle & Vire, giòn rụm bên ngoài.', price: 42000, type: 'pastry', img: 'assets/giobien/croissant.jpg' },
+        { id: 'm7', name: 'Tiramisu Espresso Gió Biển', cat: 'Bánh nướng', desc: 'Kem mascarpone béo nhẹ thấm đẫm cốt espresso rang mộc.', price: 58000, type: 'pastry', img: 'assets/giobien/croissant.jpg' },
+        { id: 'm8', name: 'Túi Hạt Gió Sớm — Cầu Đất 250g', cat: 'Hạt rang mang về', desc: '100% Arabica Cầu Đất chế biến ướt, rang mới trong 48 giờ.', price: 215000, type: 'bean', img: 'assets/giobien/coffee-beans.jpg' },
+        { id: 'm9', name: 'Túi Hạt Chiều Biển — Fine Robusta 500g', cat: 'Hạt rang mang về', desc: 'Phù hợp pha phin và espresso sữa đá, đóng túi có van 1 chiều.', price: 295000, type: 'bean', img: 'assets/giobien/coffee-beans.jpg' }
+      ];
+
+      let activeCat = 'all';
+      let keyword = '';
+      let deliveryMode = 'Giao tận nơi';
+      let currentItem = null;
+      let pickedSize = 'M';
+      let pickedSugar = '70%';
+      let pickedIce = 'Bình thường';
+      let pickedGrind = 'Nguyên hạt';
+      const bag = [];
+
+      const fmt = (n) => n.toLocaleString('vi-VN') + 'đ';
+      const grid = document.getElementById('menu-grid');
+      const overlay = document.getElementById('overlay');
+      const modal = document.getElementById('custom-modal');
+      const drawer = document.getElementById('bag-drawer');
+      const toast = document.getElementById('toast');
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => toast.classList.remove('show'), 3800);
+      }
+
+      function renderMenu() {
+        const q = keyword.trim().toLowerCase();
+        const list = ITEMS.filter((i) => (activeCat === 'all' || i.cat === activeCat) && (!q || i.name.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q)));
+        if (!list.length) {
+          grid.innerHTML = '<div style="grid-column:1/-1; padding:30px; text-align:center; background:#fff; border:1px solid var(--line); border-radius:16px; color:var(--slate-muted)">Không thấy món phù hợp. Nhắn trợ lý Gió Biển ở góc phải để được gợi ý nhé!</div>';
+          return;
+        }
+        grid.innerHTML = list.map((i) => `
+          <article class="menu-card">
+            <div class="menu-photo">
+              <img src="${i.img}" alt="${i.name}" loading="lazy" />
+            </div>
+            <div class="menu-top">
+              <span class="menu-badge">${i.cat}</span>
+            </div>
+            <h3 class="menu-title">${i.name}</h3>
+            <p class="menu-desc">${i.desc}</p>
+            <div class="menu-foot">
+              <span class="price">${fmt(i.price)}</span>
+              <button class="btn-order" type="button" data-pick-id="${i.id}">Chọn món</button>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      function currentUnitPrice() {
+        if (!currentItem) return 0;
+        return currentItem.type === 'drink' && pickedSize === 'L' ? currentItem.price + 10000 : currentItem.price;
+      }
+
+      function renderOptions() {
+        const box = document.getElementById('cm-options');
+        if (currentItem.type === 'drink') {
+          box.innerHTML = `
+            <div class="opt-group">
+              <span class="opt-label">Kích cỡ</span>
+              <div class="opt-pills">
+                <button class="opt-pill ${pickedSize === 'M' ? 'active' : ''}" type="button" data-opt="size" data-val="M">Size M (Tiêu chuẩn)</button>
+                <button class="opt-pill ${pickedSize === 'L' ? 'active' : ''}" type="button" data-opt="size" data-val="L">Size L (+10.000đ)</button>
+              </div>
+            </div>
+            <div class="opt-group">
+              <span class="opt-label">Độ ngọt</span>
+              <div class="opt-pills">
+                ${['Không đường', '50%', '70%', '100%'].map((v) => `<button class="opt-pill ${pickedSugar === v ? 'active' : ''}" type="button" data-opt="sugar" data-val="${v}">${v}</button>`).join('')}
+              </div>
+            </div>
+            <div class="opt-group">
+              <span class="opt-label">Mức đá</span>
+              <div class="opt-pills">
+                ${['Ít đá', 'Bình thường', 'Đá riêng'].map((v) => `<button class="opt-pill ${pickedIce === v ? 'active' : ''}" type="button" data-opt="ice" data-val="${v}">${v}</button>`).join('')}
+              </div>
+            </div>
+          `;
+        } else if (currentItem.type === 'bean') {
+          box.innerHTML = `
+            <div class="opt-group">
+              <span class="opt-label">Độ xay yêu cầu</span>
+              <div class="opt-pills">
+                ${['Nguyên hạt', 'Xay pha Phin', 'Xay Pour Over', 'Xay Espresso'].map((v) => `<button class="opt-pill ${pickedGrind === v ? 'active' : ''}" type="button" data-opt="grind" data-val="${v}">${v}</button>`).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          box.innerHTML = '<div style="font-size:13.5px; color:var(--slate-muted); margin-bottom:16px">Bánh được làm ấm trước khi giao để giữ trọn hương bơ.</div>';
+        }
+        document.getElementById('cm-price').textContent = fmt(currentUnitPrice());
+      }
+
+      function openCustom(id) {
+        currentItem = ITEMS.find((x) => x.id === id);
+        if (!currentItem) return;
+        pickedSize = 'M';
+        pickedSugar = '70%';
+        pickedIce = 'Bình thường';
+        pickedGrind = 'Nguyên hạt';
+        document.getElementById('cm-cat').textContent = currentItem.cat;
+        document.getElementById('cm-title').textContent = currentItem.name;
+        document.getElementById('cm-desc').textContent = currentItem.desc;
+        renderOptions();
+        overlay.classList.add('open');
+        modal.classList.add('open');
+      }
+
+      function renderBag() {
+        const cnt = bag.reduce((s, x) => s + x.qty, 0);
+        const total = bag.reduce((s, x) => s + x.qty * x.price, 0);
+        document.getElementById('bag-count').textContent = cnt;
+        document.getElementById('bag-total').textContent = fmt(total);
+        const body = document.getElementById('bag-items');
+        if (!bag.length) {
+          body.innerHTML = '<div style="text-align:center; padding:32px 0; color:var(--slate-muted)">Túi đặt món đang trống.</div>';
+          return;
+        }
+        body.innerHTML = bag.map((x, idx) => `
+          <div class="bag-item">
+            <div>
+              <div style="font-weight:600; font-size:14px">${x.name}</div>
+              <div style="font-size:12px; color:var(--slate-muted)">${x.note}</div>
+              <div style="font-family:var(--font-mono); font-size:12.5px; color:var(--ocean); margin-top:2px">${fmt(x.price)}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px">
+              <button class="qty-btn" type="button" data-bag-idx="${idx}" data-d="-1">−</button>
+              <span>${x.qty}</span>
+              <button class="qty-btn" type="button" data-bag-idx="${idx}" data-d="1">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function closeAll() {
+        overlay.classList.remove('open');
+        modal.classList.remove('open');
+        drawer.classList.remove('open');
+      }
+
+      document.getElementById('menu-tabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.tab');
+        if (!btn) return;
+        activeCat = btn.dataset.cat;
+        document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === btn));
+        renderMenu();
+      });
+
+      document.getElementById('menu-search').addEventListener('input', (e) => {
+        keyword = e.target.value;
+        renderMenu();
+      });
+
+      grid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pick-id]');
+        if (btn) openCustom(btn.dataset.pickId);
+      });
+
+      document.getElementById('cm-options').addEventListener('click', (e) => {
+        const p = e.target.closest('[data-opt]');
+        if (!p) return;
+        if (p.dataset.opt === 'size') pickedSize = p.dataset.val;
+        if (p.dataset.opt === 'sugar') pickedSugar = p.dataset.val;
+        if (p.dataset.opt === 'ice') pickedIce = p.dataset.val;
+        if (p.dataset.opt === 'grind') pickedGrind = p.dataset.val;
+        renderOptions();
+      });
+
+      document.getElementById('cm-add').addEventListener('click', () => {
+        if (!currentItem) return;
+        const note = currentItem.type === 'drink'
+          ? `Size ${pickedSize} · Đường ${pickedSugar} · ${pickedIce}`
+          : currentItem.type === 'bean' ? pickedGrind : 'Làm ấm khi giao';
+        const price = currentUnitPrice();
+        const existing = bag.find((b) => b.id === currentItem.id && b.note === note);
+        if (existing) existing.qty += 1;
+        else bag.push({ id: currentItem.id, name: currentItem.name, note, price, qty: 1 });
+        renderBag();
+        closeAll();
+        showToast(`Đã thêm "${currentItem.name}" vào túi.`);
+      });
+
+      document.getElementById('bag-items').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-bag-idx]');
+        if (!btn) return;
+        const i = Number(btn.dataset.bagIdx);
+        bag[i].qty += Number(btn.dataset.d);
+        if (bag[i].qty <= 0) bag.splice(i, 1);
+        renderBag();
+      });
+
+      document.getElementById('mode-pills').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-mode]');
+        if (!btn) return;
+        deliveryMode = btn.dataset.mode;
+        document.querySelectorAll('#mode-pills .opt-pill').forEach((x) => x.classList.toggle('active', x === btn));
+      });
+
+      document.getElementById('open-bag').addEventListener('click', () => {
+        overlay.classList.add('open');
+        drawer.classList.add('open');
+      });
+      document.getElementById('close-bag').addEventListener('click', closeAll);
+      document.getElementById('close-custom').addEventListener('click', closeAll);
+      overlay.addEventListener('click', closeAll);
+
+      document.getElementById('bag-submit').addEventListener('click', () => {
+        if (!bag.length) return showToast('Vui lòng chọn ít nhất 1 món hoặc túi hạt.');
+        const code = 'GB-' + String(Math.floor(1000 + Math.random() * 9000));
+        bag.length = 0;
+        renderBag();
+        closeAll();
+        showToast(`Đơn ${code} (${deliveryMode}) đã gửi quầy pha chế!`);
+      });
+
+      renderMenu();
+      renderBag();
+    })();
+  </script>
+
+  <!--
+    NHÚNG WIDGET CHO TENANT "Cà Phê Gió Biển Roastery" (admin@gioben.vn):
+    Cách 1 (khuyên dùng): thay wk_THAY_MA_WIDGET_GIO_BIEN bằng publicKey lấy từ Dashboard (Cài đặt -> Web Widget)
+    Cách 2 (test nhanh): mở URL dạng http://localhost:3000/tenant-giobien.html?key=wk_...
+  -->
+  <!-- <script src="http://localhost:5174/widget.js" data-widget-key="wk_THAY_MA_WIDGET_GIO_BIEN" data-api-url="http://localhost:8080" async></script> -->
+  <script>
+    (function () {
+      const k = new URLSearchParams(location.search).get('key');
+      if (k && /^wk_[A-Za-z0-9_-]+$/.test(k) && !document.querySelector('script[data-widget-key]')) {
+        const s = document.createElement('script');
+        s.src = 'http://localhost:5174/widget.js';
+        s.dataset.widgetKey = k;
+        s.dataset.apiUrl = 'http://localhost:8080';
+        s.async = true;
+        document.body.appendChild(s);
+      }
+    })();
+  </script>
+</body>
+
+</html>

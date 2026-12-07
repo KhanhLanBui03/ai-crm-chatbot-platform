@@ -35,6 +35,7 @@ export const CSS = `
   white-space: normal; display: flex; flex-direction: column; gap: 3px; }
 .nguon b { font-weight: 600; }
 .nguon summary { cursor: pointer; color: #1f2937; text-decoration: underline; text-underline-offset: 2px; }
+.nguon .so-trich { display: inline-block; margin-right: 4px; padding: 0 5px; border-radius: 999px; background: #eef2ff; color: #3730a3; font-size: 10.5px; font-weight: 600; text-decoration: none; }
 .nguon .trich { margin-top: 4px; padding: 6px 8px; background: #f3f4f6; border-radius: 6px; color: #374151; line-height: 1.4; }
 .nhan.tam { display: inline-block; background: #fef3c7; color: #92400e; border-radius: 6px; padding: 1px 6px; font-size: 11px; margin-bottom: 4px; }
 .danh-gia { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e5e7eb; font-size: 12px; color: #4b5563; white-space: normal; }
@@ -53,7 +54,12 @@ export const CSS = `
 .danh-gia .loi-dg { color: #991b1b; margin-top: 4px; }
 .danh-gia .loi-dg[hidden] { display: none; }
 .danh-gia .cam-on { color: #065f46; }
-.dang-go { align-self: flex-start; color: #6b7280; font-size: 12.5px; font-style: italic; }
+.dang-go { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 12px; border-bottom-left-radius: 4px; background: #fff; border: 1px solid #e5e7eb; color: #6b7280; font-size: 12.5px; }
+.dang-go .cac-cham { display: inline-flex; align-items: center; gap: 3px; }
+.dang-go .cham { width: 5px; height: 5px; border-radius: 50%; background: var(--mau); opacity: .45; animation: cham-nhay 1.2s infinite ease-in-out; }
+.dang-go .cham:nth-child(2) { animation-delay: .15s; }
+.dang-go .cham:nth-child(3) { animation-delay: .3s; }
+@keyframes cham-nhay { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-3px); opacity: 1; } }
 
 .loi { margin: 0 14px 8px; padding: 8px 10px; border-radius: 8px; background: #fef2f2; color: #991b1b; font-size: 12.5px; }
 .loi[hidden] { display: none; }
@@ -69,7 +75,6 @@ export const CSS = `
 .chan .gap-nv[hidden] { display: none; }
 
 .chan .nut { display: flex; gap: 12px; }
-.chan .gap-nv[hidden] { display: none; }
 .the-tt { align-self: stretch; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px;
   display: flex; flex-direction: column; gap: 8px; }
 .the-tt .tieu-de { font-weight: 600; font-size: 13.5px; }

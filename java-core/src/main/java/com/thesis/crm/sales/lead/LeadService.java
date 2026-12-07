@@ -124,6 +124,12 @@ public class LeadService {
     }
 
     @Transactional(readOnly = true)
+    public LeadDto getDto(UUID tenantId, UUID leadId) {
+        scope.apply(tenantId);
+        return toDto(require(tenantId, leadId));
+    }
+
+    @Transactional(readOnly = true)
     public List<ScoreDto> scores(UUID tenantId, UUID leadId) {
         scope.apply(tenantId);
         require(tenantId, leadId);

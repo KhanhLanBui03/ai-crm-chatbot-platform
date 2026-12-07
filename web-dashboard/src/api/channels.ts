@@ -52,9 +52,10 @@ export const channelsApi = apiSlice.injectEndpoints({
       invalidatesTags: [{ type: 'Kenh', id: 'WIDGET' }],
     }),
 
-    // Khung thử chatbot: gọi AI thật, KHÔNG ghi CSDL — nên không invalidate gì
+    // Khung thử chatbot: gọi AI thật, KHÔNG ghi CSDL — nên không invalidate gì.
+    // Đặt 90s khớp AI_CHAT_TIMEOUT của java-core để không bị cắt ở ngưỡng mặc định 20s khi chạy ai-rerank trên CPU.
     thuChatbotWidget: build.mutation<KetQuaThuChatbot, CauHoiThuChatbot>({
-      query: (than) => ({ url: '/api/v1/widget-config/test-chat', method: 'POST', body: than }),
+      query: (than) => ({ url: '/api/v1/widget-config/test-chat', method: 'POST', body: than, timeout: 90_000 }),
     }),
   }),
 })

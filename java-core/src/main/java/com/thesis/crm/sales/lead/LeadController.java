@@ -36,9 +36,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class LeadController {
 
     private final LeadService service;
+    private final LeadScoringService scoring;
 
-    public LeadController(LeadService service) {
+    public LeadController(LeadService service, LeadScoringService scoring) {
         this.service = service;
+        this.scoring = scoring;
     }
 
     @GetMapping
@@ -57,8 +59,11 @@ public class LeadController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<LeadDto>> create(@RequestBody CreateLeadRequest body) {
+        UUID tenantId = requireTenantId();
+        LeadDto created = service.create(tenantId, actor(), body);
+        scoring.scoreLeadBestEffort(tenantId, created.id());
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(service.create(requireTenantId(), actor(), body)));
+                .body(ApiResponse.ok(service.getDto(tenantId, created.id())));
     }
 
     @GetMapping("/{leadId}")
@@ -82,6 +87,11 @@ public class LeadController {
     @GetMapping("/{leadId}/scores")
     public ResponseEntity<ApiResponse<List<ScoreDto>>> scores(@PathVariable UUID leadId) {
         return ResponseEntity.ok(ApiResponse.ok(service.scores(requireTenantId(), leadId)));
+    }
+
+    @PostMapping("/{leadId}/score")
+    public ResponseEntity<ApiResponse<ScoreDto>> score(@PathVariable UUID leadId) {
+        return ResponseEntity.ok(ApiResponse.ok(scoring.scoreLead(requireTenantId(), leadId)));
     }
 
     private static Actor actor() {
