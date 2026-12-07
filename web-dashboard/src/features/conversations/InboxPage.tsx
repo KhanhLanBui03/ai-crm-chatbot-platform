@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 
 import { laLoiTruyVan } from '@/api/baseQuery'
 import {
+  useChamDiemHoiThoaiMutation,
   useChiTietHoiThoaiQuery,
   useDanhDauDaDocMutation,
   useDanhSachHoiThoaiQuery,
@@ -19,6 +20,7 @@ import {
   type BoLocHoiThoai,
 } from '@/api/conversations'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { GiaoChoNguoi, TraVeHangCho } from '@/features/conversations/AssignControls'
 import { useAppSelector } from '@/app/store/hooks'
 import { ContextPanel } from '@/features/conversations/ContextPanel'
@@ -27,6 +29,39 @@ import { MessageThread } from '@/features/conversations/MessageThread'
 import { CreateLeadDialog } from '@/features/leads/CreateLeadDialog'
 import { HandoffDialog } from '@/features/conversations/HandoffDialog'
 import { useDangGo } from '@/features/conversations/useDangGo'
+
+function docTrangThaiPanel(khoa: string, macDinh: boolean): boolean {
+  try {
+    const giaTri = window.localStorage.getItem(khoa)
+    if (giaTri === '1') return true
+    if (giaTri === '0') return false
+  } catch {
+    // Bỏ qua khi trình duyệt chặn lưu trữ cục bộ
+  }
+  return macDinh
+}
+
+function luuTrangThaiPanel(khoa: string, mo: boolean) {
+  try {
+    window.localStorage.setItem(khoa, mo ? '1' : '0')
+  } catch {
+    // Bỏ qua khi trình duyệt chặn lưu trữ cục bộ
+  }
+}
+
+function useLaManHinhLon(): boolean {
+  const [lon, datLon] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true,
+  )
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const capNhat = () => datLon(mq.matches)
+    capNhat()
+    mq.addEventListener('change', capNhat)
+    return () => mq.removeEventListener('change', capNhat)
+  }, [])
+  return lon
+}
 
 /**
  * SCR019 + SCR020 — hộp thư hợp nhất, bố cục ba cột.
@@ -43,6 +78,19 @@ export function InboxPage() {
   const idTuLienKet = thamSo.get('c')
   const [idDangChon, datIdDangChon] = useState<string | null>(idTuLienKet)
   const [moTaoLead, datMoTaoLead] = useState(false)
+  const laManHinhLon = useLaManHinhLon()
+  const [moDanhSach, datMoDanhSach] = useState(() => docTrangThaiPanel('inbox:moDanhSach', true))
+  const [moNguCanh, datMoNguCanh] = useState(() =>
+    docTrangThaiPanel('inbox:moNguCanh', typeof window !== 'undefined' && window.innerWidth >= 1440),
+  )
+
+  useEffect(() => {
+    luuTrangThaiPanel('inbox:moDanhSach', moDanhSach)
+  }, [moDanhSach])
+
+  useEffect(() => {
+    luuTrangThaiPanel('inbox:moNguCanh', moNguCanh)
+  }, [moNguCanh])
 
   const danhSach = useDanhSachHoiThoaiQuery(boLoc, { pollingInterval: CHU_KY_HOI_MS })
   const chiTiet = useChiTietHoiThoaiQuery(idDangChon ?? skipToken, { pollingInterval: CHU_KY_HOI_MS })
@@ -54,6 +102,7 @@ export function InboxPage() {
     pollingInterval: choTomTat ? 4000 : 0,
   })
   const [tomTatLai, ketQuaTomTat] = useTomTatLaiMutation()
+  const [chamDiemHoiThoai, ketQuaChamDiem] = useChamDiemHoiThoaiMutation()
   const dangGo = useDangGo(idDangChon)
   const [phanCong, ketQuaPhanCong] = usePhanCongHoiThoaiMutation()
   const [doiTrangThai, ketQuaTrangThai] = useDoiTrangThaiHoiThoaiMutation()
@@ -127,6 +176,42 @@ export function InboxPage() {
       ].filter(Boolean)
     : []
 
+  const noiDungNguCanh =
+    idDangChon && dangChon ? (
+      <ContextPanel
+        nguCanh={nguCanh.currentData}
+        // Khung xương chỉ khi CHƯA có dữ liệu của hội thoại này — lần hỏi lại định kỳ (chờ tóm tắt)
+        // không được làm cột phải nháy về khung xương.
+        dangTai={!nguCanh.currentData && nguCanh.isFetching}
+        onTaoLead={nguCanh.currentData?.contact ? () => datMoTaoLead(true) : undefined}
+        onTomTatLai={() => {
+          tomTatLai(idDangChon)
+            .unwrap()
+            .then(() => toast.success('Đã tóm tắt lại hội thoại.'))
+            .catch((loi: unknown) =>
+              toast.error(
+                laLoiTruyVan(loi) && loi.message
+                  ? loi.message
+                  : 'Chưa tóm tắt được — bản cũ được giữ nguyên.',
+              ),
+            )
+        }}
+        dangTomTat={ketQuaTomTat.isLoading}
+        choTomTat={choTomTat}
+        onChamDiem={() => {
+          chamDiemHoiThoai(idDangChon)
+            .unwrap()
+            .then((kq) => toast.success(`Đã chấm điểm tiềm năng: ${kq.score}/100.`))
+            .catch((loi: unknown) =>
+              toast.error(laLoiTruyVan(loi) ? loi.message : 'Chưa chấm được điểm tiềm năng.'),
+            )
+        }}
+        dangChamDiem={ketQuaChamDiem.isLoading}
+        onDong={() => datMoNguCanh(false)}
+        trongDrawer={!laManHinhLon}
+      />
+    ) : null
+
   return (
     // Cao đúng bằng màn hình trừ thanh trên (h-14): khung ứng dụng chỉ đặt min-h-svh, nên không chặn
     // chiều cao ở đây thì hội thoại dài kéo cả trang cuộn và ba cột không tự cuộn riêng được.
@@ -147,6 +232,8 @@ export function InboxPage() {
         onChon={datIdDangChon}
         boLoc={boLoc}
         onDoiBoLoc={datBoLoc}
+        anTrenDesktop={Boolean(idDangChon) && !moDanhSach}
+        onThuGon={() => datMoDanhSach(false)}
       />
 
       {idDangChon && dangChon ? (
@@ -165,6 +252,10 @@ export function InboxPage() {
             dangGo={dangGo}
             dangThaoTac={ketQuaPhanCong.isLoading || ketQuaTrangThai.isLoading}
             dangGui={ketQuaGui.isLoading}
+            moDanhSach={moDanhSach}
+            onDoiMoDanhSach={() => datMoDanhSach((v) => !v)}
+            moNguCanh={moNguCanh}
+            onDoiMoNguCanh={() => datMoNguCanh((v) => !v)}
             onGui={async (noiDung) => {
               try {
                 await guiTin({ id: idDangChon, content: noiDung }).unwrap()
@@ -212,27 +303,15 @@ export function InboxPage() {
             onChuyenGiao={datHuongChuyenGiao}
             onQuayLai={() => datIdDangChon(null)}
           />
-          <ContextPanel
-            nguCanh={nguCanh.currentData}
-            // Khung xương chỉ khi CHƯA có dữ liệu của hội thoại này — lần hỏi lại định kỳ (chờ tóm tắt)
-            // không được làm cột phải nháy về khung xương.
-            dangTai={!nguCanh.currentData && nguCanh.isFetching}
-            onTaoLead={nguCanh.currentData?.contact ? () => datMoTaoLead(true) : undefined}
-            onTomTatLai={() => {
-              tomTatLai(idDangChon)
-                .unwrap()
-                .then(() => toast.success('Đã tóm tắt lại hội thoại.'))
-                .catch((loi: unknown) =>
-                  toast.error(
-                    laLoiTruyVan(loi) && loi.message
-                      ? loi.message
-                      : 'Chưa tóm tắt được — bản cũ được giữ nguyên.',
-                  ),
-                )
-            }}
-            dangTomTat={ketQuaTomTat.isLoading}
-            choTomTat={choTomTat}
-          />
+          {moNguCanh && laManHinhLon && noiDungNguCanh}
+          {!laManHinhLon && (
+            <Sheet open={moNguCanh} onOpenChange={datMoNguCanh}>
+              <SheetContent side="right" showCloseButton={false} className="w-full max-w-sm gap-0 p-0">
+                <SheetTitle className="sr-only">Thông tin khách hàng và tóm tắt AI</SheetTitle>
+                {noiDungNguCanh}
+              </SheetContent>
+            </Sheet>
+          )}
           {nguCanh.currentData?.contact && (
             <CreateLeadDialog
               mo={moTaoLead}

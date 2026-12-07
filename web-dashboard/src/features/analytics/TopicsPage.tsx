@@ -58,7 +58,7 @@ function moTaKy(ky: KyPhanCum | null | undefined): string | undefined {
   const ngay = format(new Date(ky.startedAt), 'dd/MM/yyyy HH:mm')
   const nguong =
     ky.minConversations < NGUONG_DAC_TA
-      ? ` Ngưỡng đã hạ còn ${ky.minConversations} hội thoại để trình diễn (đặc tả: ${NGUONG_DAC_TA}).`
+      ? ` Ngưỡng tối thiểu hiện tại: ${ky.minConversations} hội thoại.`
       : ''
   if (ky.status !== 'DONE') {
     const lyDo =

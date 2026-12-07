@@ -244,7 +244,9 @@ function TheLuotXuLy({ luot }: { luot: LuotXuLyAi }) {
             {luot.userQuery && (
               <p>
                 <span className="text-muted-foreground">Khách hỏi: </span>
-                {luot.userQuery}
+                {luot.userQuery.replace(/^\[UC\d+\s*([^\]]*)\]\s*/i, (_, nhan: string) =>
+                  nhan ? `[Tóm tắt · ${nhan}] ` : '',
+                )}
               </p>
             )}
             {luot.answerText && (
@@ -277,7 +279,7 @@ function TheLuotXuLy({ luot }: { luot: LuotXuLyAi }) {
               {luot.groundednessScore.toFixed(2)}
             </StatusChip>
             <span className="text-muted-foreground">
-              theo dõi, không huỷ câu trả lời — cổng huỷ đang tắt (ADR-0029)
+              chỉ số theo dõi độ bám tài liệu (không tự động huỷ câu trả lời)
             </span>
           </div>
         )}

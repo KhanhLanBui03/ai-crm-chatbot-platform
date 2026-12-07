@@ -54,8 +54,8 @@ export function ToolCallLogPage() {
           <div className="flex flex-col gap-0.5">
             <h1 className="text-xl font-semibold tracking-tight">Nhật ký gọi công cụ</h1>
             <p className="text-muted-foreground text-[13px]">
-              Mọi lời gọi công cụ của tác tử AI, kể cả những lời gọi bị chặn trước khi ra khỏi tiến
-              trình. Đây là bằng chứng kiểm toán của bề mặt T4.
+              Mọi lời gọi công cụ của tác tử AI, kể cả những lời gọi bị chặn trước khi thực thi, phục vụ
+              giám sát và kiểm toán hệ thống.
             </p>
           </div>
 

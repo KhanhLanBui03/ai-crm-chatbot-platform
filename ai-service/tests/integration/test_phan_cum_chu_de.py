@@ -81,7 +81,7 @@ class _DichVuGia:
         nhom = ["giao" if "giao" in t else "hoá đơn" if "hoá đơn" in t else "bảo" for t in texts]
         thu_tu = sorted(set(nhom))
         nhan = [thu_tu.index(n) for n in nhom]
-        dai_dien = {str(c): [i for i, l in enumerate(nhan) if l == c][:10] for c in range(len(thu_tu))}
+        dai_dien = {str(c): [i for i, nh in enumerate(nhan) if nh == c][:10] for c in range(len(thu_tu))}
         return httpx.Response(200, json={
             "vector_source": "router-tfidf-ngram", "k": len(thu_tu), "silhouette": 0.42,
             "scores_by_k": {}, "labels": nhan, "representatives": dai_dien, "reduced_dims": 8,

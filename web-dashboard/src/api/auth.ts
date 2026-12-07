@@ -22,6 +22,7 @@ export interface ThietLap2fa {
 export interface ThanDangNhap {
   email: string
   password: string
+  rememberMe?: boolean
 }
 
 export interface ThanDangKy {

@@ -21,6 +21,8 @@ import com.thesis.crm.engagement.inbox.InboxDtos.SendMessageRequest;
 import com.thesis.crm.engagement.inbox.InboxDtos.StatusRequest;
 import com.thesis.crm.engagement.inbox.InboxDtos.SummaryDto;
 import com.thesis.crm.engagement.inbox.InboxService.Actor;
+import com.thesis.crm.sales.lead.LeadDtos.ScoreDto;
+import com.thesis.crm.sales.lead.LeadScoringService;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -44,10 +46,12 @@ public class InboxController {
 
     private final InboxService service;
     private final SummaryService summaries;
+    private final LeadScoringService leadScoring;
 
-    public InboxController(InboxService service, SummaryService summaries) {
+    public InboxController(InboxService service, SummaryService summaries, LeadScoringService leadScoring) {
         this.service = service;
         this.summaries = summaries;
+        this.leadScoring = leadScoring;
     }
 
     @GetMapping
@@ -96,6 +100,12 @@ public class InboxController {
     @PostMapping("/{conversationId}/summary")
     public ResponseEntity<ApiResponse<SummaryDto>> resummarize(@PathVariable UUID conversationId) {
         return ResponseEntity.ok(ApiResponse.ok(summaries.resummarize(requireTenantId(), conversationId)));
+    }
+
+    @PostMapping("/{conversationId}/score")
+    public ResponseEntity<ApiResponse<ScoreDto>> score(@PathVariable UUID conversationId) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                leadScoring.scoreConversation(requireTenantId(), requireUserId(), conversationId)));
     }
 
     @GetMapping("/{conversationId}/messages")

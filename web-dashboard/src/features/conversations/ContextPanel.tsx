@@ -1,5 +1,17 @@
 import { format } from 'date-fns'
-import { Ban, Check, Clock, FileText, Loader2, RefreshCw, Target, Wrench } from 'lucide-react'
+import {
+  Ban,
+  Check,
+  ChevronDown,
+  Clock,
+  FileText,
+  Loader2,
+  PanelRightClose,
+  RefreshCw,
+  Target,
+  Wrench,
+} from 'lucide-react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
@@ -54,6 +66,10 @@ export function ContextPanel({
   onTomTatLai,
   dangTomTat,
   choTomTat,
+  onChamDiem,
+  dangChamDiem,
+  onDong,
+  trongDrawer = false,
 }: {
   nguCanh: NguCanhHoiThoai | undefined
   dangTai: boolean
@@ -64,11 +80,27 @@ export function ContextPanel({
   dangTomTat?: boolean
   /** Hội thoại vừa đóng, worker đang sinh bản `CLOSING` — hiện trạng thái chờ thay vì "Chưa có". */
   choTomTat?: boolean
+  onChamDiem?: () => void
+  dangChamDiem?: boolean
+  onDong?: () => void
+  trongDrawer?: boolean
 }) {
   const dieuHuong = useNavigate()
+  const lopKhung = trongDrawer
+    ? 'flex h-full w-full flex-col gap-4 overflow-y-auto p-4'
+    : 'flex w-80 shrink-0 flex-col gap-4 overflow-y-auto border-l p-4'
+
   if (dangTai || !nguCanh) {
     return (
-      <div className="hidden lg:flex w-80 shrink-0 flex-col gap-4 border-l p-4">
+      <div className={lopKhung}>
+        {onDong && (
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground text-xs font-medium">Thông tin &amp; AI</span>
+            <Button variant="ghost" size="icon-sm" onClick={onDong} aria-label="Đóng bảng thông tin">
+              <PanelRightClose className="size-4" />
+            </Button>
+          </div>
+        )}
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-24 w-full" />
         <Skeleton className="h-40 w-full" />
@@ -92,22 +124,34 @@ export function ContextPanel({
     ai?.latencyMs == null
       ? '—'
       : `${(ai.latencyMs / 1000).toLocaleString('vi-VN', {
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-        })} giây`
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      })} giây`
 
   return (
-    <div className="hidden lg:flex w-80 shrink-0 flex-col gap-4 overflow-y-auto border-l p-4">
+    <div className={lopKhung}>
       <div className="flex items-center gap-2.5">
         <div className="bg-secondary text-secondary-foreground flex size-10 shrink-0 items-center justify-center rounded-full text-[15px] font-medium">
           {chuCaiDau(tenKhach)}
         </div>
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-medium">{tenKhach}</span>
           <span className="text-muted-foreground truncate text-xs tabular-nums">
             {[contact.phone, contact.email].filter(Boolean).join(' · ')}
           </span>
         </div>
+        {onDong && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0"
+            onClick={onDong}
+            aria-label="Đóng bảng thông tin"
+            title="Đóng bảng thông tin"
+          >
+            <PanelRightClose className="size-4" />
+          </Button>
+        )}
       </div>
 
       <div className="flex gap-1.5">
@@ -119,11 +163,23 @@ export function ContextPanel({
         >
           Mở hồ sơ
         </Button>
-        {onTaoLead && (
-          <Button variant="outline" size="sm" className="flex-1" onClick={onTaoLead}>
+        {nguCanh.openLeadId ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1"
+            onClick={() => dieuHuong(`/ban-hang/co-hoi-tiem-nang/${nguCanh.openLeadId}`)}
+          >
             <Target />
-            Tạo lead
+            Mở lead
           </Button>
+        ) : (
+          onTaoLead && (
+            <Button variant="outline" size="sm" className="flex-1" onClick={onTaoLead}>
+              <Target />
+              Tạo lead
+            </Button>
+          )
         )}
       </div>
 
@@ -146,34 +202,71 @@ export function ContextPanel({
 
       <Separator />
 
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-baseline gap-2">
-          <span className="flex-1 text-[13px] font-medium">Điểm tiềm năng</span>
-          <span className={cn('text-xl font-semibold tabular-nums', mauDiem)}>{diem ?? '—'}</span>
-        </div>
+      <MucThuGon
+        tieuDe="Điểm tiềm năng"
+        moMacDinh={false}
+        tomTatPhu={<span className={cn('text-sm font-semibold tabular-nums', mauDiem)}>{diem ?? '—'}</span>}
+        hanhDong={
+          onChamDiem && (
+            <Button variant="ghost" size="sm" onClick={onChamDiem} disabled={dangChamDiem}>
+              {dangChamDiem ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+              {dangChamDiem ? 'Đang chấm…' : diem === null ? 'Chấm điểm' : 'Chấm lại'}
+            </Button>
+          )
+        }
+      >
+        {diem !== null && (
+          <div className="flex items-center justify-between gap-2">
+            <span className={cn('text-lg font-semibold tabular-nums', mauDiem)}>
+              {diem}
+              <span className="text-muted-foreground text-xs font-normal">/100</span>
+            </span>
+            <StatusChip sacThai={diem >= 70 ? 'success' : diem >= 40 ? 'warning' : 'neutral'}>
+              {diem >= 70 ? 'Ưu tiên cao' : diem >= 40 ? 'Cân nhắc' : 'Thấp'}
+            </StatusChip>
+          </div>
+        )}
         <Progress value={diem ?? 0} className="h-1.5" />
         {/* Ba yếu tố đóng góp nhiều nhất — thứ trả lời "vì sao khách này được 92 điểm?" */}
-        {yeuTo.map((y) => (
-          <div key={y.name} className="flex items-baseline gap-2 text-xs">
-            <span className="text-muted-foreground flex-1">{y.name}</span>
-            <span
-              className={cn(
-                'font-medium tabular-nums',
-                y.contribution > 0 ? 'text-success' : 'text-muted-foreground',
-              )}
-            >
-              {y.contribution > 0 ? `+${y.contribution}` : `−${Math.abs(y.contribution)}`}
-            </span>
-          </div>
-        ))}
-      </div>
+        {yeuTo.length > 0 ? (
+          yeuTo.map((y) => (
+            <div key={y.name} className="flex items-baseline gap-2 text-xs">
+              <span className="text-muted-foreground flex-1 truncate">
+                {y.name}
+                {y.value ? ` (${y.value})` : ''}
+              </span>
+              <span
+                className={cn(
+                  'shrink-0 font-medium tabular-nums',
+                  y.contribution > 0 ? 'text-success' : 'text-muted-foreground',
+                )}
+              >
+                {y.contribution > 0 ? `+${y.contribution}` : `−${Math.abs(y.contribution)}`}
+              </span>
+            </div>
+          ))
+        ) : (
+          <span className="text-muted-foreground text-xs">Chưa có yếu tố chấm điểm.</span>
+        )}
+        {leadScore && (
+          <span className="text-muted-foreground text-[11px] tabular-nums">
+            {leadScore.modelVersion} · {format(new Date(leadScore.computedAt), 'HH:mm dd/MM/yyyy')}
+          </span>
+        )}
+      </MucThuGon>
 
       {ai && (
         <>
           <Separator />
-          <div className="flex flex-col gap-2.5">
-            <span className="text-[13px] font-medium">Lượt xử lý gần nhất của AI</span>
-
+          <MucThuGon
+            tieuDe="Lượt xử lý gần nhất của AI"
+            moMacDinh={false}
+            tomTatPhu={
+              <span className="text-muted-foreground max-w-[100px] truncate text-xs">
+                {NHAN_DINH_TUYEN[ai.route]}
+              </span>
+            }
+          >
             <HangThongSo nhan="Ý định" giaTri={ai.intentLabel ?? '—'} />
             <HangThongSo
               nhan="Độ tin cậy"
@@ -241,9 +334,49 @@ export function ContextPanel({
                 })}
               </>
             )}
-          </div>
+          </MucThuGon>
         </>
       )}
+    </div>
+  )
+}
+
+function MucThuGon({
+  tieuDe,
+  moMacDinh = false,
+  tomTatPhu,
+  hanhDong,
+  children,
+}: {
+  tieuDe: string
+  moMacDinh?: boolean
+  tomTatPhu?: React.ReactNode
+  hanhDong?: React.ReactNode
+  children: React.ReactNode
+}) {
+  const [mo, datMo] = useState(moMacDinh)
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          aria-expanded={mo}
+          onClick={() => datMo((v) => !v)}
+          className="hover:text-foreground text-foreground flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-0.5 text-left transition-colors"
+        >
+          <ChevronDown
+            className={cn(
+              'text-muted-foreground size-4 shrink-0 transition-transform duration-150',
+              !mo && '-rotate-90',
+            )}
+          />
+          <span className="flex-1 truncate text-[13px] font-medium">{tieuDe}</span>
+          {!mo && tomTatPhu}
+        </button>
+        {hanhDong}
+      </div>
+      {mo && <div className="flex flex-col gap-2.5 pt-0.5">{children}</div>}
     </div>
   )
 }
@@ -265,17 +398,26 @@ function KhoiTomTat({
   choTomTat?: boolean
 }) {
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-center gap-2">
-        <span className="flex-1 text-[13px] font-medium">Tóm tắt hội thoại</span>
-        {onTomTatLai && (
+    <MucThuGon
+      tieuDe="Tóm tắt hội thoại"
+      moMacDinh
+      tomTatPhu={
+        tomTat?.isStale ? (
+          <span
+            className="bg-warning size-2 shrink-0 rounded-full"
+            title="Có tin mới sau bản tóm tắt này"
+          />
+        ) : undefined
+      }
+      hanhDong={
+        onTomTatLai && (
           <Button variant="ghost" size="sm" onClick={onTomTatLai} disabled={dangTomTat}>
             {dangTomTat ? <Loader2 className="animate-spin" /> : <RefreshCw />}
             {dangTomTat ? 'Đang tóm tắt…' : 'Tóm tắt lại'}
           </Button>
-        )}
-      </div>
-
+        )
+      }
+    >
       {tomTat ? (
         <>
           {tomTat.isStale && (
@@ -310,7 +452,7 @@ function KhoiTomTat({
           Chưa có bản tóm tắt. Bản tóm tắt tự sinh khi hội thoại kết thúc.
         </span>
       )}
-    </div>
+    </MucThuGon>
   )
 }
 

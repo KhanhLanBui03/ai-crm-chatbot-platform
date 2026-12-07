@@ -291,6 +291,7 @@ public class AuthService {
 
         userRepository.resetFailedLoginAndSetLastLogin(identity.getUser_id(), now);
 
+        boolean rememberMe = req.rememberMe() == null || req.rememberMe();
         User user = userRepository.findById(identity.getUser_id()).orElse(null);
         if (user != null && user.isTotpEnabled() && user.getTotpSecret() != null && !user.getTotpSecret().isBlank()) {
             String mfaToken = UUID.randomUUID().toString();
@@ -300,7 +301,8 @@ public class AuthService {
                         "tenantId", identity.getTenant_id() != null ? identity.getTenant_id().toString() : "",
                         "email", normalizedEmail,
                         "scope", identity.getScope(),
-                        "clientType", clientType != null ? clientType : ""
+                        "clientType", clientType != null ? clientType : "",
+                        "rememberMe", String.valueOf(rememberMe)
                 ));
                 redisTemplate.opsForValue().set("auth:mfa:" + mfaToken, mfaJson, Duration.ofMinutes(5));
             } catch (Exception e) {
@@ -315,6 +317,7 @@ public class AuthService {
                 normalizedEmail,
                 identity.getScope(),
                 clientType,
+                rememberMe,
                 response
         );
     }
@@ -377,7 +380,8 @@ public class AuthService {
         redisTemplate.delete(mfaKey);
         redisTemplate.delete(failKey);
 
-        return hoanTatDangNhap(userId, tenantId, email, scope, effectiveClient, response);
+        boolean rememberMe = !"false".equalsIgnoreCase(session.get("rememberMe"));
+        return hoanTatDangNhap(userId, tenantId, email, scope, effectiveClient, rememberMe, response);
     }
 
     private KetQuaDangNhap hoanTatDangNhap(
@@ -386,6 +390,7 @@ public class AuthService {
             String normalizedEmail,
             String scope,
             String clientType,
+            boolean rememberMe,
             HttpServletResponse response) {
         List<Role> roles = tenantId != null
                 ? roleRepository.findRolesByUserId(userId)
@@ -398,13 +403,14 @@ public class AuthService {
                 roles
         );
 
-        String refreshToken = jwtTokenProvider.createRefreshToken(userId, tenantId);
+        Duration refreshTtl = rememberMe ? Duration.ofDays(30) : Duration.ofHours(24);
+        String refreshToken = jwtTokenProvider.createRefreshToken(userId, tenantId, refreshTtl);
 
         Cookie cookie = new Cookie("refresh_token", refreshToken);
         cookie.setHttpOnly(true);
         cookie.setSecure(false);
         cookie.setPath("/api/v1/auth");
-        cookie.setMaxAge((int) Duration.ofDays(7).toSeconds());
+        cookie.setMaxAge(rememberMe ? (int) refreshTtl.toSeconds() : -1);
         response.addCookie(cookie);
 
         NguoiDungHienTaiDto userInfo = buildUserInfo(userId, tenantId, normalizedEmail, roles);

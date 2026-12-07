@@ -3,6 +3,8 @@ package com.thesis.crm.analytics.dto.response;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -54,6 +56,21 @@ public final class OverviewAndFunnelDtos {
             long dealsWon,
             BigDecimal dealValueTotal,
             boolean scoringEnabled) {
+    }
+
+    public record MucLyDo(
+            String reason,
+            long count,
+            BigDecimal lostValueTotal,
+            double share) {
+    }
+
+    public record ThongKeLyDoRot(
+            long dealsLostTotal,
+            BigDecimal dealsLostValueTotal,
+            long leadsDisqualifiedTotal,
+            List<MucLyDo> dealLostReasons,
+            List<MucLyDo> leadDisqualifyReasons) {
     }
 
     public record ExportReportRequest(

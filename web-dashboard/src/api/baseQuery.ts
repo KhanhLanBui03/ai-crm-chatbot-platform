@@ -9,6 +9,7 @@ export interface ThamSoTruyVan {
   method?: AxiosRequestConfig['method']
   body?: unknown
   params?: AxiosRequestConfig['params']
+  timeout?: number
 }
 
 /**
@@ -46,9 +47,10 @@ export const axiosBaseQuery: BaseQueryFn<ThamSoTruyVan, unknown, LoiTruyVan> = a
   method = 'GET',
   body,
   params,
+  timeout,
 }) => {
   try {
-    const { data } = await axiosClient({ url, method, data: body, params })
+    const { data } = await axiosClient({ url, method, data: body, params, timeout })
     return { data }
   } catch (loi) {
     if (loi instanceof ApiError) {
