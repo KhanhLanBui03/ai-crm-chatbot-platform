@@ -30,8 +30,9 @@ DÙNG ``request.message``, KHÔNG DÙNG ``question`` ĐÃ CHUẨN HOÁ TEENCODE
 
 import functools
 import logging
+import re
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -59,7 +60,7 @@ from src.ai.rag.tu_choi import (
     search_or_abstain,
 )
 from src.ai.rag.tu_choi import CAU_TU_CHOI as MAU_TU_CHOI
-from src.ai.schemas import ChatRequest, Citation
+from src.ai.schemas import ChatRequest, Citation, HistoryMessage
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +86,60 @@ class _DongHo:
         bay_gio = time.perf_counter()
         self.ket_qua[chang] = int((bay_gio - self._moc) * 1000)
         self._moc = bay_gio
+
+
+_DAI_TU_HOI_TIEP = re.compile(
+    r"\b(nó|cái này|cái đó|cái kia|mẫu này|mẫu đó|máy này|máy đó|sản phẩm này|sản phẩm đó|"
+    r"sp này|sp đó|gói này|gói đó|loại này|loại đó|dịch vụ này|dịch vụ đó|dòng này|dòng đó)\b",
+    re.IGNORECASE,
+)
+_MA_SAN_PHAM = re.compile(r"\b[A-Z]{2,5}-[A-Z0-9]{2,}\b")
+_NHAN_CHE_PII_RE = re.compile(r"\[REDACTED_[A-Z]+\]")
+
+
+def _bo_sung_ngu_canh_truy_hoi(message: str, history: Sequence[HistoryMessage]) -> str:
+    """Bổ sung lượt khách gốc + mã sản phẩm gần nhất khi câu hiện tại là câu hỏi tiếp nối."""
+    cau_hoi = normalize_vi(message)
+    if not history:
+        return cau_hoi
+    if len(cau_hoi.split()) > 8 and not _DAI_TU_HOI_TIEP.search(cau_hoi):
+        return cau_hoi
+
+    truoc = ""
+    du_phong = ""
+    for m in reversed(history):
+        if m.role != "user":
+            continue
+        norm = normalize_vi(m.content)
+        if not norm or norm == cau_hoi or len(norm.split()) < 3:
+            continue
+        if not du_phong:
+            du_phong = norm
+        if not (len(norm.split()) <= 6 and _DAI_TU_HOI_TIEP.search(norm)):
+            truoc = norm
+            break
+    truoc = truoc or du_phong
+    if truoc:
+        da_che, _ = mask_pii(truoc, mode="redact")
+        truoc = " ".join(_NHAN_CHE_PII_RE.sub("", da_che).split())[:140].strip()
+
+    ma_sp: list[str] = []
+    da_co_text = f"{truoc} {cau_hoi}".lower()
+    so_luot_tro_ly = 0
+    for m in reversed(history):
+        if m.role != "assistant":
+            continue
+        so_luot_tro_ly += 1
+        for code in _MA_SAN_PHAM.findall(m.content):
+            if code.lower() not in da_co_text and code not in ma_sp:
+                ma_sp.append(code)
+            if len(ma_sp) >= 2:
+                break
+        if len(ma_sp) >= 2 or so_luot_tro_ly >= 2:
+            break
+
+    parts = [p for p in (truoc, " ".join(ma_sp), cau_hoi) if p]
+    return " ".join(parts) if parts else cau_hoi
 
 
 def _trich(van_ban: str, toi_da: int) -> str:
@@ -174,7 +229,7 @@ class RagAnswerer:
                 chuyen_giao=som.chuyen_giao,
             )
 
-        cau_hoi = normalize_vi(request.message)
+        cau_hoi = _bo_sung_ngu_canh_truy_hoi(request.message, request.history)
         nhung = await self._embed.embed_batch([cau_hoi])
         dong_ho.ghi("embed_ms")
 
@@ -217,7 +272,9 @@ class RagAnswerer:
         # Đây là chỗ dữ liệu rời hệ thống sang nhà cung cấp ngoài ⇒ che PII của khách trước.
         cau_hoi_gui_di, _ = mask_pii(request.message)
         try:
-            ket_qua_llm = await self._llm.chat(dung_loi_nhac(cau_hoi_gui_di, cac_doan))
+            ket_qua_llm = await self._llm.chat(
+                dung_loi_nhac(cau_hoi_gui_di, cac_doan, lich_su=request.history)
+            )
         except LLMKhongKhaDung as loi:
             dong_ho.ghi("generate_ms")
             # Đoạn cosine cao nhất, không phải hạng 1 RRF: không có LLM chọn hộ thì một đoạn duy

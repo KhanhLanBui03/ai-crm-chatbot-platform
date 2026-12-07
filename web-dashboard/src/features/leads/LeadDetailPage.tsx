@@ -5,9 +5,11 @@ import {
   Ban,
   Calendar,
   Hand,
+  Loader2,
   MessagesSquare,
   Pencil,
   Phone,
+  RefreshCw,
   RotateCcw,
   Sparkles,
   TrendingDown,
@@ -20,11 +22,17 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { laLoiTruyVan } from '@/api/baseQuery'
-import { useCapNhatLeadMutation, useChiTietLeadQuery, useLichSuDiemLeadQuery } from '@/api/sales'
+import {
+  useCapNhatLeadMutation,
+  useChamDiemLeadMutation,
+  useChiTietLeadQuery,
+  useLichSuDiemLeadQuery,
+} from '@/api/sales'
 import { useAppSelector } from '@/app/store/hooks'
 import { DetailPage, HangThongTin } from '@/components/layout/DetailPage'
 import type { ThaoTac } from '@/components/layout/ListPage'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Progress } from '@/components/ui/progress'
 import { StatusChip } from '@/components/ui/status-chip'
@@ -66,9 +74,20 @@ export function LeadDetailPage() {
   const truyVan = useChiTietLeadQuery(id)
   const lichSu = useLichSuDiemLeadQuery(id)
   const [capNhat, ketQuaCapNhat] = useCapNhatLeadMutation()
+  const [chamDiemLead, ketQuaChamDiem] = useChamDiemLeadMutation()
 
   const l = truyVan.data
   const diem = l?.latestScore
+
+  function chamDiem() {
+    if (!id || ketQuaChamDiem.isLoading) return
+    chamDiemLead(id)
+      .unwrap()
+      .then((kq) => toast.success(`Đã chấm điểm tiềm năng: ${kq.score}/100.`))
+      .catch((loi: unknown) =>
+        toast.error(laLoiTruyVan(loi) ? loi.message : 'Chưa chấm được điểm tiềm năng.'),
+      )
+  }
 
   const duocSua = !!l && (laQuanTri || !l.ownerUserId || l.ownerUserId === toi?.id)
   const dongLai = l?.status === 'DISQUALIFIED' || l?.status === 'CONVERTED'
@@ -207,7 +226,12 @@ export function LeadDetailPage() {
                   <EmptyState
                     BieuTuong={Sparkles}
                     tieuDe="Chưa chấm điểm"
-                    moTa="Điểm do mô hình chấm từ tín hiệu hội thoại (UC030). Lead chưa có lần chấm nào thì xếp cuối danh sách."
+                    moTa="Điểm do hệ thống chấm tự động từ tín hiệu hội thoại. Lead chưa có lần chấm nào thì xếp cuối danh sách."
+                    thaoTac={{
+                      nhan: ketQuaChamDiem.isLoading ? 'Đang chấm điểm…' : 'Chấm điểm ngay',
+                      onClick: chamDiem,
+                      bienThe: 'default',
+                    }}
                   />
                 ) : (
                   <>
@@ -236,11 +260,22 @@ export function LeadDetailPage() {
                         </StatusChip>
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-muted-foreground text-xs">
+                            {diem.modelVersion} · chấm{' '}
+                            {formatDistanceToNowStrict(new Date(diem.computedAt), { locale: vi, addSuffix: true })}
+                          </span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={ketQuaChamDiem.isLoading}
+                            onClick={chamDiem}
+                          >
+                            {ketQuaChamDiem.isLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                            {ketQuaChamDiem.isLoading ? 'Đang chấm…' : 'Chấm điểm lại'}
+                          </Button>
+                        </div>
                         <Progress value={diem.score} />
-                        <span className="text-muted-foreground text-xs">
-                          {diem.modelVersion} · chấm{' '}
-                          {formatDistanceToNowStrict(new Date(diem.computedAt), { locale: vi, addSuffix: true })}
-                        </span>
                       </div>
                     </div>
 

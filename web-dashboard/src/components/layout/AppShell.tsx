@@ -8,6 +8,7 @@ import { dangXuat } from '@/app/store/authSlice'
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
 import { AppSidebar } from '@/components/layout/AppSidebar'
 import { ChiBaoThoiGianThuc } from '@/components/layout/ChiBaoThoiGianThuc'
+import { GlobalSearchDialog } from '@/components/layout/GlobalSearchDialog'
 import { XacNhanDangXuatDialog } from '@/components/layout/XacNhanDangXuatDialog'
 import { Button } from '@/components/ui/button'
 import {
@@ -81,6 +82,7 @@ export function AppShell() {
   const dispatch = useAppDispatch()
   const dieuHuong = useNavigate()
   const [hienXacNhan, datHienXacNhan] = useState(false)
+  const [moTimKiem, datMoTimKiem] = useState(false)
   const [guiDangXuat, { isLoading: dangDangXuat }] = useDangXuatMutation()
 
   async function xuLyDangXuat() {
@@ -130,12 +132,23 @@ export function AppShell() {
 
           <button
             type="button"
-            className="border-input text-muted-foreground hidden md:flex h-8 w-[220px] lg:w-[280px] items-center gap-2 rounded-lg border px-2.5 text-sm"
+            onClick={() => datMoTimKiem(true)}
+            className="border-input text-muted-foreground hover:bg-accent hover:text-accent-foreground hidden md:flex h-8 w-[220px] lg:w-[280px] items-center gap-2 rounded-lg border px-2.5 text-sm transition-colors cursor-pointer"
           >
             <Search className="size-3.5 shrink-0" />
             <span className="flex-1 text-left truncate">Tìm khách hàng, hội thoại…</span>
             <kbd className="border-border rounded-sm border px-1.5 text-[11px] shrink-0">⌘K</kbd>
           </button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={() => datMoTimKiem(true)}
+            aria-label="Tìm kiếm nhanh"
+          >
+            <Search />
+          </Button>
 
           <ChiBaoThoiGianThuc />
 
@@ -238,6 +251,8 @@ export function AppShell() {
           onConfirm={xuLyDangXuat}
           isLoading={dangDangXuat}
         />
+
+        <GlobalSearchDialog mo={moTimKiem} onDoiMo={datMoTimKiem} />
       </SidebarInset>
     </SidebarProvider>
   )

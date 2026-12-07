@@ -63,10 +63,16 @@ export function DealDetailPage() {
       .find((g) => g && !g.isWon && !g.isLost) ?? giaiDoan.find((g) => !g.isWon && !g.isLost)
 
   async function chuyen(stageId: string, closeReason?: LyDoThuaDeal) {
-    const ten = giaiDoan.find((g) => g.id === stageId)?.name
+    const dich = giaiDoan.find((g) => g.id === stageId)
     try {
       await keo({ id, stageId, closeReason: closeReason ?? null }).unwrap()
-      toast.success(`Đã chuyển sang "${ten}".`)
+      if (dich?.isWon) {
+        toast.success('Chốt thắng deal! Đã ghi nhận doanh thu và tạo lịch nhắc chăm sóc sau bán (+7 ngày).')
+      } else if (dich?.isLost) {
+        toast.success('Đã đóng deal (Thua) và lưu lý do vào phân tích phễu.')
+      } else {
+        toast.success(`Đã chuyển sang "${dich?.name}".`)
+      }
       return true
     } catch (loi) {
       if (laLoiTruyVan(loi) && loi.code === 'MISSING_REQUIRED_FIELDS') {
@@ -177,8 +183,18 @@ export function DealDetailPage() {
                 )}
                 {d.status === 'WON' && d.closedAt && (
                   <Alert>
-                    <AlertDescription>
-                      Thắng · {format(new Date(d.closedAt), 'dd/MM/yyyy HH:mm')}
+                    <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        Chốt thắng · {format(new Date(d.closedAt), 'dd/MM/yyyy HH:mm')} · Doanh thu ghi nhận:{' '}
+                        <strong>{tien(d.amount)}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        className="text-primary text-xs font-medium underline underline-offset-2"
+                        onClick={() => datTab('hoat-dong')}
+                      >
+                        Xem lịch chăm sóc sau bán
+                      </button>
                     </AlertDescription>
                   </Alert>
                 )}

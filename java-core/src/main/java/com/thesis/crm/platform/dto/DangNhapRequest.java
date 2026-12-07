@@ -9,5 +9,11 @@ public record DangNhapRequest(
         String email,
 
         @NotBlank(message = "Mật khẩu không được để trống")
-        String password
-) {}
+        String password,
+
+        Boolean rememberMe
+) {
+    public DangNhapRequest(String email, String password) {
+        this(email, password, true);
+    }
+}

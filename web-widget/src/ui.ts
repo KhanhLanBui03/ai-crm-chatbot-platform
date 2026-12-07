@@ -57,6 +57,8 @@ export class GiaoDienChat {
   private form: HTMLFormElement | null = null
   private daDeLai = false
   private readonly daCo = new Set<string>()
+  private readonly tinTam = new Map<string, HTMLElement>()
+  private demTam = 0
 
   constructor(chuNha: HTMLElement, private readonly suKien: SuKienUi) {
     const shadow = chuNha.attachShadow({ mode: 'open' })
@@ -94,6 +96,10 @@ export class GiaoDienChat {
     this.oNhap.maxLength = 1000
     this.oNhap.placeholder = 'Nhập tin nhắn…'
     this.oNhap.setAttribute('aria-label', 'Nội dung tin nhắn')
+    this.oNhap.addEventListener('input', () => {
+      this.oNhap.style.height = 'auto'
+      this.oNhap.style.height = `${Math.min(this.oNhap.scrollHeight, 110)}px`
+    })
     this.oNhap.addEventListener('keydown', (e) => {
       // Enter gửi, Shift+Enter xuống dòng; bỏ qua khi đang gõ tiếng Việt bằng bộ gõ (isComposing)
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -177,7 +183,11 @@ export class GiaoDienChat {
 
   hienLoiChao(loiChao: string | null): void {
     if (this.than.childElementCount > 0) return
-    const el = tao('div', 'tin bot', loiChao || 'Xin chào! Mình có thể giúp gì cho bạn?')
+    const el = tao(
+      'div',
+      'tin bot',
+      loiChao || 'Dạ em chào anh/chị ạ! Anh/chị cần em hỗ trợ thông tin gì hôm nay ạ?',
+    )
     this.than.appendChild(el)
   }
 
@@ -191,9 +201,47 @@ export class GiaoDienChat {
     this.cuonXuong()
   }
 
+  themTinTam(noiDung: string): string {
+    const id = `tam-${Date.now()}-${++this.demTam}`
+    const el = this.veTin({
+      id,
+      senderType: 'CUSTOMER',
+      content: noiDung,
+      citations: [],
+      sentAt: new Date().toISOString(),
+    })
+    this.tinTam.set(id, el)
+    this.than.appendChild(el)
+    if (this.dangGo) this.than.appendChild(this.dangGo)
+    this.cuonXuong()
+    return id
+  }
+
+  chotTinTam(tamId: string, tinThat?: TinNhan): void {
+    const el = this.tinTam.get(tamId)
+    this.tinTam.delete(tamId)
+    if (tinThat && !this.daCo.has(tinThat.id)) {
+      this.daCo.add(tinThat.id)
+      return
+    }
+    el?.remove()
+  }
+
+  khoiPhucNhap(noiDung: string): void {
+    if (!this.oNhap.value.trim()) {
+      this.oNhap.value = noiDung
+      this.oNhap.focus()
+    }
+  }
+
   datDangGo(bat: boolean): void {
     if (bat && !this.dangGo) {
-      this.dangGo = tao('div', 'dang-go', 'Đang trả lời…')
+      const bubble = tao('div', 'dang-go')
+      const dots = tao('span', 'cac-cham')
+      dots.setAttribute('aria-hidden', 'true')
+      dots.append(tao('span', 'cham'), tao('span', 'cham'), tao('span', 'cham'))
+      bubble.append(dots, tao('span', undefined, 'Trợ lý AI đang tra cứu…'))
+      this.dangGo = bubble
       this.than.appendChild(this.dangGo)
       this.cuonXuong()
     } else if (!bat && this.dangGo) {
@@ -312,6 +360,7 @@ export class GiaoDienChat {
     const noiDung = this.oNhap.value.trim()
     if (!noiDung || this.nutGui.disabled) return
     this.oNhap.value = ''
+    this.oNhap.style.height = ''
     this.suKien.onGui(noiDung)
   }
 
@@ -338,16 +387,23 @@ export class GiaoDienChat {
     const khoi = tao('div', 'nguon')
     khoi.appendChild(tao('b', undefined, 'Nguồn:'))
     const daCo = new Set<string>()
+    let chiSo = 0
     for (const c of nguon) {
       const khoa = `${c.title}|${c.snippet ?? ''}`
       if (daCo.has(khoa)) continue
       daCo.add(khoa)
+      chiSo += 1
+      const nhanSo = tao('span', 'so-trich', `[${chiSo}]`)
       if (!c.snippet) {
-        khoi.appendChild(tao('div', 'muc', c.title ?? ''))
+        const muc = tao('div', 'muc')
+        muc.append(nhanSo, document.createTextNode(` ${c.title ?? ''}`))
+        khoi.appendChild(muc)
         continue
       }
       const chiTiet = tao('details', 'muc')
-      chiTiet.appendChild(tao('summary', undefined, c.title ?? ''))
+      const sum = tao('summary')
+      sum.append(nhanSo, document.createTextNode(` ${c.title ?? ''}`))
+      chiTiet.appendChild(sum)
       chiTiet.appendChild(tao('div', 'trich', c.snippet))
       khoi.appendChild(chiTiet)
     }

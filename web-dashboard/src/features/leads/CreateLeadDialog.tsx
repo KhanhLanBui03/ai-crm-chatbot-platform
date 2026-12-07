@@ -348,8 +348,8 @@ export function CreateLeadDialog({
 
       <Alert>
         <AlertDescription>
-          Lead nhập tay <strong>chưa có điểm tiềm năng</strong> — điểm do mô hình chấm từ tín hiệu
-          hội thoại (UC030), không nhập tay.
+          Lead nhập tay <strong>chưa có điểm tiềm năng</strong> — điểm do hệ thống chấm tự động từ tín hiệu
+          hội thoại, không nhập tay.
         </AlertDescription>
       </Alert>
     </FormDialog>

@@ -190,17 +190,43 @@ def _rule_based_check(text: str) -> tuple[str | None, float]:
     t = text.lower().strip()
     words = set(re.findall(r"\w+", t))
 
-    if any(p in t for p in ["gặp người", "tư vấn viên", "nhân viên", "người thật", "chuyển máy", "tổng đài", "chăm sóc khách hàng", "human agent", "gap nguoi"]):
+    if any(p in t for p in [
+        "gặp người", "gặp nhân viên", "gặp tư vấn viên", "chat với nhân viên",
+        "nói chuyện với nhân viên", "gọi nhân viên", "chuyển nhân viên",
+        "chuyển cho nhân viên", "kết nối nhân viên", "nhân viên tư vấn",
+        "nhân viên hỗ trợ", "tư vấn viên trực tiếp", "người thật",
+        "chuyển máy", "gặp tổng đài", "gọi tổng đài", "human agent",
+        "gap nguoi", "gap nhan vien", "noi chuyen voi nhan vien",
+    ]):
         return "HANDOFF_HUMAN", 0.98
     if any(p in t for p in ["lỗi", "không vào được", "hỏng", "sập", "bị đơ", "chết", "bug", "crash", "timeout", "mat mang", "disconect"]):
         return "TECH_ERROR", 0.95
     if any(p in t for p in ["khiếu nại", "thái độ", "bồi thường", "phàn nàn", "tệ quá", "buc minh", "that vong", "qua te"]):
         return "COMPLAINT_SUPPORT", 0.93
-    if any(p in t for p in ["báo giá", "bảng giá", "chi phí", "bao nhiêu tiền", "khuyến mãi", "gói cước", "bao tien", "bn tien", "phi duy tri"]):
-        return "PRICING_POLICY", 0.94
-    if any(p in t for p in ["mua gói", "đặt hàng", "thanh toán", "chuyển khoản", "ký hợp đồng", "chot don", "nang cap"]):
+    _is_info_question = any(
+        q in t for q in ("hình thức", "cách ", "hướng dẫn", "có hỗ trợ", "được không", "như thế nào", "ra sao", "chính sách")
+    )
+    if not _is_info_question and any(p in t for p in [
+        "muốn mua", "đặt mua ngay", "mua ngay", "chốt đơn", "chot don",
+        "lên đơn", "tạo đơn", "đặt đơn hàng", "muốn đặt hàng",
+        "ký hợp đồng", "muốn nâng cấp", "đăng ký mua", "muốn mua gói",
+    ]):
         return "BUYING_INTENT", 0.93
-    if any(w in words for w in ["chào", "hi", "hello", "alo", "bye", "thanks", "tks"]) or any(p in t for p in ["xin chào", "tạm biệt", "cảm ơn", "cam on"]):
+    if any(p in t for p in [
+        "báo giá", "bảng giá", "chi phí", "bao nhiêu tiền", "khuyến mãi", "gói cước",
+        "bao tien", "bn tien", "phi duy tri",
+        "ngân sách", "trả góp", "bảo hành", "đổi trả", "lắp đặt", "phí ship",
+        "giao hàng", "đặt lịch", "ưu đãi", "giảm giá", "thực đơn", "menu",
+        "chi nhánh", "giờ mở cửa", "giờ làm việc",
+        "hình thức thanh toán", "cách thanh toán", "có chuyển khoản",
+        "hướng dẫn đặt hàng", "cách đặt hàng", "hướng dẫn sử dụng", "cách sử dụng",
+        "số tổng đài", "hotline", "thông số", "so sánh", "thay lõi",
+    ]):
+        return "PRICING_POLICY", 0.94
+    if len(words) <= 6 and (
+        any(w in words for w in ["chào", "hi", "hello", "alo", "bye", "thanks", "tks"])
+        or any(p in t for p in ["xin chào", "tạm biệt", "cảm ơn", "cam on"])
+    ):
         return "GREETING", 0.96
     return None, 0.0
 

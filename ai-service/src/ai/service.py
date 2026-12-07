@@ -167,6 +167,8 @@ from src.ai.schemas import (
     KbDocumentCreate,
     KnowledgeGapItem,
     KnowledgeGapPage,
+    LeadScoreRequest,
+    LeadScoreResponse,
     QualitySummary,
     ReindexAccepted,
     ReindexTenantAccepted,
@@ -174,6 +176,7 @@ from src.ai.schemas import (
     SummarizeResponse,
     TyLe,
 )
+from src.ai.scoring.engine import cham_diem_lead
 from src.ai.telemetry.metrics import auto_eval, privacy_erasures, summaries
 
 logger = logging.getLogger(__name__)
@@ -220,6 +223,16 @@ async def dong_tra_loi() -> None:
     _TRA_LOI.clear()
     for tra_loi in cac_tra_loi:
         await tra_loi.aclose()
+
+    cac_tom_tat = list(_TOM_TAT.values())
+    _TOM_TAT.clear()
+    for bo_tom_tat in cac_tom_tat:
+        await bo_tom_tat.llm.aclose()
+
+    cac_cham_diem = list(_CHAM_DIEM.values())
+    _CHAM_DIEM.clear()
+    for bo_cham_diem in cac_cham_diem:
+        await bo_cham_diem.aclose()
 
 
 _PHAT_LUOT: list[TurnEventPublisher] = []
@@ -1218,6 +1231,42 @@ def _bo_tom_tat() -> tom_tat.BoTomTat:
     return bo
 
 
+_CHAM_DIEM: dict[int, LLMChiuLoi] = {}
+
+
+def _bo_cham_diem() -> LLMChiuLoi | None:
+    s = get_settings()
+    if s.llm_mode == "mock" or not s.llm_api_key:
+        return None
+    loop = id(asyncio.get_running_loop())
+    bo = _CHAM_DIEM.get(loop)
+    if bo is None:
+        client = OpenAICompatLLMClient(
+            base_url=s.llm_base_url,
+            api_key=s.llm_api_key,
+            model=s.llm_model,
+            temperature=0.0,
+            max_tokens=350,
+            reasoning_effort=s.llm_reasoning_effort,
+        )
+        bo = LLMChiuLoi(
+            client,
+            CircuitBreaker(
+                nguong_hong=s.llm_breaker_nguong_hong, thoi_gian_mo_s=s.llm_breaker_thoi_gian_mo_s
+            ),
+            han_chot_s=15.0,
+        )
+        _CHAM_DIEM[loop] = bo
+    return bo
+
+
+async def score_lead(tenant_id: str, yeu_cau: LeadScoreRequest) -> LeadScoreResponse:
+    """Chấm điểm tiềm năng khách hàng dựa trên hội thoại + thông tin CRM."""
+    _ = tenant_id
+    s = get_settings()
+    return await cham_diem_lead(yeu_cau, llm=_bo_cham_diem(), llm_model=s.llm_model)
+
+
 async def _ghi_luot_tom_tat(
     tenant_id: str,
     conversation_id: UUID,
@@ -1248,7 +1297,7 @@ async def _ghi_luot_tom_tat(
             branch="SUMMARY",
             intent=f"summary:{trigger}"[:50],
             intent_confidence=None,
-            user_query=f"[UC026 {trigger}] tóm tắt {so_tin} tin nhắn",
+            user_query=f"[Tóm tắt hội thoại · {trigger}] {so_tin} tin nhắn",
             response_text=kq.tom_tat.model_dump_json(by_alias=True) if kq else None,
             retrieved_chunk_ids=[],
             retrieval_top_score=None,

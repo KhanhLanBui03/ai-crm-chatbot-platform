@@ -2,6 +2,7 @@ import { apiSlice } from '@/api/apiSlice'
 import { ketNoiThoiGianThuc } from '@/api/realtime/ketNoi'
 import type { Page } from '@/types/api'
 import type {
+  DiemLead,
   HoiThoaiChiTiet,
   HoiThoaiTomTat,
   LyDoChuyenGiao,
@@ -162,6 +163,14 @@ export const conversationsApi = apiSlice.injectEndpoints({
       invalidatesTags: (_kq, _loi, id) => [{ type: 'HoiThoai', id: `ngu-canh-${id}` }],
     }),
 
+    chamDiemHoiThoai: build.mutation<DiemLead, string>({
+      query: (id) => ({ url: `/api/v1/conversations/${id}/score`, method: 'POST' }),
+      invalidatesTags: (_kq, _loi, id) => [
+        { type: 'HoiThoai', id: `ngu-canh-${id}` },
+        { type: 'Lead', id: 'DANH-SACH' },
+      ],
+    }),
+
     // ── SCR021 — phân công và chuyển giao ─────────────────────────────────────
 
     /** Bỏ trống `assigneeUserId` là tự nhận về mình. */
@@ -260,6 +269,7 @@ export const {
   useChiTietHoiThoaiQuery,
   useNguCanhHoiThoaiQuery,
   useTomTatLaiMutation,
+  useChamDiemHoiThoaiMutation,
   usePhanCongHoiThoaiMutation,
   useChuyenGiaoHoiThoaiMutation,
   useDoiTrangThaiHoiThoaiMutation,
