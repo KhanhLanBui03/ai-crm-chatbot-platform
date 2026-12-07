@@ -149,7 +149,7 @@ async def chay_ky(
                 so_llm += 1
             else:
                 ten = dat_ten.theo_tu_khoa(mau)
-            ids = [cac_cau[i].conversation_id for i, l in enumerate(nhan) if l == c]
+            ids = [cac_cau[i].conversation_id for i, nh in enumerate(nhan) if nh == c]
             cac_cum.append(kho.CumDaDatTen(ten, ids))
         cach = "llm" if so_llm == len(cac_cum) else ("tu-khoa" if so_llm == 0 else "hon-hop")
 

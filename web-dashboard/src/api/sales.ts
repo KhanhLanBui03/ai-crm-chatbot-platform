@@ -111,13 +111,18 @@ export const salesApi = apiSlice.injectEndpoints({
 
     capNhatLead: build.mutation<LeadChiTiet, { id: string; than: CapNhatLead }>({
       query: ({ id, than }) => ({ url: `/api/v1/leads/${id}`, method: 'PATCH', body: than }),
-      invalidatesTags: (_kq, _loi, { id }) => [{ type: 'Lead', id }, CA_LEAD],
+      invalidatesTags: (_kq, _loi, { id }) => [{ type: 'Lead', id }, CA_LEAD, 'BaoCao'],
     }),
 
     /** UC032 bước 6 — lịch sử điểm, mới nhất trước. */
     lichSuDiemLead: build.query<DiemLead[], string>({
       query: (id) => ({ url: `/api/v1/leads/${id}/scores` }),
       providesTags: (_kq, _loi, id) => [{ type: 'Lead', id }],
+    }),
+
+    chamDiemLead: build.mutation<DiemLead, string>({
+      query: (id) => ({ url: `/api/v1/leads/${id}/score`, method: 'POST' }),
+      invalidatesTags: (_kq, _loi, id) => [{ type: 'Lead', id }, CA_LEAD],
     }),
 
     /**
@@ -133,7 +138,7 @@ export const salesApi = apiSlice.injectEndpoints({
         method: 'POST',
         body: than,
       }),
-      invalidatesTags: (_kq, _loi, { id }) => [{ type: 'Lead', id }, CA_LEAD, CA_DEAL, 'GiaiDoanDeal'],
+      invalidatesTags: (_kq, _loi, { id }) => [{ type: 'Lead', id }, CA_LEAD, CA_DEAL, 'GiaiDoanDeal', 'BaoCao'],
     }),
 
     // ── SCR044 · SCR045 · SCR046 — cơ hội bán hàng ────────────────────────────
@@ -193,7 +198,7 @@ export const salesApi = apiSlice.injectEndpoints({
         body: than,
       }),
       // Kéo một thẻ làm đổi cả tổng giá trị của hai cột — nhãn giai đoạn phải nạp lại theo
-      invalidatesTags: (_kq, _loi, { id }) => [{ type: 'Deal', id }, CA_DEAL, 'GiaiDoanDeal'],
+      invalidatesTags: (_kq, _loi, { id }) => [{ type: 'Deal', id }, CA_DEAL, 'GiaiDoanDeal', 'HoatDong', 'BaoCao'],
     }),
 
     // ── SCR047 — hoạt động chăm sóc ───────────────────────────────────────────
@@ -284,6 +289,7 @@ export const {
   useTaoLeadMutation,
   useCapNhatLeadMutation,
   useLichSuDiemLeadQuery,
+  useChamDiemLeadMutation,
   useChuyenLeadThanhDealMutation,
   useDanhSachPheuQuery,
   useDanhSachDealQuery,

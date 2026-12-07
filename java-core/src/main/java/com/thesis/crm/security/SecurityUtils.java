@@ -59,4 +59,15 @@ public final class SecurityUtils {
         String role = getCurrentRole();
         return "TENANT_ADMIN".equalsIgnoreCase(role) || "PLATFORM_ADMIN".equalsIgnoreCase(role);
     }
+
+    public static boolean isPlatformAdmin() {
+        if ("PLATFORM_ADMIN".equalsIgnoreCase(getCurrentRole())) {
+            return true;
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof Jwt jwt) {
+            return "PLATFORM".equalsIgnoreCase(jwt.getClaimAsString("scope"));
+        }
+        return false;
+    }
 }

@@ -3,10 +3,13 @@ package com.thesis.crm.analytics.service;
 import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.BacPheu;
 import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.DiemHoiThoaiNgay;
 import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.ExportReportRequest;
+import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.MucLyDo;
+import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.ThongKeLyDoRot;
 import com.thesis.crm.analytics.dto.response.OverviewAndFunnelDtos.TongQuan;
 import com.thesis.crm.common.audit.AuditLogWriter;
 import com.thesis.crm.common.enums.ConversationStatus;
 import com.thesis.crm.common.enums.LeadSource;
+import com.thesis.crm.common.enums.LeadStatus;
 import com.thesis.crm.common.exception.BusinessException;
 import com.thesis.crm.engagement.entity.Channel;
 import com.thesis.crm.engagement.entity.Conversation;
@@ -428,6 +431,95 @@ public class OverviewAndFunnelService {
 
         result.sort(Comparator.comparing(BacPheu::statDate).thenComparing(BacPheu::leadSource));
         return result;
+    }
+
+    @Transactional(readOnly = true)
+    public ThongKeLyDoRot lossReasons(UUID tenantId, LocalDate from, LocalDate to, String leadSource) {
+        scope.apply(tenantId);
+        KhoangThoiGian kt = chuanHoaKhoang(tenantId, from, to);
+
+        String requestedSource = null;
+        if (leadSource != null && !leadSource.isBlank()) {
+            requestedSource = leadSource.strip().toUpperCase(Locale.ROOT);
+            if (!"AI_AUTO".equals(requestedSource) && !"MANUAL".equals(requestedSource)) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_LEAD_SOURCE",
+                        "leadSource chỉ nhận AI_AUTO hoặc MANUAL.");
+            }
+        }
+
+        List<Deal> lostDeals = em.createQuery("""
+                        SELECT d FROM Deal d
+                        WHERE d.tenantId = :t AND d.status = 'LOST'
+                          AND coalesce(d.closedAt, d.createdAt) >= :tu
+                          AND coalesce(d.closedAt, d.createdAt) < :den""", Deal.class)
+                .setParameter("t", tenantId)
+                .setParameter("tu", kt.tuInstant())
+                .setParameter("den", kt.denInstant())
+                .getResultList();
+
+        Map<String, long[]> dealCounts = new HashMap<>();
+        Map<String, BigDecimal> dealValues = new HashMap<>();
+        long dealsLostTotal = 0;
+        BigDecimal dealsLostValueTotal = BigDecimal.ZERO;
+        for (Deal d : lostDeals) {
+            String src = "AI_LEAD".equals(d.getSource()) ? "AI_AUTO" : "MANUAL";
+            if (requestedSource != null && !requestedSource.equals(src)) {
+                continue;
+            }
+            String reason = d.getCloseReason() == null || d.getCloseReason().isBlank() ? "OTHER" : d.getCloseReason();
+            BigDecimal amount = d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO;
+            dealCounts.computeIfAbsent(reason, k -> new long[1])[0]++;
+            dealValues.merge(reason, amount, BigDecimal::add);
+            dealsLostTotal++;
+            dealsLostValueTotal = dealsLostValueTotal.add(amount);
+        }
+
+        List<Lead> disqualifiedLeads = em.createQuery("""
+                        SELECT l FROM Lead l
+                        WHERE l.tenantId = :t AND l.status = :st
+                          AND coalesce(l.updatedAt, l.createdAt) >= :tu
+                          AND coalesce(l.updatedAt, l.createdAt) < :den""", Lead.class)
+                .setParameter("t", tenantId)
+                .setParameter("st", LeadStatus.DISQUALIFIED)
+                .setParameter("tu", kt.tuInstant())
+                .setParameter("den", kt.denInstant())
+                .getResultList();
+
+        Map<String, long[]> leadCounts = new HashMap<>();
+        Map<String, BigDecimal> leadValues = new HashMap<>();
+        long leadsDisqualifiedTotal = 0;
+        for (Lead l : disqualifiedLeads) {
+            String src = l.getSource() == LeadSource.MANUAL ? "MANUAL" : "AI_AUTO";
+            if (requestedSource != null && !requestedSource.equals(src)) {
+                continue;
+            }
+            String reason = l.getDisqualifiedReason() == null || l.getDisqualifiedReason().isBlank()
+                    ? "OTHER" : l.getDisqualifiedReason();
+            BigDecimal est = l.getBudgetMax() != null ? l.getBudgetMax()
+                    : (l.getBudgetMin() != null ? l.getBudgetMin() : BigDecimal.ZERO);
+            leadCounts.computeIfAbsent(reason, k -> new long[1])[0]++;
+            leadValues.merge(reason, est, BigDecimal::add);
+            leadsDisqualifiedTotal++;
+        }
+
+        List<MucLyDo> dealLostReasons = toReasonItems(dealCounts, dealValues, dealsLostTotal);
+        List<MucLyDo> leadDisqualifyReasons = toReasonItems(leadCounts, leadValues, leadsDisqualifiedTotal);
+        return new ThongKeLyDoRot(dealsLostTotal, dealsLostValueTotal, leadsDisqualifiedTotal,
+                dealLostReasons, leadDisqualifyReasons);
+    }
+
+    private static List<MucLyDo> toReasonItems(Map<String, long[]> counts, Map<String, BigDecimal> values, long total) {
+        return counts.entrySet().stream()
+                .map(e -> {
+                    long c = e.getValue()[0];
+                    BigDecimal val = values.getOrDefault(e.getKey(), BigDecimal.ZERO);
+                    double share = total == 0 ? 0.0 : (double) c / total;
+                    return new MucLyDo(e.getKey(), c, val, share);
+                })
+                .sorted(Comparator.comparingLong(MucLyDo::count).reversed()
+                        .thenComparing(MucLyDo::lostValueTotal, Comparator.reverseOrder())
+                        .thenComparing(MucLyDo::reason))
+                .toList();
     }
 
     @Transactional

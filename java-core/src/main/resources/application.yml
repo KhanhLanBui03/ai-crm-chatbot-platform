@@ -169,6 +169,8 @@ crm:
     sepay-api-key: ${SEPAY_WEBHOOK_API_KEY:}
     order-ttl-minutes: ${PAYMENT_ORDER_TTL_MINUTES:15}
     allow-dev-simulate: ${PAYMENT_ALLOW_DEV_SIMULATE:true}
+  auth:
+    access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
 
 management:
   endpoints:

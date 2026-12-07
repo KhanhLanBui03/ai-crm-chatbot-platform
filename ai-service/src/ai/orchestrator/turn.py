@@ -26,6 +26,7 @@ from src.ai.inference.clients import ClassifyClient
 from src.ai.orchestrator.router import (
     Branch,
     Classification,
+    RouteDecision,
     classify_with_retry,
     decide_route,
 )
@@ -190,6 +191,21 @@ async def run_turn(
         fast_path_threshold=fast_path_threshold,
         abstention_threshold=abstention_threshold,
     )
+    so_tu = len(normalized.split())
+    if (
+        decision.branch is Branch.CLARIFY
+        and (so_tu >= 7 or (bool(request.history) and so_tu >= 3))
+        and classification.intent != "HANDOFF_HUMAN"
+        and (classification.probabilities is None or (
+            classification.probabilities.get("HANDOFF_HUMAN", 0.0) < 0.35
+            and classification.probabilities.get("GREETING", 0.0) < 0.45
+        ))
+    ):
+        decision = RouteDecision(
+            branch=Branch.RAG,
+            route="RAG",
+            reason="DETAILED_QUERY_RAG_FALLBACK" if so_tu >= 7 else "FOLLOWUP_QUERY_RAG_FALLBACK",
+        )
 
     result: KnowledgeAnswer | None = None
     status, error_message = "SUCCESS", None

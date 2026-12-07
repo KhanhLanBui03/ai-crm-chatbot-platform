@@ -310,6 +310,12 @@ public class DealService {
         repo.insertHistory(tenantId, dealId, cur.stageId(), to.id(), cur.stageChangedAt(), actor.userId());
         repo.moveStage(tenantId, dealId, to.id(), status, reason, owner);
 
+        if (!"WON".equals(cur.status()) && "WON".equals(status)) {
+            activities.recordDealWon(tenantId, cur.contactId(), dealId, cur.title(), cur.amount(), owner, actor.userId());
+        } else if (!"LOST".equals(cur.status()) && "LOST".equals(status)) {
+            activities.recordDealLost(tenantId, cur.contactId(), dealId, cur.title(), reason, actor.userId());
+        }
+
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("from", cur.stageId().toString());
         d.put("to", to.id().toString());

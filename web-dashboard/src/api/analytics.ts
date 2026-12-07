@@ -15,6 +15,21 @@ export interface KhoangNgay {
   denNgay?: string
 }
 
+export interface MucLyDo {
+  reason: string
+  count: number
+  lostValueTotal: number
+  share: number
+}
+
+export interface ThongKeLyDoRot {
+  dealsLostTotal: number
+  dealsLostValueTotal: number
+  leadsDisqualifiedTotal: number
+  dealLostReasons: MucLyDo[]
+  leadDisqualifyReasons: MucLyDo[]
+}
+
 export const analyticsApi = apiSlice.injectEndpoints({
   endpoints: (build) => ({
     // SCR006 và SCR048 dùng chung endpoint: cùng một bộ số, khác nhau ở người đọc
@@ -40,6 +55,14 @@ export const analyticsApi = apiSlice.injectEndpoints({
     pheuChuyenDoi: build.query<BacPheu[], KhoangNgay & { nguonLead?: string }>({
       query: (bo) => ({
         url: '/api/v1/analytics/funnel',
+        params: { from: bo.tuNgay, to: bo.denNgay, leadSource: bo.nguonLead },
+      }),
+      providesTags: ['BaoCao'],
+    }),
+
+    thongKeLyDoRot: build.query<ThongKeLyDoRot, KhoangNgay & { nguonLead?: string }>({
+      query: (bo) => ({
+        url: '/api/v1/analytics/loss-reasons',
         params: { from: bo.tuNgay, to: bo.denNgay, leadSource: bo.nguonLead },
       }),
       providesTags: ['BaoCao'],
@@ -85,6 +108,7 @@ export const {
   useTongQuanQuery,
   useHoiThoaiTheoNgayQuery,
   usePheuChuyenDoiQuery,
+  useThongKeLyDoRotQuery,
   useThongKeChuDeQuery,
   useKyPhanCumQuery,
   useYeuCauXuatBaoCaoMutation,

@@ -89,10 +89,16 @@ export function DealsBoardPage() {
   }
 
   async function guiKeo(d: Deal, stageId: string, closeReason?: LyDoThuaDeal) {
-    const ten = giaiDoan.find((g) => g.id === stageId)?.name
+    const dich = giaiDoan.find((g) => g.id === stageId)
     try {
       await keo({ id: d.id, stageId, closeReason: closeReason ?? null }).unwrap()
-      toast.success(`Đã chuyển sang "${ten}".`)
+      if (dich?.isWon) {
+        toast.success(`Chốt thắng "${d.title}"! Đã ghi nhận doanh thu và tạo lịch nhắc chăm sóc sau bán (+7 ngày).`)
+      } else if (dich?.isLost) {
+        toast.success(`Đã đóng "${d.title}" (Thua) và lưu lý do vào phân tích phễu.`)
+      } else {
+        toast.success(`Đã chuyển sang "${dich?.name}".`)
+      }
       return true
     } catch (loi) {
       // Thiếu trường bắt buộc → mở đúng ô cần nhập thay vì chỉ báo lỗi (UC034 luồng 5.1)

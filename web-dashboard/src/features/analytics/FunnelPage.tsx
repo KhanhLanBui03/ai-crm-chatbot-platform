@@ -3,11 +3,17 @@ import { TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
-import { usePheuChuyenDoiQuery, useYeuCauXuatBaoCaoMutation } from '@/api/analytics'
+import {
+  type MucLyDo,
+  usePheuChuyenDoiQuery,
+  useThongKeLyDoRotQuery,
+  useYeuCauXuatBaoCaoMutation,
+} from '@/api/analytics'
 import { KpiDashboard, type TheKpi } from '@/components/layout/KpiDashboard'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { NHAN_LY_DO_LOAI, NHAN_LY_DO_THUA } from '@/features/leads/nhan'
 import { cn } from '@/utils/cn'
 
 const so = (v: number) => new Intl.NumberFormat('vi-VN').format(v)
@@ -37,6 +43,7 @@ export function FunnelPage() {
     }
   }, [soNgay])
   const truyVan = usePheuChuyenDoiQuery({ tuNgay, denNgay, nguonLead: nguon })
+  const lyDoRot = useThongKeLyDoRotQuery({ tuNgay, denNgay, nguonLead: nguon })
   const [xuatBaoCao] = useYeuCauXuatBaoCaoMutation()
 
   const { bac, coNgayChuaChamDiem, tongDauVao, tongGiaTri } = useMemo(() => {
@@ -176,7 +183,104 @@ export function FunnelPage() {
           )}
         </CardContent>
       </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <TheLyDoRot
+          tieuDe="Lý do thua deal"
+          moTa={
+            lyDoRot.data && lyDoRot.data.dealsLostTotal > 0
+              ? `${so(lyDoRot.data.dealsLostTotal)} deal thua · Thất thoát ${tien(lyDoRot.data.dealsLostValueTotal)}`
+              : 'Thống kê nguyên nhân khiến cơ hội bán hàng thất bại'
+          }
+          dangTai={lyDoRot.isLoading}
+          danhSach={lyDoRot.data?.dealLostReasons ?? []}
+          bangNhan={NHAN_LY_DO_THUA}
+          donVi="deal"
+          hienGiaTri
+          mauThanh="bg-destructive/75"
+          thongBaoTrong="Chưa có deal thua nào trong khoảng thời gian đã chọn."
+        />
+        <TheLyDoRot
+          tieuDe="Lý do loại cơ hội tiềm năng"
+          moTa={
+            lyDoRot.data && lyDoRot.data.leadsDisqualifiedTotal > 0
+              ? `${so(lyDoRot.data.leadsDisqualifiedTotal)} cơ hội bị loại trước khi lên deal`
+              : 'Thống kê nguyên nhân khách hàng tiềm năng bị loại'
+          }
+          dangTai={lyDoRot.isLoading}
+          danhSach={lyDoRot.data?.leadDisqualifyReasons ?? []}
+          bangNhan={NHAN_LY_DO_LOAI}
+          donVi="cơ hội"
+          hienGiaTri={false}
+          mauThanh="bg-chart-3"
+          thongBaoTrong="Chưa có cơ hội nào bị loại trong khoảng thời gian đã chọn."
+        />
+      </div>
     </KpiDashboard>
+  )
+}
+
+function TheLyDoRot({
+  tieuDe,
+  moTa,
+  dangTai,
+  danhSach,
+  bangNhan,
+  donVi,
+  hienGiaTri,
+  mauThanh,
+  thongBaoTrong,
+}: {
+  tieuDe: string
+  moTa: string
+  dangTai: boolean
+  danhSach: MucLyDo[]
+  bangNhan: Record<string, string>
+  donVi: string
+  hienGiaTri: boolean
+  mauThanh: string
+  thongBaoTrong: string
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{tieuDe}</CardTitle>
+        <CardDescription>{moTa}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {dangTai ? (
+          <>
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+          </>
+        ) : danhSach.length === 0 ? (
+          <p className="text-muted-foreground py-4 text-center text-xs">{thongBaoTrong}</p>
+        ) : (
+          danhSach.map((item, idx) => {
+            const nhan = bangNhan[item.reason] ?? item.reason
+            const phanTram = Math.round(item.share * 1000) / 10
+            const rong = Math.max(phanTram, 4)
+            return (
+              <div key={item.reason} className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                  <span className={cn('font-medium', idx === 0 && 'text-foreground')}>
+                    {idx === 0 ? `Top 1 · ${nhan}` : nhan}
+                  </span>
+                  <span className="text-muted-foreground tabular-nums">
+                    <strong className="text-foreground">{so(item.count)}</strong> {donVi} ({phanTram.toFixed(1)}%)
+                    {hienGiaTri && item.lostValueTotal > 0 ? ` · ${tien(item.lostValueTotal)}` : ''}
+                  </span>
+                </div>
+                <div className="bg-muted h-2.5 w-full overflow-hidden rounded-full">
+                  <div className={cn('h-full rounded-full', mauThanh)} style={{ width: `${rong}%` }} />
+                </div>
+              </div>
+            )
+          })
+        )}
+      </CardContent>
+    </Card>
   )
 }
 

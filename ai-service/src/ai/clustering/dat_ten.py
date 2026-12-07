@@ -42,7 +42,7 @@ def theo_tu_khoa(cac_cau: Sequence[str]) -> str:
     don: Counter[str] = Counter()
     for cau in cac_cau:
         tu = _tu(cau)
-        doi.update({f"{a} {b}" for a, b in zip(tu, tu[1:])})
+        doi.update({f"{a} {b}" for a, b in zip(tu, tu[1:], strict=False)})
         don.update(set(tu))
     chon: list[str] = []
     for cum, so in doi.most_common():

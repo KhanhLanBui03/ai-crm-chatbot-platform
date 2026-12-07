@@ -1,12 +1,13 @@
 import { formatDistanceToNowStrict } from 'date-fns'
 import { vi } from 'date-fns/locale'
-import { Filter, Search, SearchX } from 'lucide-react'
+import { Filter, PanelLeftClose, Search, SearchX } from 'lucide-react'
 
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusChip } from '@/components/ui/status-chip'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { NHAN_KENH, NHAN_TRANG_THAI, NHAN_UU_TIEN } from '@/features/conversations/nhan'
 import { chuCaiDau } from '@/utils/ten'
 import type { BoLocHoiThoai } from '@/api/conversations'
@@ -20,6 +21,8 @@ interface Props {
   onChon: (id: string) => void
   boLoc: BoLocHoiThoai
   onDoiBoLoc: (bo: BoLocHoiThoai) => void
+  anTrenDesktop?: boolean
+  onThuGon?: () => void
 }
 
 export function ConversationList({
@@ -29,21 +32,43 @@ export function ConversationList({
   onChon,
   boLoc,
   onDoiBoLoc,
+  anTrenDesktop = false,
+  onThuGon,
 }: Props) {
   return (
     <div
       className={cn(
         'flex flex-col border-r h-full',
-        idDangChon ? 'hidden md:flex md:w-80 md:shrink-0' : 'w-full md:w-80 md:shrink-0',
+        idDangChon
+          ? anTrenDesktop
+            ? 'hidden'
+            : 'hidden md:flex md:w-72 xl:w-80 md:shrink-0'
+          : 'w-full md:w-72 xl:w-80 md:shrink-0',
       )}
     >
       <div className="flex flex-col gap-2.5 border-b p-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <span className="flex-1 text-base font-semibold">Hộp thư</span>
           <Button variant="outline" size="sm">
             <Filter />
             Lọc
           </Button>
+          {onThuGon && idDangChon && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="hidden md:inline-flex"
+                  onClick={onThuGon}
+                  aria-label="Ẩn danh sách hội thoại"
+                >
+                  <PanelLeftClose className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Ẩn danh sách hội thoại</TooltipContent>
+            </Tooltip>
+          )}
         </div>
 
         <div className="relative">
