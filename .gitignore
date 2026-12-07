@@ -105,3 +105,6 @@ scratch/
 # Tep khoa tam cua Microsoft Word (~$ten.docx) — sinh ra khi dang mo file
 ~$*
 **/~$*
+
+# Log tunnel tam cua script demo
+scripts/demo/.runtime/

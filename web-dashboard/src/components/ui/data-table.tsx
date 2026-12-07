@@ -126,6 +126,7 @@ export function DataTable<T extends RowData>({
     columns: cotDayDu,
     data: duLieu,
     manualSorting: true,
+    enableSorting: Boolean(sapXep),
     enableRowSelection: Boolean(chonNhieu),
     state: {
       ...(sapXep ? { sorting: sapXep.trangThai } : {}),
