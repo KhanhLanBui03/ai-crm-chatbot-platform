@@ -47,7 +47,12 @@ export function KnowledgeGapsPage() {
         accessorKey: 'questionText',
         header: 'Câu khách hỏi mà tác tử không trả lời được',
         cell: ({ row }) => (
-          <p className="max-w-lg text-[13px] font-medium">{row.original.questionText}</p>
+          <p
+            className="max-w-lg whitespace-normal break-words text-[13px] font-medium leading-snug line-clamp-2"
+            title={row.original.questionText}
+          >
+            {row.original.questionText}
+          </p>
         ),
       },
       {

@@ -9,7 +9,17 @@ Gateway định tuyến ``/ai/v1/**`` tới ``lb://ai-service`` và cắt tiền
 
 from fastapi import APIRouter
 
-from src.api.v1.endpoints import an_toan, cham_diem, chat, chu_de, documents, feedback, kho, rieng_tu, tom_tat
+from src.api.v1.endpoints import (
+    an_toan,
+    cham_diem,
+    chat,
+    chu_de,
+    documents,
+    feedback,
+    kho,
+    rieng_tu,
+    tom_tat,
+)
 
 api_router = APIRouter()
 

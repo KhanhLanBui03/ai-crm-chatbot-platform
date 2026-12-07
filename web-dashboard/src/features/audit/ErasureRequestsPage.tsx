@@ -108,7 +108,10 @@ export function ErasureRequestsPage() {
         accessorKey: 'legalBasis',
         header: 'Căn cứ pháp lý',
         cell: ({ row }) => (
-          <span className="text-muted-foreground max-w-72 text-[13px]">
+          <span
+            className="text-muted-foreground block max-w-72 whitespace-normal break-words text-[13px] leading-snug line-clamp-2"
+            title={row.original.legalBasis ?? undefined}
+          >
             {row.original.legalBasis ?? '—'}
           </span>
         ),

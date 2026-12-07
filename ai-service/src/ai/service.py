@@ -75,6 +75,7 @@ from src.ai.db.repositories import (
     processed_event_repository,
 )
 from src.ai.db.session import get_system_session, get_tenant_session
+from src.ai.events.su_kien_luot_xong import TurnEventPublisher
 from src.ai.exceptions import (
     AiServiceError,
     ConversationTooShortError,
@@ -124,7 +125,6 @@ from src.ai.integrations.llm import (
     tao_llm_chiu_loi,
     tao_llm_client,
 )
-from src.ai.events.su_kien_luot_xong import TurnEventPublisher
 from src.ai.orchestrator.ghi_luot import DbTurnRecorder
 from src.ai.orchestrator.turn import (
     KnowledgeAnswerer,
