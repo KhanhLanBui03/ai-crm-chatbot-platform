@@ -20,8 +20,7 @@ COPY --from=build /app/dist/widget.js /usr/share/nginx/widget/widget.js
 COPY nginx/widget.conf /etc/nginx/conf.d/default.conf
 # Cùng MỘT trang với bản chạy Vite dev — khác ở chỗ ba biến mã nhúng được điền lúc khởi động
 COPY index.html /usr/share/nginx/demo/index.template.html
-COPY demo-truoc.html /usr/share/nginx/demo/demo-truoc.html
-COPY demo-sau.html /usr/share/nginx/demo/demo-sau.html
+COPY nganha.html /usr/share/nginx/demo/nganha.html
 COPY tenant-antam.html /usr/share/nginx/demo/tenant-antam.html
 COPY tenant-triviet.html /usr/share/nginx/demo/tenant-triviet.html
 COPY tenant-giobien.html /usr/share/nginx/demo/tenant-giobien.html

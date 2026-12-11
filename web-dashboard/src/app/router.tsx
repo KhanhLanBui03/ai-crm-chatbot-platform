@@ -34,6 +34,8 @@ import { ContactsPage } from '@/features/contacts/ContactsPage'
 import { ActivitiesPage } from '@/features/deals/ActivitiesPage'
 import { DealDetailPage } from '@/features/deals/DealDetailPage'
 import { DealsBoardPage } from '@/features/deals/DealsBoardPage'
+import { OrdersPage } from '@/features/deals/OrdersPage'
+import { TicketsPage } from '@/features/deals/TicketsPage'
 import { LeadDetailPage } from '@/features/leads/LeadDetailPage'
 import { LeadsPage } from '@/features/leads/LeadsPage'
 import { InboxPage } from '@/features/conversations/InboxPage'
@@ -51,6 +53,7 @@ import { AdminOverviewPage } from '@/features/admin/AdminOverviewPage'
 import { AdminAnalyticsPage } from '@/features/admin/AdminAnalyticsPage'
 import { AdminTenantsPage } from '@/features/admin/AdminTenantsPage'
 import { AdminPlansPage } from '@/features/admin/AdminPlansPage'
+import { AdminTransactionsPage } from '@/features/admin/AdminTransactionsPage'
 import { AdminAiUsagePage } from '@/features/admin/AdminAiUsagePage'
 
 /** Chặn route khi chưa đăng nhập, nhớ đường dẫn đích để quay lại sau khi đăng nhập xong. */
@@ -124,6 +127,7 @@ export function Router() {
         <Route path="/admin/phan-tich" element={<AdminAnalyticsPage />} />
         <Route path="/admin/doanh-nghiep" element={<AdminTenantsPage />} />
         <Route path="/admin/goi-dich-vu" element={<AdminPlansPage />} />
+        <Route path="/admin/giao-dich" element={<AdminTransactionsPage />} />
         <Route path="/admin/tai-nguyen-ai" element={<AdminAiUsagePage />} />
         <Route path="/admin/bao-mat" element={<SecurityPage />} />
       </Route>
@@ -139,15 +143,16 @@ export function Router() {
         }
       >
         <Route path="/hop-thu" element={<InboxPage />} />
-        {/* SCR048 và SCR006 — cùng component, khác người đọc nên khác thứ tự chỉ số */}
         <Route path="/tong-quan" element={<OverviewPage />} />
-        <Route path="/quan-tri" element={<OverviewPage nguoiDoc="quan-tri" />} />
+        <Route path="/quan-tri" element={<Navigate to="/tong-quan" replace />} />
         <Route path="/khach-hang" element={<ContactsPage />} />
         <Route path="/khach-hang/:id" element={<ContactDetailPage />} />
         <Route path="/ban-hang/co-hoi-tiem-nang" element={<LeadsPage />} />
         <Route path="/ban-hang/co-hoi-tiem-nang/:id" element={<LeadDetailPage />} />
         <Route path="/ban-hang/pheu" element={<DealsBoardPage />} />
         <Route path="/ban-hang/pheu/:id" element={<DealDetailPage />} />
+        <Route path="/ban-hang/don-hang" element={<OrdersPage />} />
+        <Route path="/ban-hang/ho-tro" element={<TicketsPage />} />
         <Route path="/ban-hang/hoat-dong" element={<ActivitiesPage />} />
         {/* C5 — kho tri thức. SCR029–SCR034 */}
         <Route path="/tri-thuc" element={<DocumentsPage />} />

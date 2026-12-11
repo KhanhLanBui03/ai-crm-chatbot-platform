@@ -15,6 +15,13 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true, // cần thiết khi chạy trong Docker
+    // Vite 6 chặn Host lạ (lỗi "Blocked request"). Cho phép tên miền demo/triển khai
+    // qua biến VITE_ALLOWED_HOSTS (danh sách ngăn cách bằng dấu phẩy). localhost luôn
+    // được Vite cho phép sẵn, nên 3 trang tenant chạy localhost không bị ảnh hưởng.
+    allowedHosts: (process.env.VITE_ALLOWED_HOSTS ?? 'crmai.id.vn')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
     watch: {
       usePolling: true,
       interval: 100,

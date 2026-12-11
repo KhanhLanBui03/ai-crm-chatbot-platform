@@ -9,8 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
-    rel="stylesheet"
-  />
+    rel="stylesheet" />
   <style>
     :root {
       --bg: #f6f5f1;
@@ -458,10 +457,18 @@
     }
 
     .hero-spotlight-art {
-      height: 118px;
-      display: grid;
-      place-items: center;
+      height: 132px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.12);
       margin: 6px 0 12px;
+    }
+
+    .hero-spotlight-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .hero-spotlight h3 {
@@ -703,15 +710,27 @@
       height: 170px;
       background: var(--stage);
       border-radius: 10px;
-      display: grid;
-      place-items: center;
-      padding: 14px;
+      overflow: hidden;
+      padding: 0;
       margin-bottom: 12px;
       cursor: pointer;
     }
 
+    .p-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .p-card:hover .p-stage img {
+      transform: scale(1.03);
+    }
+
     .p-discount {
       position: absolute;
+      z-index: 2;
       top: 10px;
       left: 10px;
       padding: 3px 8px;
@@ -720,10 +739,12 @@
       color: #ffffff;
       font-size: 11.5px;
       font-weight: 800;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
     }
 
     .p-tag {
       position: absolute;
+      z-index: 2;
       top: 10px;
       right: 10px;
       padding: 3px 8px;
@@ -733,6 +754,7 @@
       color: var(--brand-dark);
       font-size: 11px;
       font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
     }
 
     .p-sku {
@@ -1149,6 +1171,7 @@
 
     /* ── Responsive ── */
     @media (max-width: 1024px) {
+
       .hero-grid,
       .policy-section {
         grid-template-columns: 1fr;
@@ -1214,7 +1237,8 @@
         <rect x="128" y="24" width="24" height="10" rx="3" fill="#14171a" />
         <text x="140" y="31.5" text-anchor="middle" font-size="7" font-family="monospace" fill="#5eead4">24°</text>
         <circle cx="117" cy="29" r="2.6" fill="#0f5c54" />
-        <path d="M44 72 q4 6 0 11 M76 72 q4 6 0 11 M108 72 q4 6 0 11" stroke="#0f5c54" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".55" />
+        <path d="M44 72 q4 6 0 11 M76 72 q4 6 0 11 M108 72 q4 6 0 11" stroke="#0f5c54" stroke-width="2.2" fill="none"
+          stroke-linecap="round" opacity=".55" />
       </symbol>
 
       <symbol id="s-loc-nuoc" viewBox="0 0 120 150">
@@ -1272,15 +1296,18 @@
       <symbol id="s-quat" viewBox="0 0 120 148">
         <circle cx="60" cy="48" r="38" fill="#ffffff" stroke="#9ca3af" stroke-width="3" />
         <circle cx="60" cy="48" r="30" fill="none" stroke="#d1d5db" stroke-width="1.2" />
-        <path d="M60 48 q-18 -24 0 -29 q12 8 0 29 M60 48 q26 -6 27 12 q-12 8 -27 -12 M60 48 q-9 24 -25 14 q2 -15 25 -14" fill="#0f5c54" opacity=".65" />
+        <path d="M60 48 q-18 -24 0 -29 q12 8 0 29 M60 48 q26 -6 27 12 q-12 8 -27 -12 M60 48 q-9 24 -25 14 q2 -15 25 -14"
+          fill="#0f5c54" opacity=".65" />
         <circle cx="60" cy="48" r="7" fill="#14171a" />
         <rect x="56" y="86" width="8" height="42" fill="#4b5563" />
         <rect x="34" y="126" width="52" height="10" rx="5" fill="#1f2429" />
       </symbol>
 
       <symbol id="s-am-dun" viewBox="0 0 120 130">
-        <path d="M34 38 L82 38 L88 106 Q88 112 82 112 L34 112 Q28 112 28 106 Z" fill="#d1d5db" stroke="#9ca3af" stroke-width="1.8" />
-        <path d="M84 48 Q102 52 98 78 Q95 92 86 92" stroke="#1f2429" stroke-width="7" fill="none" stroke-linecap="round" />
+        <path d="M34 38 L82 38 L88 106 Q88 112 82 112 L34 112 Q28 112 28 106 Z" fill="#d1d5db" stroke="#9ca3af"
+          stroke-width="1.8" />
+        <path d="M84 48 Q102 52 98 78 Q95 92 86 92" stroke="#1f2429" stroke-width="7" fill="none"
+          stroke-linecap="round" />
         <rect x="38" y="26" width="40" height="12" rx="4" fill="#1f2429" />
         <rect x="26" y="110" width="64" height="8" rx="4" fill="#14171a" />
       </symbol>
@@ -1372,7 +1399,7 @@
               <span class="hero-spotlight-sku">NH-ML-1501</span>
             </div>
             <div class="hero-spotlight-art">
-              <svg width="170" height="84"><use href="#s-may-lanh" /></svg>
+              <img src="assets/nganha/may-lanh.jpg" alt="Máy lạnh Inverter 1.5 HP Ngân Hà" loading="eager" />
             </div>
             <h3>Máy lạnh Inverter 1.5 HP</h3>
             <div style="font-size: 12px; color: #cde6e2">BH máy nén 10 năm · Tặng công lắp đặt</div>
@@ -1438,7 +1465,8 @@
       <div class="trust-item">
         <div class="trust-icon">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-            <path d="M14.5 3.5a5 5 0 0 0-6.2 6.2L3 15v4h4l5.3-5.3a5 5 0 0 0 6.2-6.2l-3 3-2.3-2.3 3-3z" stroke-linejoin="round" />
+            <path d="M14.5 3.5a5 5 0 0 0-6.2 6.2L3 15v4h4l5.3-5.3a5 5 0 0 0 6.2-6.2l-3 3-2.3-2.3 3-3z"
+              stroke-linejoin="round" />
           </svg>
         </div>
         <div><b>Lắp đặt miễn phí</b><span>Máy lạnh, máy lọc nước</span></div>
@@ -1519,7 +1547,8 @@
         </table>
 
         <div class="note-box">
-          <b>Lưu ý:</b> Trả góp 0% không áp dụng đồng thời với mã giảm giá online, nhưng vẫn giữ nguyên ưu đãi quà tặng, lắp đặt miễn phí và tích điểm thành viên.
+          <b>Lưu ý:</b> Trả góp 0% không áp dụng đồng thời với mã giảm giá online, nhưng vẫn giữ nguyên ưu đãi quà tặng,
+          lắp đặt miễn phí và tích điểm thành viên.
         </div>
       </div>
 
@@ -1532,19 +1561,23 @@
         <div class="faq-list">
           <details open>
             <summary>Máy lạnh mua tại Ngân Hà được bảo hành bao lâu?</summary>
-            <p>Toàn bộ máy lạnh được bảo hành chính hãng <b>24 tháng</b> cho thân máy; riêng máy nén Inverter được bảo hành <b>10 năm</b>.</p>
+            <p>Toàn bộ máy lạnh được bảo hành chính hãng <b>24 tháng</b> cho thân máy; riêng máy nén Inverter được bảo
+              hành <b>10 năm</b>.</p>
           </details>
           <details>
             <summary>Mua online xong có được đổi trả không?</summary>
-            <p>Khách hàng mua online được hỗ trợ đổi trả trong vòng <b>10 ngày</b> theo quy định tại Chính sách đổi trả của Ngân Hà.</p>
+            <p>Khách hàng mua online được hỗ trợ đổi trả trong vòng <b>10 ngày</b> theo quy định tại Chính sách đổi trả
+              của Ngân Hà.</p>
           </details>
           <details>
             <summary>Cửa hàng mở cửa mấy giờ và có bao nhiêu chi nhánh?</summary>
-            <p>Điện Máy Ngân Hà hiện có <b>7 chi nhánh</b> tại TP.HCM, Hà Nội và Đà Nẵng, phục vụ từ <b>8:00 – 21:30</b> tất cả các ngày trong tuần.</p>
+            <p>Điện Máy Ngân Hà hiện có <b>7 chi nhánh</b> tại TP.HCM, Hà Nội và Đà Nẵng, phục vụ từ <b>8:00 – 21:30</b>
+              tất cả các ngày trong tuần.</p>
           </details>
           <details>
             <summary>Vận chuyển và lắp đặt tận nhà tính phí thế nào?</summary>
-            <p>Giao nhanh 2 giờ trong khu vực nội thành; miễn phí công lắp đặt tiêu chuẩn đối với máy lạnh và máy lọc nước.</p>
+            <p>Giao nhanh 2 giờ trong khu vực nội thành; miễn phí công lắp đặt tiêu chuẩn đối với máy lạnh và máy lọc
+              nước.</p>
           </details>
         </div>
       </div>
@@ -1556,7 +1589,8 @@
       <div>
         <h4>Siêu Thị Điện Máy Ngân Hà</h4>
         <p style="margin: 0 0 10px; line-height: 1.6">
-          Hệ thống phân phối điện lạnh, tivi, thiết bị lọc nước và gia dụng chính hãng. Cam kết nguồn gốc minh bạch và bảo hành điện tử toàn quốc.
+          Hệ thống phân phối điện lạnh, tivi, thiết bị lọc nước và gia dụng chính hãng. Cam kết nguồn gốc minh bạch và
+          bảo hành điện tử toàn quốc.
         </p>
         <div>7 chi nhánh: TP.HCM (3) · Hà Nội (2) · Đà Nẵng (2)</div>
       </div>
@@ -1633,6 +1667,7 @@
           name: 'Máy lọc nước RO nóng lạnh 10 lõi',
           cat: 'loc-nuoc',
           svg: '#s-loc-nuoc',
+          img: 'assets/nganha/loc-nuoc.jpg',
           price: 7490000,
           oldPrice: 9190000,
           discount: '-18%',
@@ -1647,6 +1682,7 @@
           name: 'Máy lạnh Inverter 1.5 HP tiết kiệm điện',
           cat: 'may-lanh',
           svg: '#s-may-lanh',
+          img: 'assets/nganha/may-lanh.jpg',
           price: 10990000,
           oldPrice: null,
           discount: null,
@@ -1661,6 +1697,7 @@
           name: 'Smart Tivi 4K UHD 55 inch',
           cat: 'tivi',
           svg: '#s-tivi',
+          img: 'assets/nganha/tivi.jpg',
           price: 11390000,
           oldPrice: 12990000,
           discount: '-12%',
@@ -1675,6 +1712,7 @@
           name: 'Tủ lạnh Inverter 2 cửa 326 lít',
           cat: 'tu-lanh',
           svg: '#s-tu-lanh',
+          img: 'assets/nganha/tu-lanh.jpg',
           price: 8690000,
           oldPrice: null,
           discount: null,
@@ -1689,6 +1727,7 @@
           name: 'Máy giặt cửa ngang Inverter 9 kg',
           cat: 'may-giat',
           svg: '#s-may-giat',
+          img: 'assets/nganha/may-giat.jpg',
           price: 7990000,
           oldPrice: 9400000,
           discount: '-15%',
@@ -1703,6 +1742,7 @@
           name: 'Nồi chiên không dầu 6.5 lít điện tử',
           cat: 'gia-dung',
           svg: '#s-noi-chien',
+          img: 'assets/nganha/noi-chien.jpg',
           price: 1590000,
           oldPrice: 2120000,
           discount: '-25%',
@@ -1717,6 +1757,7 @@
           name: 'Quạt đứng động cơ DC điều khiển từ xa',
           cat: 'gia-dung',
           svg: '#s-quat',
+          img: 'assets/nganha/quat.jpg',
           price: 1190000,
           oldPrice: 1490000,
           discount: '-20%',
@@ -1731,6 +1772,7 @@
           name: 'Ấm siêu tốc Inox 304 1.7 lít',
           cat: 'gia-dung',
           svg: '#s-am-dun',
+          img: 'assets/nganha/am-dun.jpg',
           price: 390000,
           oldPrice: null,
           discount: null,
@@ -1786,7 +1828,7 @@
             <div class="p-stage" data-detail="${p.sku}">
               ${p.discount ? `<span class="p-discount">${p.discount}</span>` : ''}
               <span class="p-tag">${p.badge}</span>
-              <svg width="136" height="120"><use href="${p.svg}" /></svg>
+              <img src="${p.img}" alt="${p.name}" loading="lazy" />
             </div>
             <div class="p-sku">${p.sku}</div>
             <h3 class="p-title" data-detail="${p.sku}">${p.name}</h3>
@@ -1867,8 +1909,8 @@
         document.getElementById('m-ma').textContent = p.sku;
         document.getElementById('m-ten').textContent = p.name;
         document.getElementById('m-noi-dung').innerHTML = `
-          <div style="background: var(--stage); border-radius: 10px; padding: 18px; display: grid; place-items: center; margin-bottom: 14px">
-            <svg width="160" height="130"><use href="${p.svg}" /></svg>
+          <div style="background: var(--stage); border-radius: 10px; overflow: hidden; margin-bottom: 14px">
+            <img src="${p.img}" alt="${p.name}" style="width: 100%; height: 220px; object-fit: cover; display: block" />
           </div>
           <div style="display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px">
             <strong class="num" style="font-size: 22px; color: var(--sale)">${fmt(p.price)}</strong>
@@ -1966,8 +2008,8 @@
     })();
   </script>
 
-  <script src="http://localhost:5174/widget.js" data-widget-key="wk_demo_nganha_2026" data-api-url="http://localhost:8080" async></script>
-
+  <!-- Ma nhung chatbot Dien May Ngan Ha — co the xoa/dan lai dong nay khi demo -->
+  <!-- <script src="https://widget.crmai.id.vn/widget.js" data-widget-key="wk_demo_nganha_2026" data-api-url="https://api.crmai.id.vn" async></script> -->
 </body>
 
 </html>

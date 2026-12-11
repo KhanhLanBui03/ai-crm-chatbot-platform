@@ -7,9 +7,11 @@ import static com.thesis.crm.security.CurrentActor.requireUserId;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.thesis.crm.common.response.ApiResponse;
 import com.thesis.crm.common.response.PageResponse;
+import com.thesis.crm.sales.deal.DealDtos.CreateDealItemRequest;
 import com.thesis.crm.sales.deal.DealDtos.CreateDealRequest;
 import com.thesis.crm.sales.deal.DealDtos.DealDetail;
 import com.thesis.crm.sales.deal.DealDtos.DealDto;
+import com.thesis.crm.sales.deal.DealDtos.DealItemDto;
 import com.thesis.crm.sales.deal.DealDtos.MoveStageRequest;
 import com.thesis.crm.sales.deal.DealDtos.PipelineDto;
 import com.thesis.crm.sales.lead.LeadService.Actor;
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -80,6 +83,26 @@ public class DealController {
                                                          @RequestBody MoveStageRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.moveStage(
                 requireTenantId(), actor(), dealId, body.stageId(), body.closeReason())));
+    }
+
+    @GetMapping("/deals/{dealId}/items")
+    public ResponseEntity<ApiResponse<List<DealItemDto>>> listItems(@PathVariable UUID dealId) {
+        return ResponseEntity.ok(ApiResponse.ok(service.listItems(requireTenantId(), dealId)));
+    }
+
+    @PostMapping("/deals/{dealId}/items")
+    public ResponseEntity<ApiResponse<List<DealItemDto>>> addItem(
+            @PathVariable UUID dealId,
+            @RequestBody CreateDealItemRequest body) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok(service.addItem(requireTenantId(), actor(), dealId, body)));
+    }
+
+    @DeleteMapping("/deals/{dealId}/items/{itemId}")
+    public ResponseEntity<ApiResponse<List<DealItemDto>>> removeItem(
+            @PathVariable UUID dealId,
+            @PathVariable UUID itemId) {
+        return ResponseEntity.ok(ApiResponse.ok(service.removeItem(requireTenantId(), actor(), dealId, itemId)));
     }
 
     private static Actor actor() {

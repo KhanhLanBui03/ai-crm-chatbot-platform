@@ -6,11 +6,14 @@ import { useTrangThaiThoiGianThuc } from '@/hooks/useThoiGianThuc'
 import type { TrangThaiDuongTruyen } from '@/app/store/realtimeSlice'
 import { cn } from '@/utils/cn'
 
+// Màu nói đúng trạng thái và dùng token TRẠNG THÁI (không phải chart-*, vốn chỉ cho chuỗi biểu đồ):
+// XANH success = thông suốt, VÀNG warning = đang chuyển tiếp (nối/nối lại), ĐỎ destructive = hỏng.
+// Trước đây gán ngược bằng chart-2/chart-3 nên "mất kết nối" lại ra chấm xanh (điểm lệch §16 CLAUDE.md).
 const NHAN: Record<TrangThaiDuongTruyen, { chu: string; mau: string; nhapNhay: boolean }> = {
   dong: { chu: 'Ngoại tuyến', mau: 'bg-muted-foreground', nhapNhay: false },
-  'dang-noi': { chu: 'Đang nối…', mau: 'bg-chart-3', nhapNhay: true },
-  mo: { chu: 'Trực tuyến', mau: 'bg-chart-2', nhapNhay: false },
-  'dang-noi-lai': { chu: 'Mất kết nối, đang thử lại…', mau: 'bg-chart-3', nhapNhay: true },
+  'dang-noi': { chu: 'Đang nối…', mau: 'bg-warning', nhapNhay: true },
+  mo: { chu: 'Trực tuyến', mau: 'bg-success', nhapNhay: false },
+  'dang-noi-lai': { chu: 'Mất kết nối, đang thử lại…', mau: 'bg-warning', nhapNhay: true },
   loi: { chu: 'Không nối được', mau: 'bg-destructive', nhapNhay: false },
 }
 

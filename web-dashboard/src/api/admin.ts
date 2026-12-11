@@ -1,12 +1,15 @@
 import { apiSlice } from '@/api/apiSlice'
-import { axiosClient } from '@/api/axiosClient'
 import type { Page } from '@/types/api'
 import type {
+  CapNhatGoiRequest,
+  ChiTietDoanhNghiepAdmin,
   DoanhNghiepAdmin,
+  GiaoDichThanhToanAdmin,
   GoiDichVuAdmin,
   PhanTichNenTang,
   TaiNguyenAiTenant,
   ThongKeNenTang,
+  TongHopGiaoDichAdmin,
 } from '@/types/admin'
 
 /**
@@ -56,13 +59,11 @@ export const adminApi = apiSlice.injectEndpoints({
     }),
 
     khoaDoanhNghiep: build.mutation<DoanhNghiepAdmin, { id: string; reason: string }>({
-      queryFn: async ({ id, reason }) => {
-        const res = await axiosClient.post<DoanhNghiepAdmin>(
-          `/api/v1/admin/tenants/${id}/suspend`,
-          { reason },
-        )
-        return { data: res.data }
-      },
+      query: ({ id, reason }) => ({
+        url: `/api/v1/admin/tenants/${id}/suspend`,
+        method: 'POST',
+        body: { reason },
+      }),
       invalidatesTags: (_r, _e, { id }) => [
         { type: 'AdminTenants', id },
         { type: 'AdminTenants', id: 'LIST' },
@@ -71,12 +72,7 @@ export const adminApi = apiSlice.injectEndpoints({
     }),
 
     kichHoatDoanhNghiep: build.mutation<DoanhNghiepAdmin, { id: string }>({
-      queryFn: async ({ id }) => {
-        const res = await axiosClient.post<DoanhNghiepAdmin>(
-          `/api/v1/admin/tenants/${id}/activate`,
-        )
-        return { data: res.data }
-      },
+      query: ({ id }) => ({ url: `/api/v1/admin/tenants/${id}/activate`, method: 'POST' }),
       invalidatesTags: (_r, _e, { id }) => [
         { type: 'AdminTenants', id },
         { type: 'AdminTenants', id: 'LIST' },
@@ -85,11 +81,97 @@ export const adminApi = apiSlice.injectEndpoints({
     }),
 
     // ── Gói dịch vụ ──────────────────────────────────────────────────────────
-    // Chỉ đọc. `V111__grants_cho_crm_app.sql` đã thu hồi quyền ghi trên
-    // `platform.subscription_plans` của vai trò `crm_app`, nên không có endpoint sửa gói.
     danhSachGoiAdmin: build.query<GoiDichVuAdmin[], void>({
       query: () => ({ url: '/api/v1/admin/plans' }),
       providesTags: ['AdminPlans'],
+    }),
+
+    capNhatGoiAdmin: build.mutation<
+      GoiDichVuAdmin,
+      { code: string; body: CapNhatGoiRequest }
+    >({
+      query: ({ code, body }) => ({
+        url: `/api/v1/admin/plans/${encodeURIComponent(code)}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['AdminPlans', 'AdminOverview'],
+    }),
+
+    // ── Chi tiết & thao tác nâng cao Doanh nghiệp ────────────────────────────
+    chiTietDoanhNghiepAdmin: build.query<ChiTietDoanhNghiepAdmin, string>({
+      query: (id) => ({ url: `/api/v1/admin/tenants/${id}` }),
+      providesTags: (_r, _e, id) => [{ type: 'AdminTenants', id }],
+    }),
+
+    giaHanDungThuAdmin: build.mutation<
+      ChiTietDoanhNghiepAdmin,
+      { id: string; days: number }
+    >({
+      query: ({ id, days }) => ({
+        url: `/api/v1/admin/tenants/${id}/extend-trial`,
+        method: 'POST',
+        body: { days },
+      }),
+      invalidatesTags: (_r, _e, { id }) => [
+        { type: 'AdminTenants', id },
+        { type: 'AdminTenants', id: 'LIST' },
+        'AdminOverview',
+      ],
+    }),
+
+    doiGoiDoanhNghiepAdmin: build.mutation<
+      ChiTietDoanhNghiepAdmin,
+      { id: string; planCode: string; months: number }
+    >({
+      query: ({ id, planCode, months }) => ({
+        url: `/api/v1/admin/tenants/${id}/change-plan`,
+        method: 'POST',
+        body: { planCode, months },
+      }),
+      invalidatesTags: (_r, _e, { id }) => [
+        { type: 'AdminTenants', id },
+        { type: 'AdminTenants', id: 'LIST' },
+        'AdminOverview',
+        'AdminPlans',
+      ],
+    }),
+
+    // ── Giao dịch & Đối soát thanh toán ──────────────────────────────────────
+    danhSachGiaoDichAdmin: build.query<
+      TongHopGiaoDichAdmin,
+      { q?: string; status?: string; page?: number; size?: number } | void
+    >({
+      query: (arg) => {
+        const params = arg && typeof arg === 'object' ? arg : {}
+        return {
+          url: '/api/v1/admin/transactions',
+          params: {
+            page: params.page ?? 0,
+            size: params.size ?? 25,
+            ...(params.q ? { q: params.q } : {}),
+            ...(params.status ? { status: params.status } : {}),
+          },
+        }
+      },
+      providesTags: ['AdminOverview'],
+    }),
+
+    xacNhanGiaoDichAdmin: build.mutation<
+      GiaoDichThanhToanAdmin,
+      { id: string; note?: string }
+    >({
+      query: ({ id, note }) => ({
+        url: `/api/v1/admin/transactions/${id}/confirm`,
+        method: 'POST',
+        body: { note },
+      }),
+      invalidatesTags: ['AdminOverview', { type: 'AdminTenants', id: 'LIST' }, 'AdminPlans'],
+    }),
+
+    huyGiaoDichAdmin: build.mutation<GiaoDichThanhToanAdmin, { id: string }>({
+      query: ({ id }) => ({ url: `/api/v1/admin/transactions/${id}/cancel`, method: 'POST' }),
+      invalidatesTags: ['AdminOverview'],
     }),
 
     // ── Tài nguyên AI ────────────────────────────────────────────────────────
@@ -114,9 +196,16 @@ export const adminApi = apiSlice.injectEndpoints({
 export const {
   useThongKeNenTangQuery,
   useDanhSachDoanhNghiepAdminQuery,
+  useChiTietDoanhNghiepAdminQuery,
   useKhoaDoanhNghiepMutation,
   useKichHoatDoanhNghiepMutation,
+  useGiaHanDungThuAdminMutation,
+  useDoiGoiDoanhNghiepAdminMutation,
   useDanhSachGoiAdminQuery,
+  useCapNhatGoiAdminMutation,
+  useDanhSachGiaoDichAdminQuery,
+  useXacNhanGiaoDichAdminMutation,
+  useHuyGiaoDichAdminMutation,
   useTaiNguyenAiAdminQuery,
   usePhanTichNenTangQuery,
 } = adminApi

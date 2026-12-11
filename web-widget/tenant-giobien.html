@@ -1188,25 +1188,8 @@
     })();
   </script>
 
-  <!--
-    NHÚNG WIDGET CHO TENANT "Cà Phê Gió Biển Roastery" (admin@gioben.vn):
-    Cách 1 (khuyên dùng): thay wk_THAY_MA_WIDGET_GIO_BIEN bằng publicKey lấy từ Dashboard (Cài đặt -> Web Widget)
-    Cách 2 (test nhanh): mở URL dạng http://localhost:3000/tenant-giobien.html?key=wk_...
-  -->
-  <!-- <script src="http://localhost:5174/widget.js" data-widget-key="wk_THAY_MA_WIDGET_GIO_BIEN" data-api-url="http://localhost:8080" async></script> -->
-  <script>
-    (function () {
-      const k = new URLSearchParams(location.search).get('key');
-      if (k && /^wk_[A-Za-z0-9_-]+$/.test(k) && !document.querySelector('script[data-widget-key]')) {
-        const s = document.createElement('script');
-        s.src = 'http://localhost:5174/widget.js';
-        s.dataset.widgetKey = k;
-        s.dataset.apiUrl = 'http://localhost:8080';
-        s.async = true;
-        document.body.appendChild(s);
-      }
-    })();
-  </script>
+  <!-- Ma nhung widget that cho "Quan Ca Phe Gio Bien" — tro toi mien con HTTPS cua nen tang -->
+  
 </body>
 
 </html>

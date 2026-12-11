@@ -1,7 +1,10 @@
 package com.thesis.crm.platform.service;
 
+import com.thesis.crm.common.exception.AppException;
+import com.thesis.crm.platform.dto.AdminStatsDtos.CapNhatGoiRequest;
 import com.thesis.crm.platform.dto.AdminStatsDtos.ChiSoNenTang;
 import com.thesis.crm.platform.dto.AdminStatsDtos.GoiDichVuAdmin;
+import org.springframework.http.HttpStatus;
 import com.thesis.crm.platform.dto.AdminStatsDtos.LatCat;
 import com.thesis.crm.platform.dto.AdminStatsDtos.PhanBoGoi;
 import com.thesis.crm.platform.dto.AdminStatsDtos.PhanTichNenTang;
@@ -379,6 +382,32 @@ public class AdminStatsService {
                         p.getMaxChannels(),
                         soTenant.getOrDefault(p.getId(), 0L)))
                 .toList();
+    }
+
+    @Transactional
+    public GoiDichVuAdmin capNhatGoi(String code, CapNhatGoiRequest req) {
+        tenantContextExecutor.setPlatformAdminContext();
+        String normCode = code == null ? "" : code.trim().toUpperCase();
+        Boolean updated = (Boolean) em.createNativeQuery(
+                        "SELECT platform.admin_update_subscription_plan("
+                                + ":code, :name, :price, :maxUsers, :convQuota, :tokenQuota, :maxDocs, :maxChannels)")
+                .setParameter("code", normCode)
+                .setParameter("name", req.name().trim())
+                .setParameter("price", BigDecimal.valueOf(req.monthlyPriceVnd()))
+                .setParameter("maxUsers", req.maxUsers())
+                .setParameter("convQuota", req.conversationQuota())
+                .setParameter("tokenQuota", req.aiTokenQuota())
+                .setParameter("maxDocs", req.maxDocuments())
+                .setParameter("maxChannels", req.maxChannels())
+                .getSingleResult();
+        if (!Boolean.TRUE.equals(updated)) {
+            throw new AppException("Không tìm thấy gói dịch vụ: " + normCode, HttpStatus.NOT_FOUND);
+        }
+        em.clear();
+        return layDanhSachGoi().stream()
+                .filter(g -> normCode.equals(g.code()))
+                .findFirst()
+                .orElseThrow(() -> new AppException("Không tìm thấy gói dịch vụ: " + normCode, HttpStatus.NOT_FOUND));
     }
 
     private static long lay(Object o) {

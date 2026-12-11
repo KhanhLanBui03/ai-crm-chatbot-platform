@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.thesis.crm.common.audit.AuditLogWriter;
 import com.thesis.crm.common.exception.BusinessException;
 import com.thesis.crm.common.response.PageResponse;
+import com.thesis.crm.engagement.realtime.RealtimeHub;
 import com.thesis.crm.engagement.util.ContactNormalizer;
 import com.thesis.crm.sales.deal.DealDtos.ConvertRequest;
 import com.thesis.crm.sales.deal.DealDtos.ConvertResult;
@@ -84,15 +85,17 @@ public class LeadService {
     private final ObjectMapper json;
     private final JdbcTemplate jdbc;
     private final DealService deals;
+    private final RealtimeHub realtimeHub;
 
     public LeadService(LeadRepository repo, TenantTransactionScope scope, AuditLogWriter audit, ObjectMapper json,
-                       JdbcTemplate jdbc, DealService deals) {
+                       JdbcTemplate jdbc, DealService deals, RealtimeHub realtimeHub) {
         this.repo = repo;
         this.scope = scope;
         this.audit = audit;
         this.json = json;
         this.jdbc = jdbc;
         this.deals = deals;
+        this.realtimeHub = realtimeHub;
     }
 
     // ── đọc ─────────────────────────────────────────────────────────────────────
@@ -324,6 +327,9 @@ public class LeadService {
             d.put("toUserId", owner == null ? null : owner.toString());
             d.put("via", ownerVia);
             audit.recordUserAction(tenantId, actor.userId(), "LEAD_ASSIGNED", "LEAD", leadId, d);
+            if (owner != null && !owner.equals(actor.userId())) {
+                realtimeHub.congViecDuocGiao(tenantId, "LEAD", leadId, cur.contactName(), owner);
+            }
         }
         if (!changedFields.isEmpty()) {
             // Chỉ ghi TÊN trường đã đổi, không chép giá trị — sản phẩm/ngân sách là thông tin khách hàng
@@ -371,6 +377,11 @@ public class LeadService {
         int openDeals = deals.openDealsOfContact(tenantId, cur.contactId());
         DealDto deal = deals.createFromLead(tenantId, actor, cur.contactId(), leadId, req.pipelineId(),
                 req.stageId(), title, req.amount(), req.expectedCloseDate(), source, owner);
+        if (cur.interestedProduct() != null && !cur.interestedProduct().isBlank()) {
+            BigDecimal initPrice = req.amount() != null ? req.amount()
+                    : (cur.budgetMax() != null ? cur.budgetMax() : cur.budgetMin());
+            deals.seedInitialItem(tenantId, deal.id(), cur.interestedProduct(), initPrice);
+        }
         repo.markConverted(tenantId, leadId, owner);
 
         audit.recordUserAction(tenantId, actor.userId(), "LEAD_CONVERTED", "LEAD", leadId,
