@@ -2,7 +2,12 @@ package com.thesis.crm.platform.controller;
 
 import com.thesis.crm.common.exception.AppException;
 import com.thesis.crm.common.response.ApiResponse;
+import com.thesis.crm.platform.dto.AdminStatsDtos.CapNhatGoiRequest;
 import com.thesis.crm.platform.dto.AdminStatsDtos.GoiDichVuAdmin;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import com.thesis.crm.platform.dto.AdminStatsDtos.PhanTichNenTang;
 import com.thesis.crm.platform.dto.AdminStatsDtos.TaiNguyenAiTenant;
 import com.thesis.crm.platform.dto.AdminStatsDtos.ThongKeNenTang;
@@ -61,6 +66,15 @@ public class AdminStatsController {
     public ResponseEntity<ApiResponse<List<GoiDichVuAdmin>>> layDanhSachGoi() {
         kiemTraQuyenPlatformAdmin();
         return ResponseEntity.ok(ApiResponse.ok(adminStatsService.layDanhSachGoi()));
+    }
+
+    @PatchMapping("/plans/{code}")
+    public ResponseEntity<ApiResponse<GoiDichVuAdmin>> capNhatGoi(
+            @PathVariable String code,
+            @Valid @RequestBody CapNhatGoiRequest request
+    ) {
+        kiemTraQuyenPlatformAdmin();
+        return ResponseEntity.ok(ApiResponse.ok(adminStatsService.capNhatGoi(code, request)));
     }
 
     /** Giữ đúng luật quyền của {@link AdminTenantController} để hai nhóm endpoint không lệch nhau. */

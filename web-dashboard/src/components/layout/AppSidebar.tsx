@@ -9,7 +9,6 @@ import {
   LogOut,
   ScrollText,
   Settings,
-  ShieldCheck,
   Sparkles,
   TrendingUp,
   User,
@@ -64,21 +63,11 @@ const MUC_CHINH = [
   { duongDan: '/khach-hang', nhan: 'Khách hàng', BieuTuong: Users },
 ] as const
 
-/**
- * SCR006 — chỉ hiện với người quản trị doanh nghiệp.
- *
- * Nhân viên vào cũng đọc được đúng bộ số ấy ở "Tổng quan" (SCR048); mục này tồn tại vì người
- * quản trị cần một trang mở đầu ngày ưu tiên việc phải xử lý, không phải vì họ được xem thêm gì.
- */
-const MUC_QUAN_TRI = {
-  duongDan: '/quan-tri',
-  nhan: 'Bảng điều khiển quản trị',
-  BieuTuong: ShieldCheck,
-} as const
-
 const MUC_BAN_HANG = [
   { duongDan: '/ban-hang/co-hoi-tiem-nang', nhan: 'Cơ hội tiềm năng' },
   { duongDan: '/ban-hang/pheu', nhan: 'Phễu bán hàng' },
+  { duongDan: '/ban-hang/don-hang', nhan: 'Đơn hàng' },
+  { duongDan: '/ban-hang/ho-tro', nhan: 'Hỗ trợ sau bán' },
   { duongDan: '/ban-hang/hoat-dong', nhan: 'Hoạt động' },
 ] as const
 
@@ -249,20 +238,6 @@ export function AppSidebar() {
                   )}
                 </SidebarMenuItem>
               ))}
-
-              {nguoiDung?.roleCode === 'TENANT_ADMIN' && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={viTri.pathname.startsWith(MUC_QUAN_TRI.duongDan)}
-                  >
-                    <NavLink to={MUC_QUAN_TRI.duongDan}>
-                      <MUC_QUAN_TRI.BieuTuong />
-                      <span>{MUC_QUAN_TRI.nhan}</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              )}
 
               <SidebarMenuItem>
                 <SidebarMenuButton

@@ -172,6 +172,24 @@ public class WidgetRepository {
         if (name != null && (tenCu == null || tenCu.startsWith("Khách web #")) && !name.equals(tenCu)) {
             k.setFullName(name);
             doi.add("fullName");
+            if (tenCu != null) {
+                em.createNativeQuery("""
+                        UPDATE sales.deals
+                        SET title = CASE
+                            WHEN title = :oldName THEN :newName
+                            ELSE :newName || substring(title from char_length(:oldName) + 1)
+                        END
+                        WHERE tenant_id = :tenantId
+                          AND contact_id = :contactId
+                          AND title LIKE :oldPrefix
+                        """)
+                        .setParameter("oldName", tenCu)
+                        .setParameter("newName", name)
+                        .setParameter("tenantId", tenantId)
+                        .setParameter("contactId", contactId)
+                        .setParameter("oldPrefix", tenCu + "%")
+                        .executeUpdate();
+            }
         }
         if (k.getPhone() == null && phone != null) {
             k.setPhone(phone);

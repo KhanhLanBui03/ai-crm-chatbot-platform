@@ -37,6 +37,8 @@ const NHAN_DUONG_DAN: Record<string, string> = {
   'ban-hang': 'Bán hàng',
   'co-hoi-tiem-nang': 'Cơ hội tiềm năng',
   pheu: 'Phễu bán hàng',
+  'don-hang': 'Đơn hàng',
+  'ho-tro': 'Hỗ trợ sau bán',
   'hoat-dong': 'Hoạt động',
   'tri-thuc': 'Tri thức',
   'tai-lieu': 'Tài liệu',
@@ -175,16 +177,43 @@ export function AppShell() {
               <DropdownMenuSeparator />
               {dsThongBao.length === 0 ? (
                 <p className="text-muted-foreground px-2 py-6 text-center text-[13px]">
-                  Chưa có thông báo. Khi trợ lý AI chuyển một hội thoại cho nhân viên, nó hiện ở đây.
+                  Chưa có thông báo. Khi khách nhắn tin mới, trợ lý AI chuyển giao hoặc bạn được
+                  giao hội thoại / Lead / Deal, thông báo sẽ hiện ở đây.
                 </p>
               ) : (
                 dsThongBao.map((t) => (
                   <DropdownMenuItem
                     key={t.eventId}
                     className="flex flex-col items-start gap-0.5"
-                    onClick={() => dieuHuong(`/hop-thu?c=${t.hoiThoaiId}`)}
+                    onClick={() => dieuHuong(t.duongDan ?? `/hop-thu?c=${t.hoiThoaiId}`)}
                   >
-                    <span className="text-sm font-medium">{t.tenKhach}</span>
+                    <span className="flex items-center gap-1.5">
+                      <span
+                        className={
+                          t.loai === 'chuyen-giao'
+                            ? 'text-warning text-[11px] font-medium'
+                            : t.loai === 'phan-cong' ||
+                                t.loai === 'giao-lead' ||
+                                t.loai === 'giao-deal' ||
+                                t.loai === 'giao-ticket'
+                              ? 'text-emerald-600 dark:text-emerald-400 text-[11px] font-medium'
+                              : 'text-info text-[11px] font-medium'
+                        }
+                      >
+                        {t.loai === 'chuyen-giao'
+                          ? 'Chuyển giao'
+                          : t.loai === 'phan-cong'
+                            ? 'Được giao'
+                            : t.loai === 'giao-lead'
+                              ? 'Được giao Lead'
+                              : t.loai === 'giao-deal'
+                                ? 'Được giao Deal'
+                                : t.loai === 'giao-ticket'
+                                  ? 'Được giao Phiếu hỗ trợ'
+                                  : 'Tin mới'}
+                      </span>
+                      <span className="text-sm font-medium">{t.tenKhach}</span>
+                    </span>
                     <span className="text-muted-foreground text-xs">{t.lyDo}</span>
                     <span className="text-muted-foreground text-[11px] tabular-nums">
                       {format(new Date(t.luc), 'HH:mm dd/MM')}

@@ -1,14 +1,21 @@
 import {
   Activity,
-  DollarSign,
-  Gauge,
   Cpu,
+  DollarSign,
+  Download,
+  Gauge,
+  Search,
   TrendingUp,
 } from 'lucide-react'
+import { useMemo, useState } from 'react'
 
 import { useTaiNguyenAiAdminQuery } from '@/api/admin'
+import { laLoiTruyVan } from '@/api/baseQuery'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -35,10 +42,58 @@ function dinhDangDoTre(ms: number | null): string {
 
 /** Chi phí một doanh nghiệp vượt mức này thì tô đỏ để người vận hành để mắt. */
 const NGUONG_CHI_PHI_CANH_BAO_VND = 250_000
+const KHOANG_NGAY = [7, 30, 90] as const
 
 /** Trang giám sát FinOps — tài nguyên AI và chi phí toàn sàn. */
 export function AdminAiUsagePage() {
-  const { data: dsAi, isLoading } = useTaiNguyenAiAdminQuery()
+  const [soNgay, datSoNgay] = useState<number>(30)
+  const [timKiem, datTimKiem] = useState('')
+  const { data: dsAi, isLoading, error } = useTaiNguyenAiAdminQuery({ soNgay })
+
+  const dsSap = useMemo(() => {
+    if (!dsAi) return []
+    const q = timKiem.trim().toLowerCase()
+    return [...dsAi]
+      .filter((d) => !q || d.tenDoanhNghiep.toLowerCase().includes(q) || d.maGoi.toLowerCase().includes(q))
+      .sort((a, b) => b.tokenDaDung - a.tokenDaDung)
+  }, [dsAi, timKiem])
+
+  function xuatCsv() {
+    if (dsSap.length === 0) return
+    const header = ['STT', 'Doanh nghiệp', 'Gói', 'Token đã dùng', 'Hạn mức token', 'Chi phí (VND)', 'Độ trễ TB (ms)', 'Số lượt xử lý']
+    const rows = dsSap.map((ai, idx) => [
+      idx + 1,
+      `"${ai.tenDoanhNghiep.replace(/"/g, '""')}"`,
+      ai.maGoi,
+      ai.tokenDaDung,
+      ai.tokenHanMuc,
+      Math.round(ai.chiPhiVnd),
+      ai.doTreTrungBinhMs ?? '',
+      ai.soLuotXuLy,
+    ])
+    const csv = '\uFEFF' + [header.join(','), ...rows.map((r) => r.join(','))].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `tai-nguyen-ai-${soNgay}-ngay.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  if (error) {
+    return (
+      <div className="p-6">
+        <Alert variant="destructive">
+          <AlertDescription>
+            {laLoiTruyVan(error)
+              ? error.message
+              : 'Không tải được dữ liệu tài nguyên AI từ máy chủ.'}
+          </AlertDescription>
+        </Alert>
+      </div>
+    )
+  }
 
   if (isLoading || !dsAi) {
     return (
@@ -62,16 +117,35 @@ export function AdminAiUsagePage() {
       ? Math.round(daDoDoTre.reduce((s, d) => s + (d.doTreTrungBinhMs ?? 0), 0) / daDoDoTre.length)
       : null
 
-  // Sắp theo token giảm dần
-  const dsSap = [...dsAi].sort((a, b) => b.tokenDaDung - a.tokenDaDung)
-
   return (
     <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Tài nguyên & Chi phí AI</h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          Giám sát FinOps — tổng quan chi phí API LLM và mức tiêu thụ theo từng doanh nghiệp
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Tài nguyên & Chi phí AI</h1>
+          <p className="text-muted-foreground text-sm mt-1">
+            Giám sát FinOps trong {soNgay} ngày gần nhất — tổng quan chi phí LLM theo doanh nghiệp
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-lg border p-0.5 bg-muted/40">
+            {KHOANG_NGAY.map((n) => (
+              <Button
+                key={n}
+                size="sm"
+                variant={soNgay === n ? 'default' : 'ghost'}
+                className="h-7 px-2.5 text-xs"
+                onClick={() => datSoNgay(n)}
+              >
+                {n} ngày
+              </Button>
+            ))}
+          </div>
+          <Button variant="outline" size="sm" onClick={xuatCsv} disabled={dsSap.length === 0}>
+            <Download className="size-3.5 mr-1.5" />
+            Xuất CSV
+          </Button>
+        </div>
       </div>
 
       {/* KPI tổng */}
@@ -127,12 +201,23 @@ export function AdminAiUsagePage() {
 
       {/* Bảng chi tiết theo doanh nghiệp */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <TrendingUp className="size-4" />
-            Mức tiêu thụ theo doanh nghiệp
-          </CardTitle>
-          <CardDescription>Sắp xếp theo số token AI giảm dần</CardDescription>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="text-base flex items-center gap-2">
+              <TrendingUp className="size-4" />
+              Mức tiêu thụ theo doanh nghiệp
+            </CardTitle>
+            <CardDescription>Sắp xếp theo số token AI giảm dần ({dsSap.length} doanh nghiệp)</CardDescription>
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search className="size-4 text-muted-foreground absolute left-2.5 top-2.5" />
+            <Input
+              value={timKiem}
+              onChange={(e) => datTimKiem(e.target.value)}
+              placeholder="Tìm doanh nghiệp, gói..."
+              className="pl-8 h-9"
+            />
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
@@ -149,55 +234,66 @@ export function AdminAiUsagePage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {dsSap.map((ai, i) => {
-                const phanTram = ai.tokenHanMuc > 0
-                  ? Math.min(100, Math.round((ai.tokenDaDung / ai.tokenHanMuc) * 100))
-                  : 0
-                return (
-                  <TableRow key={ai.tenantId}>
-                    <TableCell className="text-muted-foreground text-sm">{i + 1}</TableCell>
-                    <TableCell className="font-medium text-sm">{ai.tenDoanhNghiep}</TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">
-                      {dinhDangSo(ai.tokenDaDung)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-sm text-muted-foreground">
-                      {dinhDangSo(ai.tokenHanMuc)}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Progress value={phanTram} className="h-1.5 flex-1" />
-                        <span className="text-xs tabular-nums text-muted-foreground w-8 text-right">
-                          {phanTram}%
+              {dsSap.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground text-sm">
+                    Không có doanh nghiệp nào khớp bộ lọc.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                dsSap.map((ai, i) => {
+                  const phanTram = ai.tokenHanMuc > 0
+                    ? Math.min(100, Math.round((ai.tokenDaDung / ai.tokenHanMuc) * 100))
+                    : 0
+                  return (
+                    <TableRow key={ai.tenantId}>
+                      <TableCell className="text-muted-foreground text-sm">{i + 1}</TableCell>
+                      <TableCell className="font-medium text-sm">
+                        <div>{ai.tenDoanhNghiep}</div>
+                        <div className="text-xs text-muted-foreground font-mono">{ai.maGoi}</div>
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-sm">
+                        {dinhDangSo(ai.tokenDaDung)}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-sm text-muted-foreground">
+                        {dinhDangSo(ai.tokenHanMuc)}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Progress value={phanTram} className="h-1.5 flex-1" />
+                          <span className="text-xs tabular-nums text-muted-foreground w-8 text-right">
+                            {phanTram}%
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-sm">
+                        <Badge
+                          variant={ai.chiPhiVnd > NGUONG_CHI_PHI_CANH_BAO_VND ? 'destructive' : 'secondary'}
+                          className="tabular-nums"
+                        >
+                          {dinhDangVnd(ai.chiPhiVnd)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-sm">
+                        <span
+                          className={
+                            ai.doTreTrungBinhMs == null
+                              ? 'text-muted-foreground'
+                              : ai.doTreTrungBinhMs > 300
+                                ? 'text-orange-600'
+                                : 'text-emerald-600'
+                          }
+                        >
+                          {dinhDangDoTre(ai.doTreTrungBinhMs)}
                         </span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">
-                      <Badge
-                        variant={ai.chiPhiVnd > NGUONG_CHI_PHI_CANH_BAO_VND ? 'destructive' : 'secondary'}
-                        className="tabular-nums"
-                      >
-                        {dinhDangVnd(ai.chiPhiVnd)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">
-                      <span
-                        className={
-                          ai.doTreTrungBinhMs == null
-                            ? 'text-muted-foreground'
-                            : ai.doTreTrungBinhMs > 300
-                              ? 'text-orange-600'
-                              : 'text-emerald-600'
-                        }
-                      >
-                        {dinhDangDoTre(ai.doTreTrungBinhMs)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">
-                      {dinhDangSo(ai.soLuotXuLy)}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-sm">
+                        {dinhDangSo(ai.soLuotXuLy)}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })
+              )}
             </TableBody>
           </Table>
         </CardContent>

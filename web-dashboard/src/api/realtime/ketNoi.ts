@@ -25,13 +25,22 @@ import { layStore } from '@/app/store/truyCapStore'
 
 const URL_WS = (() => {
   const envUrl = import.meta.env.VITE_WS_URL
-  if (envUrl && !envUrl.includes('gateway:8080')) return envUrl
   if (typeof window !== 'undefined') {
+    const trangLaLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)
+    const envTroLocal = !!envUrl && /\/\/(localhost|127\.0\.0\.1|\[::1\])/.test(envUrl)
+    // Dùng VITE_WS_URL khi nó có nghĩa: không trỏ gateway nội bộ, và KHÔNG phải URL localhost
+    // trong khi trang chạy qua tunnel/HTTPS. URL localhost chỉ đúng khi tự mở trên máy chủ; với
+    // trình duyệt ở máy khác, "localhost" là máy họ, còn ws:// trên trang https bị chặn mixed-content.
+    if (envUrl && !envUrl.includes('gateway:8080') && !(envTroLocal && !trangLaLocal)) {
+      return envUrl
+    }
+    // Đi CÙNG ORIGIN với dashboard, KHÔNG gắn cứng :8080. `window.location.host` đã kèm cổng
+    // (localhost:5173), nên Vite proxy `/ws` (ws:true) chuyển tiếp xuống gateway 8080 — giống hệt
+    // đường `/api`.
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const host = window.location.hostname || 'localhost'
-    return `${protocol}//${host}:8080/ws`
+    return `${protocol}//${window.location.host}/ws`
   }
-  return 'ws://localhost:8080/ws'
+  return envUrl && !envUrl.includes('gateway:8080') ? envUrl : 'ws://localhost:8080/ws'
 })()
 
 /** Nhịp tim. Ngắn hơn thời gian nghỉ mà proxy thường cắt (60s) một cách thoải mái. */
