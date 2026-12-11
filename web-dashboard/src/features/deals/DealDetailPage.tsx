@@ -21,6 +21,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { StatusChip } from '@/components/ui/status-chip'
 import { ActivityTimeline } from '@/features/activities/ActivityTimeline'
 import { DoiPhuTrachDealDialog, LyDoThuaDialog, SuaDealDialog } from '@/features/deals/DealDialogs'
+import { DealItemsTab } from '@/features/deals/DealItemsTab'
 import { NHAN_LY_DO_THUA, NHAN_TRANG_THAI_DEAL, tien } from '@/features/leads/nhan'
 import type { LyDoThuaDeal } from '@/types/schema'
 import { cn } from '@/utils/cn'
@@ -236,6 +237,11 @@ export function DealDetailPage() {
                 )}
               </div>
             ),
+          },
+          {
+            khoa: 'san-pham',
+            nhan: 'Sản phẩm / Đơn hàng',
+            noiDung: d && <DealItemsTab dealId={d.id} duocSua={duocSua && dangMo} />,
           },
           {
             khoa: 'hoat-dong',

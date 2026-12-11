@@ -743,17 +743,20 @@
       .book-grid {
         grid-template-columns: repeat(2, 1fr);
       }
+
       .hero-grid,
       .policy-grid,
       .footer-grid {
         grid-template-columns: 1fr;
       }
+
       .nav-links {
         display: none;
       }
     }
 
     @media (max-width: 560px) {
+
       .book-grid,
       .book-trio {
         grid-template-columns: 1fr;
@@ -813,7 +816,8 @@
             <span>Bấm để đọc trích đoạn</span>
           </div>
           <div class="shelf-photo">
-            <img src="assets/triviet/hero-bookstore.jpg" alt="Không gian kệ sách gỗ tại Nhà Sách Trí Việt" loading="eager" />
+            <img src="assets/triviet/hero-bookstore.jpg" alt="Không gian kệ sách gỗ tại Nhà Sách Trí Việt"
+              loading="eager" />
           </div>
           <div class="book-trio">
             <div class="cover-3d" style="background:#8c2f23; min-height:232px" data-read-id="b1">
@@ -846,7 +850,8 @@
       <div class="wrap">
         <div class="sec-head">
           <h2>Tủ sách Trí Việt</h2>
-          <span style="color:var(--ink-3); font-size:14px">Bấm <strong>Đọc thử</strong> để xem trích đoạn &amp; thông số xuất bản</span>
+          <span style="color:var(--ink-3); font-size:14px">Bấm <strong>Đọc thử</strong> để xem trích đoạn &amp; thông số
+            xuất bản</span>
         </div>
 
         <div class="controls">
@@ -878,21 +883,24 @@
       <div class="wrap policy-grid">
         <div class="policy-card">
           <div class="policy-photo">
-            <img src="assets/triviet/hero-bookstore.jpg" alt="Kệ sách bản quyền đóng gói cẩn thận tại Nhà Sách Trí Việt" loading="lazy" />
+            <img src="assets/triviet/hero-bookstore.jpg" alt="Kệ sách bản quyền đóng gói cẩn thận tại Nhà Sách Trí Việt"
+              loading="lazy" />
           </div>
           <h3>Đóng gói 3 lớp chống ẩm</h3>
           <p>Mỗi cuốn sách đều bọc màng co, chèn bìa carton cứng 2 đầu để giữ nguyên gáy sách khi giao xa.</p>
         </div>
         <div class="policy-card">
           <div class="policy-photo">
-            <img src="assets/triviet/book-stack.jpg" alt="Sách bìa cứng chọn lọc kiểm tra chất lượng trước khi giao" loading="lazy" />
+            <img src="assets/triviet/book-stack.jpg" alt="Sách bìa cứng chọn lọc kiểm tra chất lượng trước khi giao"
+              loading="lazy" />
           </div>
           <h3>Đổi mới trong 14 ngày</h3>
           <p>Đổi ngay bản mới hoặc hoàn tiền 100% nếu sách gặp lỗi in ấn, thiếu trang hoặc móp góc vận chuyển.</p>
         </div>
         <div class="policy-card">
           <div class="policy-photo">
-            <img src="assets/triviet/reading-table.jpg" alt="Bàn đọc sách, ghi chú và cà phê cuối tuần cùng Trí Việt" loading="lazy" />
+            <img src="assets/triviet/reading-table.jpg" alt="Bàn đọc sách, ghi chú và cà phê cuối tuần cùng Trí Việt"
+              loading="lazy" />
           </div>
           <h3>Câu lạc bộ bạn đọc</h3>
           <p>Tích 5% giá trị đơn vào thẻ thành viên Trí Việt và nhận thư điểm sách mới vào sáng Thứ Bảy hàng tuần.</p>
@@ -905,7 +913,8 @@
     <div class="wrap footer-grid">
       <div>
         <div class="brand-title" style="color:#fffdf9; margin-bottom:8px">Nhà Sách Trí Việt</div>
-        <p style="margin:0; max-width:360px">Chuyên phát hành sách bản quyền tiếng Việt &amp; ngoại văn chọn lọc từ năm 2014.</p>
+        <p style="margin:0; max-width:360px">Chuyên phát hành sách bản quyền tiếng Việt &amp; ngoại văn chọn lọc từ năm
+          2014.</p>
       </div>
       <div>
         <h4>Hệ thống cửa hàng</h4>
@@ -929,12 +938,15 @@
         <h3 id="m-title" style="font-family:var(--font-display); font-size:26px; margin:4px 0"></h3>
         <div id="m-author" style="font-size:13.5px; color:var(--ink-3)"></div>
       </div>
-      <button type="button" id="close-excerpt" style="border:1px solid var(--line); background:var(--paper); width:34px; height:34px; cursor:pointer">&times;</button>
+      <button type="button" id="close-excerpt"
+        style="border:1px solid var(--line); background:var(--paper); width:34px; height:34px; cursor:pointer">&times;</button>
     </div>
     <blockquote class="excerpt-quote" id="m-excerpt"></blockquote>
-    <div id="m-specs" style="font-family:var(--font-mono); font-size:12px; color:var(--ink-3); margin-bottom:18px"></div>
+    <div id="m-specs" style="font-family:var(--font-mono); font-size:12px; color:var(--ink-3); margin-bottom:18px">
+    </div>
     <div style="display:flex; justify-content:space-between; align-items:center">
-      <span id="m-price" style="font-family:var(--font-mono); font-size:20px; font-weight:600; color:var(--burgundy)"></span>
+      <span id="m-price"
+        style="font-family:var(--font-mono); font-size:20px; font-weight:600; color:var(--burgundy)"></span>
       <button class="btn-primary" type="button" id="m-add-cart">Thêm vào giỏ sách</button>
     </div>
   </div>
@@ -943,11 +955,14 @@
   <aside class="drawer" id="cart-drawer" aria-label="Giỏ sách">
     <div class="drawer-head">
       <strong style="font-family:var(--font-display); font-size:22px">Giỏ sách của bạn</strong>
-      <button type="button" id="close-cart" style="border:1px solid var(--line); background:var(--paper); width:32px; height:32px; cursor:pointer">&times;</button>
+      <button type="button" id="close-cart"
+        style="border:1px solid var(--line); background:var(--paper); width:32px; height:32px; cursor:pointer">&times;</button>
     </div>
     <div class="ship-meter">
       <div id="ship-text">Thêm 250.000đ để được miễn phí vận chuyển</div>
-      <div class="ship-track"><div class="ship-fill" id="ship-fill"></div></div>
+      <div class="ship-track">
+        <div class="ship-fill" id="ship-fill"></div>
+      </div>
     </div>
     <div class="drawer-body" id="cart-items"></div>
     <div class="drawer-foot">
@@ -1156,25 +1171,8 @@
     })();
   </script>
 
-  <!--
-    NHÚNG WIDGET CHO TENANT "Nhà Sách Trí Việt" (admin@triviet.vn):
-    Cách 1 (khuyên dùng): thay wk_THAY_MA_WIDGET_TRI_VIET bằng publicKey lấy từ Dashboard (Cài đặt -> Web Widget)
-    Cách 2 (test nhanh): mở URL dạng http://localhost:3000/tenant-triviet.html?key=wk_...
-  -->
-  <!-- <script src="http://localhost:5174/widget.js" data-widget-key="wk_THAY_MA_WIDGET_TRI_VIET" data-api-url="http://localhost:8080" async></script> -->
-  <script>
-    (function () {
-      const k = new URLSearchParams(location.search).get('key');
-      if (k && /^wk_[A-Za-z0-9_-]+$/.test(k) && !document.querySelector('script[data-widget-key]')) {
-        const s = document.createElement('script');
-        s.src = 'http://localhost:5174/widget.js';
-        s.dataset.widgetKey = k;
-        s.dataset.apiUrl = 'http://localhost:8080';
-        s.async = true;
-        document.body.appendChild(s);
-      }
-    })();
-  </script>
+  <!-- Ma nhung widget that cho "Nha Sach Tri Viet" — tro toi mien con HTTPS cua nen tang -->
+<script src="https://widget.crmai.id.vn/widget.js" data-widget-key="wk_f4d72759598728560b48580d69418279" data-api-url="https://api.crmai.id.vn" async></script>
 </body>
 
 </html>

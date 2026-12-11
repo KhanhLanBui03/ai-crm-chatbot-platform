@@ -37,6 +37,13 @@ export type KhungNhan =
       reason: string
       conversation: HoiThoaiTomTat
     })
+  | (PhongBi & {
+      type: 'WORK_ASSIGNED'
+      kind: 'CONVERSATION' | 'LEAD' | 'DEAL' | 'TICKET'
+      entityId: string
+      title: string
+      targetUserId: string
+    })
   /** Phù du: không có `eventId`, không được ghi vào cache. */
   | { type: 'AGENT_TYPING'; conversationId: string; senderType: LoaiNguoiGui; expiresAt: string }
   | { type: 'ERROR'; code: string; message: string }

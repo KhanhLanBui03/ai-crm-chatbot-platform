@@ -1325,25 +1325,10 @@
     })();
   </script>
 
-  <!--
-    NHÚNG WIDGET CHO TENANT "Phòng Khám Đa Khoa An Tâm" (admin@antam.vn):
-    Cách 1 (khuyên dùng): thay wk_THAY_MA_WIDGET_AN_TAM bằng publicKey lấy từ Dashboard (Cài đặt -> Web Widget)
-    Cách 2 (test nhanh): mở URL dạng http://localhost:3000/tenant-antam.html?key=wk_...
-  -->
-  <!-- <script src="http://localhost:5174/widget.js" data-widget-key="wk_THAY_MA_WIDGET_AN_TAM" data-api-url="http://localhost:8080" async></script> -->
-  <script>
-    (function () {
-      const k = new URLSearchParams(location.search).get('key');
-      if (k && /^wk_[A-Za-z0-9_-]+$/.test(k) && !document.querySelector('script[data-widget-key]')) {
-        const s = document.createElement('script');
-        s.src = 'http://localhost:5174/widget.js';
-        s.dataset.widgetKey = k;
-        s.dataset.apiUrl = 'http://localhost:8080';
-        s.async = true;
-        document.body.appendChild(s);
-      }
-    })();
-  </script>
+  <!-- Ma nhung widget that cho "Phong Kham Da Khoa An Tam" — tro toi mien con HTTPS cua nen tang -->
+  <script src="https://widget.crmai.id.vn/widget.js"
+          data-widget-key="wk_e3f4b42501f35b652d6542f3cc302c4e"
+          data-api-url="https://api.crmai.id.vn" async></script>
 </body>
 
 </html>

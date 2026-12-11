@@ -335,6 +335,17 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                 });
     }
 
+    @Override
+    @Transactional
+    public void dongBoHanMucTheoGoi(UUID tenantId, UUID subscriptionId, UUID planId) {
+        SubscriptionPlan plan = subscriptionPlanRepository.findById(planId)
+                .orElseThrow(() -> new AppException("Khong tim thay goi dich vu de dong bo han muc.",
+                        HttpStatus.NOT_FOUND));
+        // KHONG goi tenantTransactionScope.apply: giu ngu canh dang co (platform-admin) de khong doi
+        // ngu canh RLS giua transaction cua ben goi. usage_records cho platform-admin ghi (policy V123).
+        syncUsageRecordQuotas(tenantId, subscriptionId, plan);
+    }
+
     private void syncUsageRecordQuotas(UUID tenantId, UUID subId, SubscriptionPlan plan) {
         upsertUsageQuota(tenantId, subId, "CONVERSATION", plan.getConversationQuota());
         upsertUsageQuota(tenantId, subId, "AI_TOKEN", plan.getAiTokenQuota());
