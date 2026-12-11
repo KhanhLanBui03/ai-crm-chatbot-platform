@@ -15,6 +15,7 @@ const NHAN_DUONG_DAN: Record<string, string> = {
   'phan-tich': 'Phân tích & Báo cáo',
   'doanh-nghiep': 'Quản lý doanh nghiệp',
   'goi-dich-vu': 'Quản lý gói dịch vụ',
+  'giao-dich': 'Thanh toán & Đối soát',
   'tai-nguyen-ai': 'Tài nguyên & Chi phí AI',
   'bao-mat': 'Bảo mật 2 lớp (2FA)',
 }

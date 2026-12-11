@@ -280,8 +280,53 @@ export const salesApi = apiSlice.injectEndpoints({
       query: () => ({ url: '/api/v1/activities/todo-count' }),
       providesTags: [{ type: 'HoatDong' as const, id: 'DEM' }],
     }),
+
+    /** Sản phẩm / hạng mục đơn hàng của một Deal (V146). */
+    danhSachSanPhamDeal: build.query<HangMucDeal[], string>({
+      query: (dealId) => ({ url: `/api/v1/deals/${dealId}/items` }),
+      providesTags: (_kq, _loi, dealId) => [{ type: 'Deal', id: `${dealId}-ITEMS` }],
+    }),
+
+    themSanPhamDeal: build.mutation<
+      HangMucDeal[],
+      { dealId: string; productName: string; quantity: number; unitPriceVnd: number; note?: string | null }
+    >({
+      query: ({ dealId, ...body }) => ({
+        url: `/api/v1/deals/${dealId}/items`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: (_kq, _loi, { dealId }) => [
+        { type: 'Deal', id: `${dealId}-ITEMS` },
+        { type: 'Deal', id: dealId },
+        'Deal',
+      ],
+    }),
+
+    xoaSanPhamDeal: build.mutation<HangMucDeal[], { dealId: string; itemId: string }>({
+      query: ({ dealId, itemId }) => ({
+        url: `/api/v1/deals/${dealId}/items/${itemId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_kq, _loi, { dealId }) => [
+        { type: 'Deal', id: `${dealId}-ITEMS` },
+        { type: 'Deal', id: dealId },
+        'Deal',
+      ],
+    }),
   }),
 })
+
+export interface HangMucDeal {
+  id: string
+  dealId: string
+  productName: string
+  quantity: number
+  unitPriceVnd: number
+  lineTotalVnd: number
+  note: string | null
+  createdAt: string
+}
 
 export const {
   useDanhSachLeadQuery,
@@ -297,6 +342,9 @@ export const {
   useTaoDealMutation,
   useCapNhatDealMutation,
   useKeoDealSangGiaiDoanMutation,
+  useDanhSachSanPhamDealQuery,
+  useThemSanPhamDealMutation,
+  useXoaSanPhamDealMutation,
   useDanhSachHoatDongQuery,
   useGhiNhanHoatDongMutation,
   useCapNhatHoatDongMutation,

@@ -4,9 +4,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.thesis.crm.common.audit.AuditLogWriter;
 import com.thesis.crm.common.exception.BusinessException;
 import com.thesis.crm.common.response.PageResponse;
+import com.thesis.crm.engagement.realtime.RealtimeHub;
+import com.thesis.crm.sales.aftersale.AfterSaleService;
+import com.thesis.crm.sales.deal.DealDtos.CreateDealItemRequest;
 import com.thesis.crm.sales.deal.DealDtos.CreateDealRequest;
 import com.thesis.crm.sales.deal.DealDtos.DealDetail;
 import com.thesis.crm.sales.deal.DealDtos.DealDto;
+import com.thesis.crm.sales.deal.DealDtos.DealItemDto;
 import com.thesis.crm.sales.deal.DealDtos.MissingFields;
 import com.thesis.crm.sales.deal.DealDtos.PipelineDto;
 import com.thesis.crm.sales.deal.DealDtos.StageDto;
@@ -37,45 +41,59 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * UC034 — Deal theo phễu (và phần tạo deal dùng chung với UC033).
  *
- * <p>Luật đã chốt với người dùng:
+ * <p>
+ * Luật đã chốt với người dùng:
  * <ul>
- *   <li><b>Kéo tự do</b> giữa các giai đoạn mở (khách hay quay lại thương lượng). Vào "Thắng"/"Thua" là
- *       đóng deal; "Thua" bắt buộc 1 trong 6 lý do cố định (UC037 đếm "thua vì gì nhiều nhất"). Kéo deal
- *       đã đóng ra giai đoạn mở là mở lại, xoá lý do thua.
- *   <li>Giai đoạn đích có {@code required_fields} mà deal còn thiếu → 422 kèm danh sách trường thiếu
- *       (luồng 5.1) để giao diện mở đúng ô cần nhập.
- *   <li><b>Quyền giống Lead:</b> ai cũng xem; nhân viên kéo/sửa deal của mình hoặc chưa ai nhận (= tự
- *       nhận); chỉ quản trị viên giao cho người khác.
- *   <li>Mỗi lần đổi giai đoạn ghi {@code sales.deal_stage_history} kèm số giây ở giai đoạn trước.
- *   <li>Chỉ VND; không phát sự kiện phễu (UC037 đếm từ CSDL — giảm độ sâu, như UC032).
+ * <li><b>Kéo tự do</b> giữa các giai đoạn mở (khách hay quay lại thương lượng).
+ * Vào "Thắng"/"Thua" là
+ * đóng deal; "Thua" bắt buộc 1 trong 6 lý do cố định (UC037 đếm "thua vì gì
+ * nhiều nhất"). Kéo deal
+ * đã đóng ra giai đoạn mở là mở lại, xoá lý do thua.
+ * <li>Giai đoạn đích có {@code required_fields} mà deal còn thiếu → 422 kèm
+ * danh sách trường thiếu
+ * (luồng 5.1) để giao diện mở đúng ô cần nhập.
+ * <li><b>Quyền giống Lead:</b> ai cũng xem; nhân viên kéo/sửa deal của mình
+ * hoặc chưa ai nhận (= tự
+ * nhận); chỉ quản trị viên giao cho người khác.
+ * <li>Mỗi lần đổi giai đoạn ghi {@code sales.deal_stage_history} kèm số giây ở
+ * giai đoạn trước.
+ * <li>Chỉ VND; không phát sự kiện phễu (UC037 đếm từ CSDL — giảm độ sâu, như
+ * UC032).
  * </ul>
  */
 @Service
 public class DealService {
 
     /** Lý do thua — danh sách cố định để thống kê được. */
-    static final List<String> LOST_REASONS =
-            List.of("PRICE", "COMPETITOR", "NO_BUDGET", "NO_DECISION", "UNREACHABLE", "OTHER");
+    static final List<String> LOST_REASONS = List.of("PRICE", "COMPETITOR", "NO_BUDGET", "NO_DECISION", "UNREACHABLE",
+            "OTHER");
     static final Set<String> STATUSES = Set.of("OPEN", "WON", "LOST");
-    /** Trường mà {@code deal_stages.required_fields} được phép đòi — tên theo hợp đồng (camelCase). */
+    /**
+     * Trường mà {@code deal_stages.required_fields} được phép đòi — tên theo hợp
+     * đồng (camelCase).
+     */
     static final Set<String> CHECKABLE_FIELDS = Set.of("amount", "expectedCloseDate", "ownerUserId");
     static final int MAX_TITLE = 200;
-    private static final BigDecimal MAX_MONEY = new BigDecimal("9999999999999999.99");   // numeric(18,2)
-    private static final int MAX_PAGE = 500;      // bảng Kanban lấy trọn một phễu trong một lần gọi
+    private static final BigDecimal MAX_MONEY = new BigDecimal("9999999999999999.99"); // numeric(18,2)
+    private static final int MAX_PAGE = 500; // bảng Kanban lấy trọn một phễu trong một lần gọi
 
     private final DealRepository repo;
     private final LeadRepository leads;
     private final TenantTransactionScope scope;
     private final AuditLogWriter audit;
     private final ActivityService activities;
+    private final RealtimeHub realtimeHub;
+    private final AfterSaleService afterSale;
 
     public DealService(DealRepository repo, LeadRepository leads, TenantTransactionScope scope, AuditLogWriter audit,
-                       ActivityService activities) {
+            ActivityService activities, RealtimeHub realtimeHub, AfterSaleService afterSale) {
         this.repo = repo;
         this.leads = leads;
         this.scope = scope;
         this.audit = audit;
         this.activities = activities;
+        this.realtimeHub = realtimeHub;
+        this.afterSale = afterSale;
     }
 
     // ── đọc ─────────────────────────────────────────────────────────────────────
@@ -95,7 +113,7 @@ public class DealService {
 
     @Transactional(readOnly = true)
     public PageResponse<DealDto> list(UUID tenantId, UUID pipelineId, UUID stageId, String status, UUID ownerUserId,
-                                      UUID contactId, int page, int size) {
+            UUID contactId, int page, int size) {
         scope.apply(tenantId);
         if (status != null && !STATUSES.contains(status)) {
             throw invalid("INVALID_STATUS", "Trạng thái deal chỉ nhận OPEN, WON hoặc LOST.");
@@ -142,13 +160,15 @@ public class DealService {
     }
 
     /**
-     * Phần tạo deal của UC033 — gọi từ {@code LeadService.convert} trong CÙNG transaction (MANDATORY):
-     * tạo deal và đóng lead là một việc, lỗi giữa chừng thì không việc nào được ghi.
+     * Phần tạo deal của UC033 — gọi từ {@code LeadService.convert} trong CÙNG
+     * transaction (MANDATORY):
+     * tạo deal và đóng lead là một việc, lỗi giữa chừng thì không việc nào được
+     * ghi.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public DealDto createFromLead(UUID tenantId, Actor actor, UUID contactId, UUID leadId, UUID pipelineId,
-                                  UUID stageId, String title, BigDecimal amount, LocalDate expectedCloseDate,
-                                  String source, UUID owner) {
+            UUID stageId, String title, BigDecimal amount, LocalDate expectedCloseDate,
+            String source, UUID owner) {
         requireActiveContact(tenantId, contactId);
         UUID id = insertDeal(tenantId, actor, contactId, leadId, pipelineId, stageId, title, amount,
                 expectedCloseDate, source, owner);
@@ -157,13 +177,23 @@ public class DealService {
         return toDto(require(tenantId, id));
     }
 
+    /** Tự động tạo dòng sản phẩm ban đầu từ nhu cầu Lead trong cùng transaction. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void seedInitialItem(UUID tenantId, UUID dealId, String productName, BigDecimal unitPriceVnd) {
+        if (productName == null || productName.isBlank()) {
+            return;
+        }
+        long price = unitPriceVnd != null && unitPriceVnd.signum() > 0 ? unitPriceVnd.longValue() : 0L;
+        repo.insertItem(tenantId, dealId, productName.trim(), 1, price, "Tự động trích từ nhu cầu Lead");
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public int openDealsOfContact(UUID tenantId, UUID contactId) {
         return repo.openDealsOfContact(tenantId, contactId);
     }
 
     private UUID insertDeal(UUID tenantId, Actor actor, UUID contactId, UUID leadId, UUID pipelineId, UUID stageId,
-                            String rawTitle, BigDecimal amount, LocalDate date, String source, UUID owner) {
+            String rawTitle, BigDecimal amount, LocalDate date, String source, UUID owner) {
         String title = title(rawTitle);
         checkMoney(amount);
         StageRow stage = resolveStage(tenantId, pipelineId, stageId);
@@ -182,7 +212,10 @@ public class DealService {
 
     // ── sửa ─────────────────────────────────────────────────────────────────────
 
-    /** PATCH nhận JsonNode để phân biệt "không gửi" (giữ nguyên) với "gửi null" (xoá giá trị). */
+    /**
+     * PATCH nhận JsonNode để phân biệt "không gửi" (giữ nguyên) với "gửi null" (xoá
+     * giá trị).
+     */
     @Transactional
     public DealDetail update(UUID tenantId, Actor actor, UUID dealId, JsonNode body) {
         scope.apply(tenantId);
@@ -239,7 +272,8 @@ public class DealService {
             owner = actor.userId();
             via = "CLAIM";
         }
-        // Không được bỏ trường mà giai đoạn hiện tại đòi (vd. xoá giá trị khi deal đang ở "Đã báo giá")
+        // Không được bỏ trường mà giai đoạn hiện tại đòi (vd. xoá giá trị khi deal đang
+        // ở "Đã báo giá")
         StageRow stage = repo.stage(tenantId, cur.stageId()).orElse(null);
         if (stage != null) {
             List<String> missing = missingFields(stage, amount, date, owner);
@@ -255,8 +289,63 @@ public class DealService {
         if (!Objects.equals(owner, cur.ownerUserId())) {
             audit.recordUserAction(tenantId, actor.userId(), "DEAL_ASSIGNED", "DEAL", dealId,
                     assignData(cur.ownerUserId(), owner, via));
+            if (owner != null && !owner.equals(actor.userId())) {
+                realtimeHub.congViecDuocGiao(tenantId, "DEAL", dealId, title, owner);
+            }
         }
         return detailOf(tenantId, require(tenantId, dealId));
+    }
+
+    // ── sản phẩm / hạng mục đơn hàng (V146) ──────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<DealItemDto> listItems(UUID tenantId, UUID dealId) {
+        scope.apply(tenantId);
+        require(tenantId, dealId);
+        return repo.listItems(tenantId, dealId);
+    }
+
+    @Transactional
+    public List<DealItemDto> addItem(UUID tenantId, Actor actor, UUID dealId, CreateDealItemRequest req) {
+        scope.apply(tenantId);
+        DealRow cur = require(tenantId, dealId);
+        requireCanEdit(actor, cur);
+        if (!"OPEN".equals(cur.status())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "DEAL_CLOSED",
+                    "Deal đã đóng — mở lại trước khi sửa sản phẩm.");
+        }
+        if (req == null || req.productName() == null || req.productName().isBlank()) {
+            throw invalid("PRODUCT_REQUIRED", "Nhập tên sản phẩm / dịch vụ.");
+        }
+        int qty = req.quantity() == null ? 1 : req.quantity();
+        long price = req.unitPriceVnd() == null ? 0L : req.unitPriceVnd();
+        if (qty <= 0) {
+            throw invalid("INVALID_QUANTITY", "Số lượng phải lớn hơn 0.");
+        }
+        if (price < 0) {
+            throw invalid("INVALID_PRICE", "Đơn giá không được âm.");
+        }
+        String note = req.note() == null ? null : req.note().trim();
+        if (note != null && note.isEmpty()) {
+            note = null;
+        }
+        repo.insertItem(tenantId, dealId, req.productName().trim(), qty, price, note);
+        return repo.listItems(tenantId, dealId);
+    }
+
+    @Transactional
+    public List<DealItemDto> removeItem(UUID tenantId, Actor actor, UUID dealId, UUID itemId) {
+        scope.apply(tenantId);
+        DealRow cur = require(tenantId, dealId);
+        requireCanEdit(actor, cur);
+        if (!"OPEN".equals(cur.status())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "DEAL_CLOSED",
+                    "Deal đã đóng — mở lại trước khi sửa sản phẩm.");
+        }
+        if (!repo.deleteItem(tenantId, dealId, itemId)) {
+            throw notFound();
+        }
+        return repo.listItems(tenantId, dealId);
     }
 
     // ── kéo thả (UC034 bước 5–7, luồng 4.x, 5.1) ───────────────────────────────
@@ -300,18 +389,26 @@ public class DealService {
         }
         UUID owner = cur.ownerUserId();
         if (!actor.admin() && owner == null) {
-            owner = actor.userId();                     // kéo deal chưa ai nhận = tự nhận
+            owner = actor.userId(); // kéo deal chưa ai nhận = tự nhận
         }
         List<String> missing = missingFields(to, cur.amount(), cur.expectedCloseDate(), owner);
         if (!missing.isEmpty()) {
             throw missingFieldsError(to, missing);
+        }
+        if (to.won() && repo.listItems(tenantId, dealId).isEmpty()
+                && (cur.amount() == null || cur.amount().signum() <= 0)) {
+            throw invalid("DEAL_ITEMS_OR_AMOUNT_REQUIRED",
+                    "Cần thêm ít nhất 1 sản phẩm hoặc nhập giá trị Deal > 0 ₫ trước khi chốt Thắng.");
         }
 
         repo.insertHistory(tenantId, dealId, cur.stageId(), to.id(), cur.stageChangedAt(), actor.userId());
         repo.moveStage(tenantId, dealId, to.id(), status, reason, owner);
 
         if (!"WON".equals(cur.status()) && "WON".equals(status)) {
-            activities.recordDealWon(tenantId, cur.contactId(), dealId, cur.title(), cur.amount(), owner, actor.userId());
+            activities.recordDealWon(tenantId, cur.contactId(), dealId, cur.title(), cur.amount(), owner,
+                    actor.userId());
+            afterSale.sinhDonKhiThang(tenantId, dealId, cur.contactId(), cur.title(), cur.amount(), owner,
+                    actor.userId());
         } else if (!"LOST".equals(cur.status()) && "LOST".equals(status)) {
             activities.recordDealLost(tenantId, cur.contactId(), dealId, cur.title(), reason, actor.userId());
         }
@@ -361,7 +458,7 @@ public class DealService {
                 case "amount" -> amount == null;
                 case "expectedCloseDate" -> date == null;
                 case "ownerUserId" -> owner == null;
-                default -> false;          // tên trường lạ trong cấu hình: bỏ qua, không chặn người dùng
+                default -> false; // tên trường lạ trong cấu hình: bỏ qua, không chặn người dùng
             };
             if (thieu) {
                 missing.add(f);

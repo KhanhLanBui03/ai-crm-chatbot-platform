@@ -4,6 +4,7 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  Eye,
   Lock,
   Search,
   SearchX,
@@ -44,6 +45,7 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusChip, type SacThai } from '@/components/ui/status-chip'
+import { TenantDetailAdminDialog } from '@/features/admin/TenantDetailAdminDialog'
 import {
   Table,
   TableBody,
@@ -90,6 +92,7 @@ export function AdminTenantsPage() {
   const [soTrang, datSoTrang] = useState(0)
   const [dnKhoa, datDnKhoa] = useState<DoanhNghiepAdmin | null>(null)
   const [lyDoKhoa, datLyDoKhoa] = useState('')
+  const [dnChiTietId, datDnChiTietId] = useState<string | null>(null)
 
   const tuKhoaTriHoan = useTriHoan(tuKhoa.trim())
 
@@ -434,27 +437,38 @@ export function AdminTenantsPage() {
                           {dinhDangNgay(dn.createdAt)}
                         </TableCell>
                         <TableCell className="pl-4 pr-5 py-3.5 text-right">
-                          {dn.status === 'SUSPENDED' ? (
+                          <div className="inline-flex items-center gap-1.5">
                             <Button
-                              variant="outline"
+                              variant="ghost"
                               size="sm"
-                              className="h-8 text-xs gap-1.5 text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/10 dark:text-emerald-400"
-                              onClick={() => xuLyMoKhoa(dn)}
+                              className="h-8 text-xs gap-1"
+                              onClick={() => datDnChiTietId(dn.id)}
                             >
-                              <Unlock className="size-3.5" />
-                              Mở khóa
+                              <Eye className="size-3.5" />
+                              Chi tiết
                             </Button>
-                          ) : dn.status === 'ACTIVE' || dn.status === 'TRIAL' ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="h-8 text-xs gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10"
-                              onClick={() => datDnKhoa(dn)}
-                            >
-                              <Lock className="size-3.5" />
-                              Đình chỉ
-                            </Button>
-                          ) : null}
+                            {dn.status === 'SUSPENDED' ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 text-xs gap-1.5 text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/10 dark:text-emerald-400"
+                                onClick={() => xuLyMoKhoa(dn)}
+                              >
+                                <Unlock className="size-3.5" />
+                                Mở khóa
+                              </Button>
+                            ) : dn.status === 'ACTIVE' || dn.status === 'TRIAL' ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 text-xs gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10"
+                                onClick={() => datDnKhoa(dn)}
+                              >
+                                <Lock className="size-3.5" />
+                                Đình chỉ
+                              </Button>
+                            ) : null}
+                          </div>
                         </TableCell>
                       </TableRow>
                     )
@@ -527,6 +541,11 @@ export function AdminTenantsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <TenantDetailAdminDialog
+        tenantId={dnChiTietId}
+        onClose={() => datDnChiTietId(null)}
+      />
     </div>
   )
 }

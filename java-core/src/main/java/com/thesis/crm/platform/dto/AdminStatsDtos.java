@@ -97,4 +97,22 @@ public final class AdminStatsDtos {
             short maxChannels,
             long soDoanhNghiepDangDung) {
     }
+
+    /** {@code PATCH /api/v1/admin/plans/{code}}. */
+    public record CapNhatGoiRequest(
+            @jakarta.validation.constraints.NotBlank(message = "Tên gói không được để trống.")
+            String name,
+            @jakarta.validation.constraints.Min(value = 0, message = "Giá tháng phải >= 0.")
+            long monthlyPriceVnd,
+            @jakarta.validation.constraints.Min(value = 1, message = "Số người dùng tối đa phải >= 1.")
+            int maxUsers,
+            @jakarta.validation.constraints.Min(value = 1, message = "Hạn mức hội thoại phải >= 1.")
+            int conversationQuota,
+            @jakarta.validation.constraints.Min(value = 1000, message = "Hạn mức token AI phải >= 1000.")
+            long aiTokenQuota,
+            @jakarta.validation.constraints.Min(value = 1, message = "Số tài liệu tối đa phải >= 1.")
+            int maxDocuments,
+            @jakarta.validation.constraints.Min(value = 1, message = "Số kênh tối đa phải >= 1.")
+            short maxChannels) {
+    }
 }

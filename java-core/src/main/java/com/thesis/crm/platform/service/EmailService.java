@@ -66,6 +66,99 @@ public class EmailService {
         guiEmail(toEmail, tieuDe, noiDungHtml, "OTP: " + otpCode);
     }
 
+    public record OrderItemSummary(String productName, int quantity, long unitPriceVnd, long lineTotalVnd) {}
+
+    /**
+     * Gửi email xác nhận đơn hàng kèm bảng sản phẩm chi tiết cho khách hàng.
+     */
+    @Async
+    public void guiXacNhanDonHang(
+            String toEmail,
+            String customerName,
+            String companyName,
+            String orderCode,
+            String orderTitle,
+            long totalVnd,
+            List<OrderItemSummary> items
+    ) {
+        String tieuDe = "[" + (companyName != null && !companyName.isBlank() ? companyName : "CRM AI")
+                + "] Xác nhận đơn hàng " + orderCode;
+        String tenKhach = (customerName != null && !customerName.isBlank()) ? escapeHtml(customerName) : "Quý khách";
+        String tenCty = (companyName != null && !companyName.isBlank()) ? escapeHtml(companyName) : "Cửa hàng";
+        java.text.NumberFormat nf = java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("vi-VN"));
+
+        StringBuilder rowsHtml = new StringBuilder();
+        if (items != null && !items.isEmpty()) {
+            for (OrderItemSummary it : items) {
+                rowsHtml.append("<tr>")
+                        .append("<td style=\"padding:8px;border-bottom:1px solid #e2e8f0;\">")
+                        .append(escapeHtml(it.productName())).append("</td>")
+                        .append("<td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;\">")
+                        .append(it.quantity()).append("</td>")
+                        .append("<td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;\">")
+                        .append(nf.format(it.unitPriceVnd())).append(" ₫</td>")
+                        .append("<td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:600;\">")
+                        .append(nf.format(it.lineTotalVnd())).append(" ₫</td>")
+                        .append("</tr>");
+            }
+        } else {
+            rowsHtml.append("<tr>")
+                    .append("<td style=\"padding:8px;border-bottom:1px solid #e2e8f0;\">")
+                    .append(escapeHtml(orderTitle)).append("</td>")
+                    .append("<td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;\">1</td>")
+                    .append("<td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;\">")
+                    .append(nf.format(totalVnd)).append(" ₫</td>")
+                    .append("<td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:600;\">")
+                    .append(nf.format(totalVnd)).append(" ₫</td>")
+                    .append("</tr>");
+        }
+
+        String html = """
+            <!DOCTYPE html>
+            <html>
+            <head><meta charset="utf-8"></head>
+            <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8fafc;margin:0;padding:24px;color:#1e293b;">
+              <div style="max-width:580px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e2e8f0;padding:28px;">
+                <div style="border-bottom:1px solid #e2e8f0;padding-bottom:16px;margin-bottom:20px;">
+                  <div style="font-size:18px;font-weight:700;color:#4f46e5;">""" + tenCty + """
+                  </div>
+                  <div style="font-size:16px;font-weight:600;margin-top:6px;color:#0f172a;">Xác nhận đơn hàng """ + escapeHtml(orderCode) + """
+                  </div>
+                </div>
+                <p style="font-size:14px;line-height:1.6;color:#475569;">
+                  Xin chào <strong>""" + tenKhach + """
+                  </strong>,<br>
+                  Cảm ơn bạn đã đặt hàng tại <strong>""" + tenCty + """
+                  </strong>. Thông tin chi tiết đơn hàng của bạn như sau:
+                </p>
+                <table style="width:100%;border-collapse:collapse;font-size:13px;margin:16px 0;">
+                  <thead>
+                    <tr style="background:#f1f5f9;text-align:left;">
+                      <th style="padding:8px;">Sản phẩm / Dịch vụ</th>
+                      <th style="padding:8px;text-align:right;">SL</th>
+                      <th style="padding:8px;text-align:right;">Đơn giá</th>
+                      <th style="padding:8px;text-align:right;">Thành tiền</th>
+                    </tr>
+                  </thead>
+                  <tbody>""" + rowsHtml + """
+                  </tbody>
+                </table>
+                <div style="text-align:right;font-size:15px;margin-top:12px;">
+                  Tổng thanh toán: <strong style="color:#0f172a;">""" + nf.format(totalVnd) + """
+                  ₫</strong>
+                </div>
+                <div style="font-size:12px;color:#94a3b8;text-align:center;margin-top:24px;border-top:1px solid #f1f5f9;padding-top:14px;">
+                  Nếu cần hỗ trợ hoặc bảo hành, bạn có thể phản hồi trực tiếp qua khung chat trên website của """ + tenCty + """
+                  .
+                </div>
+              </div>
+            </body>
+            </html>
+            """;
+
+        guiEmail(toEmail, tieuDe, html, "Order " + orderCode + " -> " + toEmail);
+    }
+
     /**
      * Gửi mã OTP khi người dùng yêu cầu đặt lại mật khẩu.
      */

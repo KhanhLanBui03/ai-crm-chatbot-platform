@@ -111,7 +111,7 @@ export interface PhanTichNenTang {
   topDoanhNghiep: TaiNguyenAiTenant[]
 }
 
-/** `GET /api/v1/admin/plans` — chỉ đọc, xem ghi chú ở `AdminPlansPage`. */
+/** `GET /api/v1/admin/plans` & `PATCH /api/v1/admin/plans/{code}`. */
 export interface GoiDichVuAdmin {
   code: string
   name: string
@@ -122,4 +122,92 @@ export interface GoiDichVuAdmin {
   maxDocuments: number
   maxChannels: number
   soDoanhNghiepDangDung: number
+}
+
+export interface CapNhatGoiRequest {
+  name: string
+  monthlyPriceVnd: number
+  maxUsers: number
+  conversationQuota: number
+  aiTokenQuota: number
+  maxDocuments: number
+  maxChannels: number
+}
+
+export interface ThanhVienTenantAdmin {
+  id: string
+  fullName: string
+  email: string
+  status: string
+  lastLoginAt: string | null
+}
+
+export interface GiaoDichNganAdmin {
+  id: string
+  orderCode: string
+  planCode: string
+  amountVnd: number
+  status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELED'
+  createdAt: string
+  paidAt: string | null
+}
+
+/** `GET /api/v1/admin/tenants/{id}`. */
+export interface ChiTietDoanhNghiepAdmin {
+  id: string
+  companyName: string
+  slug: string
+  contactEmail: string
+  phone: string | null
+  industry: string | null
+  status: TrangThaiDoanhNghiepAdmin
+  suspendedReason: string | null
+  suspendedAt: string | null
+  createdAt: string
+  planCode: string
+  planName: string
+  subscriptionStatus: string
+  periodStart: string | null
+  periodEnd: string | null
+  autoRenew: boolean
+  userCount: number
+  maxUsers: number
+  conversationCount: number
+  conversationQuota: number
+  tokenUsed: number
+  aiTokenQuota: number
+  documentCount: number
+  maxDocuments: number
+  members: ThanhVienTenantAdmin[]
+  recentTransactions: GiaoDichNganAdmin[]
+}
+
+export interface GiaoDichThanhToanAdmin {
+  id: string
+  tenantId: string
+  tenantName: string
+  orderCode: string
+  planCode: string
+  amountVnd: number
+  status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELED'
+  provider: string
+  bankCode: string
+  gatewayReference: string | null
+  expiresAt: string
+  paidAt: string | null
+  createdAt: string
+}
+
+/** `GET /api/v1/admin/transactions`. */
+export interface TongHopGiaoDichAdmin {
+  tongDaThuVnd: number
+  soGiaoDichThanhCong: number
+  soGiaoDichCho: number
+  trang: {
+    items: GiaoDichThanhToanAdmin[]
+    page: number
+    size: number
+    totalItems: number
+    totalPages: number
+  }
 }

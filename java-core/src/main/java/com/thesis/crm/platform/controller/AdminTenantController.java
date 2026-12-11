@@ -3,8 +3,11 @@ package com.thesis.crm.platform.controller;
 import com.thesis.crm.common.exception.AppException;
 import com.thesis.crm.common.response.ApiResponse;
 import com.thesis.crm.common.response.PageResponse;
+import com.thesis.crm.platform.dto.AdminTransactionDtos.AdminChangePlanRequest;
+import com.thesis.crm.platform.dto.AdminTransactionDtos.ExtendTrialRequest;
 import com.thesis.crm.platform.dto.SuspendTenantRequest;
 import com.thesis.crm.platform.dto.TenantAdminDto;
+import com.thesis.crm.platform.dto.TenantDetailAdminDto;
 import com.thesis.crm.platform.service.AdminTenantService;
 import com.thesis.crm.security.SecurityUtils;
 import jakarta.validation.Valid;
@@ -52,6 +55,31 @@ public class AdminTenantController {
         kiemTraQuyenPlatformAdmin();
         TenantAdminDto result = adminTenantService.kichHoatDoanhNghiep(id);
         return ResponseEntity.ok(ApiResponse.ok(result));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<TenantDetailAdminDto>> layChiTietDoanhNghiep(@PathVariable UUID id) {
+        kiemTraQuyenPlatformAdmin();
+        return ResponseEntity.ok(ApiResponse.ok(adminTenantService.layChiTietDoanhNghiep(id)));
+    }
+
+    @PostMapping("/{id}/extend-trial")
+    public ResponseEntity<ApiResponse<TenantDetailAdminDto>> giaHanDungThu(
+            @PathVariable UUID id,
+            @Valid @RequestBody ExtendTrialRequest request
+    ) {
+        kiemTraQuyenPlatformAdmin();
+        return ResponseEntity.ok(ApiResponse.ok(adminTenantService.giaHanDungThu(id, request.days())));
+    }
+
+    @PostMapping("/{id}/change-plan")
+    public ResponseEntity<ApiResponse<TenantDetailAdminDto>> doiGoiDoanhNghiep(
+            @PathVariable UUID id,
+            @Valid @RequestBody AdminChangePlanRequest request
+    ) {
+        kiemTraQuyenPlatformAdmin();
+        return ResponseEntity.ok(ApiResponse.ok(
+                adminTenantService.doiGoiDoanhNghiep(id, request.planCode(), request.months())));
     }
 
     /**

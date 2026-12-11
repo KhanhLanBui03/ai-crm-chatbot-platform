@@ -21,6 +21,7 @@ import com.thesis.crm.engagement.inbox.InboxDtos.SendMessageRequest;
 import com.thesis.crm.engagement.inbox.InboxDtos.StatusRequest;
 import com.thesis.crm.engagement.inbox.InboxDtos.SummaryDto;
 import com.thesis.crm.engagement.inbox.InboxService.Actor;
+import com.thesis.crm.engagement.realtime.RealtimeHub;
 import com.thesis.crm.sales.lead.LeadDtos.ScoreDto;
 import com.thesis.crm.sales.lead.LeadScoringService;
 import java.time.Instant;
@@ -47,11 +48,14 @@ public class InboxController {
     private final InboxService service;
     private final SummaryService summaries;
     private final LeadScoringService leadScoring;
+    private final RealtimeHub realtimeHub;
 
-    public InboxController(InboxService service, SummaryService summaries, LeadScoringService leadScoring) {
+    public InboxController(InboxService service, SummaryService summaries, LeadScoringService leadScoring,
+                           RealtimeHub realtimeHub) {
         this.service = service;
         this.summaries = summaries;
         this.leadScoring = leadScoring;
+        this.realtimeHub = realtimeHub;
     }
 
     @GetMapping
@@ -126,15 +130,25 @@ public class InboxController {
     @PostMapping("/{conversationId}/assign")
     public ResponseEntity<ApiResponse<ConversationSummary>> assign(
             @PathVariable UUID conversationId, @RequestBody(required = false) AssignRequest body) {
+        UUID tenantId = requireTenantId();
+        Actor current = actor();
         UUID target = body == null ? null : body.assigneeUserId();
-        return ResponseEntity.ok(ApiResponse.ok(service.assign(requireTenantId(), actor(), conversationId, target)));
+        ConversationSummary res = service.assign(tenantId, current, conversationId, target);
+        realtimeHub.hoiThoaiDoi(tenantId, res);
+        if (res.assignedUserId() != null && !res.assignedUserId().equals(current.userId())) {
+            realtimeHub.congViecDuocGiao(tenantId, "CONVERSATION", conversationId, res.contactName(),
+                    res.assignedUserId());
+        }
+        return ResponseEntity.ok(ApiResponse.ok(res));
     }
 
     @PostMapping("/{conversationId}/release")
     public ResponseEntity<ApiResponse<ConversationSummary>> release(
             @PathVariable UUID conversationId, @RequestBody ReleaseRequest body) {
-        return ResponseEntity.ok(ApiResponse.ok(
-                service.release(requireTenantId(), actor(), conversationId, body.reason())));
+        UUID tenantId = requireTenantId();
+        ConversationSummary res = service.release(tenantId, actor(), conversationId, body.reason());
+        realtimeHub.hoiThoaiDoi(tenantId, res);
+        return ResponseEntity.ok(ApiResponse.ok(res));
     }
 
     @PostMapping("/{conversationId}/handoff")

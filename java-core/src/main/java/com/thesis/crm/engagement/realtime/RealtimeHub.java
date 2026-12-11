@@ -118,6 +118,19 @@ public class RealtimeHub {
         guiToanTenant(tenantId, khung);
     }
 
+    /** Giao viec (Lead / Deal) cho nhan vien → TOAN tenant (client loc theo targetUserId). */
+    public void congViecDuocGiao(UUID tenantId, String kind, UUID entityId, String title, UUID targetUserId) {
+        if (tenantId == null || entityId == null || targetUserId == null) {
+            return;
+        }
+        Map<String, Object> khung = phongBi("WORK_ASSIGNED");
+        khung.put("kind", kind);
+        khung.put("entityId", entityId.toString());
+        khung.put("title", title == null ? "" : title);
+        khung.put("targetUserId", targetUserId.toString());
+        guiToanTenant(tenantId, khung);
+    }
+
     private void guiToanTenant(UUID tenantId, Map<String, Object> khung) {
         Set<WebSocketSession> tap = theoTenant.get(tenantId);
         if (tap == null || tap.isEmpty()) {

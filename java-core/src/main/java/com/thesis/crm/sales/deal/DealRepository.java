@@ -1,6 +1,7 @@
 package com.thesis.crm.sales.deal;
 
 import com.thesis.crm.sales.deal.DealDtos.HistoryDto;
+import com.thesis.crm.sales.deal.DealDtos.DealItemDto;
 import com.thesis.crm.sales.entity.Deal;
 import com.thesis.crm.sales.entity.DealStage;
 import com.thesis.crm.sales.entity.DealStageHistory;
@@ -264,6 +265,80 @@ public class DealRepository {
                 ? null
                 : Math.max(0, Duration.between(enteredFromAt, now).getSeconds());
         em.persist(new DealStageHistory(tenantId, dealId, fromStageId, toStageId, duration, changedBy, now));
+        em.flush();
+    }
+
+    // ── sản phẩm / hạng mục đơn hàng (V146) ──────────────────────────────────
+
+    @SuppressWarnings("unchecked")
+    public List<DealItemDto> listItems(UUID tenantId, UUID dealId) {
+        List<Object[]> rows = em.createNativeQuery("""
+                SELECT id, deal_id, product_name, quantity, unit_price_vnd, line_total_vnd, note, created_at
+                FROM sales.deal_items
+                WHERE tenant_id = :t AND deal_id = :d
+                ORDER BY created_at ASC
+                """)
+                .setParameter("t", tenantId)
+                .setParameter("d", dealId)
+                .getResultList();
+        return rows.stream()
+                .map(r -> new DealItemDto(
+                        (UUID) r[0],
+                        (UUID) r[1],
+                        (String) r[2],
+                        ((Number) r[3]).intValue(),
+                        ((Number) r[4]).longValue(),
+                        ((Number) r[5]).longValue(),
+                        (String) r[6],
+                        r[7] instanceof Instant i ? i : ((java.sql.Timestamp) r[7]).toInstant()))
+                .toList();
+    }
+
+    public UUID insertItem(UUID tenantId, UUID dealId, String productName, int quantity, long unitPriceVnd, String note) {
+        UUID id = UUID.randomUUID();
+        em.createNativeQuery("""
+                INSERT INTO sales.deal_items (id, tenant_id, deal_id, product_name, quantity, unit_price_vnd, note)
+                VALUES (:id, :t, :d, :name, :qty, :price, :note)
+                """)
+                .setParameter("id", id)
+                .setParameter("t", tenantId)
+                .setParameter("d", dealId)
+                .setParameter("name", productName)
+                .setParameter("qty", quantity)
+                .setParameter("price", unitPriceVnd)
+                .setParameter("note", note)
+                .executeUpdate();
+        recalcAmount(tenantId, dealId);
+        return id;
+    }
+
+    public boolean deleteItem(UUID tenantId, UUID dealId, UUID itemId) {
+        int n = em.createNativeQuery("""
+                DELETE FROM sales.deal_items
+                WHERE tenant_id = :t AND deal_id = :d AND id = :id
+                """)
+                .setParameter("t", tenantId)
+                .setParameter("d", dealId)
+                .setParameter("id", itemId)
+                .executeUpdate();
+        if (n > 0) {
+            recalcAmount(tenantId, dealId);
+            return true;
+        }
+        return false;
+    }
+
+    private void recalcAmount(UUID tenantId, UUID dealId) {
+        Object sumObj = em.createNativeQuery("""
+                SELECT COALESCE(SUM(line_total_vnd), 0)
+                FROM sales.deal_items
+                WHERE tenant_id = :t AND deal_id = :d
+                """)
+                .setParameter("t", tenantId)
+                .setParameter("d", dealId)
+                .getSingleResult();
+        BigDecimal total = soTien(sumObj);
+        managed(tenantId, dealId, LockModeType.NONE).ifPresent(d -> d.setAmount(total));
         em.flush();
     }
 
