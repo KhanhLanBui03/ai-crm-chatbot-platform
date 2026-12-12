@@ -289,7 +289,14 @@ export const salesApi = apiSlice.injectEndpoints({
 
     themSanPhamDeal: build.mutation<
       HangMucDeal[],
-      { dealId: string; productName: string; quantity: number; unitPriceVnd: number; note?: string | null }
+      {
+        dealId: string
+        catalogItemId?: string | null
+        productName?: string
+        quantity: number
+        unitPriceVnd?: number
+        note?: string | null
+      }
     >({
       query: ({ dealId, ...body }) => ({
         url: `/api/v1/deals/${dealId}/items`,

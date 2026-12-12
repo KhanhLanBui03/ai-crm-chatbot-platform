@@ -1,8 +1,10 @@
-import { PackagePlus, Trash2 } from 'lucide-react'
+import { PackagePlus, Printer, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { laLoiTruyVan } from '@/api/baseQuery'
+import { useDanhSachDanhMucQuery } from '@/api/catalog'
+import { useAppSelector } from '@/app/store/hooks'
 import {
   useDanhSachSanPhamDealQuery,
   useThemSanPhamDealMutation,
@@ -10,6 +12,13 @@ import {
 } from '@/api/sales'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Table,
   TableBody,
@@ -19,6 +28,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { tien } from '@/features/leads/nhan'
+import { inPhieuPdf } from '@/utils/inPhieu'
 
 export function DealItemsTab({
   dealId,
@@ -27,10 +37,15 @@ export function DealItemsTab({
   dealId: string
   duocSua: boolean
 }) {
+  const tenDoanhNghiep = useAppSelector((s) => s.auth.nguoiDung?.tenantName ?? 'Doanh nghiệp')
   const { data: items = [], isLoading } = useDanhSachSanPhamDealQuery(dealId)
+  const { data: danhMuc } = useDanhSachDanhMucQuery({ status: 'ACTIVE', size: 200 })
   const [them, { isLoading: dangThem }] = useThemSanPhamDealMutation()
   const [xoa, { isLoading: dangXoa }] = useXoaSanPhamDealMutation()
 
+  const dsDanhMuc = danhMuc?.items ?? []
+  const [nhapTuDo, datNhapTuDo] = useState(false)
+  const [mucChonId, datMucChonId] = useState('')
   const [ten, datTen] = useState('')
   const [sl, datSl] = useState('1')
   const [gia, datGia] = useState('')
@@ -38,17 +53,32 @@ export function DealItemsTab({
 
   const tong = items.reduce((s, it) => s + it.lineTotalVnd, 0)
 
+  function chonTuDanhMuc(id: string) {
+    datMucChonId(id)
+    const found = dsDanhMuc.find((m) => m.id === id)
+    if (found) {
+      datTen(found.name)
+      datGia(String(found.unitPriceVnd))
+    }
+  }
+
   async function xuLyThem(e: React.FormEvent) {
     e.preventDefault()
+    if (!nhapTuDo && dsDanhMuc.length > 0 && !mucChonId) {
+      toast.error('Chọn một sản phẩm/dịch vụ từ bảng giá hoặc chuyển sang Nhập tự do.')
+      return
+    }
     if (!ten.trim()) return
     try {
       await them({
         dealId,
+        catalogItemId: !nhapTuDo && mucChonId ? mucChonId : null,
         productName: ten.trim(),
         quantity: Math.max(1, Number(sl) || 1),
         unitPriceVnd: Math.max(0, Number(gia) || 0),
         note: ghiChu.trim() || null,
       }).unwrap()
+      datMucChonId('')
       datTen('')
       datSl('1')
       datGia('')
@@ -72,18 +102,57 @@ export function DealItemsTab({
     <div className="space-y-4">
       {duocSua && (
         <form onSubmit={xuLyThem} className="rounded-lg border p-3.5 space-y-3 bg-muted/20">
-          <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-            <PackagePlus className="size-3.5" />
-            Thêm sản phẩm / hạng mục vào đơn
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+              <PackagePlus className="size-3.5" />
+              Thêm sản phẩm / hạng mục vào đơn
+            </div>
+            {dsDanhMuc.length > 0 && (
+              <button
+                type="button"
+                className="text-xs text-primary hover:underline"
+                onClick={() => {
+                  const next = !nhapTuDo
+                  datNhapTuDo(next)
+                  datMucChonId('')
+                  datTen('')
+                  datGia('')
+                }}
+              >
+                {nhapTuDo ? '← Chọn từ bảng giá' : '+ Nhập mục tự do'}
+              </button>
+            )}
           </div>
           <div className="grid gap-2.5 sm:grid-cols-12">
-            <Input
-              className="sm:col-span-5 h-9"
-              placeholder="Tên sản phẩm / gói dịch vụ *"
-              value={ten}
-              onChange={(e) => datTen(e.target.value)}
-              required
-            />
+            {!nhapTuDo && dsDanhMuc.length > 0 ? (
+              <div className="sm:col-span-5">
+                <Select value={mucChonId} onValueChange={chonTuDanhMuc}>
+                  <SelectTrigger className="h-9">
+                    <SelectValue placeholder="Chọn sản phẩm / dịch vụ *" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {dsDanhMuc.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>
+                        {m.name} — {tien(m.unitPriceVnd)}
+                        {m.itemType === 'GOODS' && m.trackInventory
+                          ? ` (Còn ${m.stockQty ?? 0})`
+                          : m.itemType === 'SERVICE'
+                            ? ' (Dịch vụ)'
+                            : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <Input
+                className="sm:col-span-5 h-9"
+                placeholder="Tên sản phẩm / gói dịch vụ *"
+                value={ten}
+                onChange={(e) => datTen(e.target.value)}
+                required
+              />
+            )}
             <Input
               className="sm:col-span-2 h-9"
               type="number"
@@ -174,7 +243,29 @@ export function DealItemsTab({
         {items.length > 0 && (
           <div className="border-t bg-muted/20 px-4 py-2.5 flex items-center justify-between text-sm">
             <span className="text-muted-foreground font-medium">Tổng giá trị đơn hàng</span>
-            <span className="font-bold tabular-nums">{tien(tong)}</span>
+            <div className="flex items-center gap-3">
+              <span className="font-bold tabular-nums">{tien(tong)}</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                onClick={() =>
+                  inPhieuPdf({
+                    loai: 'BAO_GIA',
+                    maPhieu: `BG-${dealId.slice(0, 8).toUpperCase()}`,
+                    tenDoanhNghiep,
+                    tenKhachHang: 'Khách hàng theo Deal',
+                    ngayTao: new Date().toLocaleDateString('vi-VN'),
+                    tongTienVnd: tong,
+                    hangMuc: items,
+                  })
+                }
+              >
+                <Printer className="size-3.5 mr-1" />
+                In báo giá (PDF)
+              </Button>
+            </div>
           </div>
         )}
       </div>
