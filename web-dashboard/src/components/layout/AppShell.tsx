@@ -69,6 +69,7 @@ const NHAN_DUONG_DAN: Record<string, string> = {
   phien: 'Phiên đăng nhập',
   'quy-tac-phan-cong': 'Quy tắc phân công',
   'hoi-thoai': 'Hội thoại theo ngày',
+  'san-pham': 'Sản phẩm & Dịch vụ',
   'chu-de': 'Chủ đề hội thoại',
   'bao-cao': 'Tệp báo cáo',
 }

@@ -61,9 +61,9 @@ public final class DealDtos {
     public record MissingFields(List<String> missingFields) {}
 
     public record DealItemDto(
-            UUID id, UUID dealId, String productName, int quantity,
+            UUID id, UUID dealId, UUID catalogItemId, String productName, int quantity,
             long unitPriceVnd, long lineTotalVnd, String note, Instant createdAt) {}
 
     public record CreateDealItemRequest(
-            String productName, Integer quantity, Long unitPriceVnd, String note) {}
+            UUID catalogItemId, String productName, Integer quantity, Long unitPriceVnd, String note) {}
 }

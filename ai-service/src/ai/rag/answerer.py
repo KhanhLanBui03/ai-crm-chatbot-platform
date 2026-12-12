@@ -258,7 +258,8 @@ class RagAnswerer:
             "rag tenant=%s so_doan=%d cosine_max=%s mo_ho=%s",
             tenant_id, len(sang.giu_lai), diem_cao_nhat, mo_ho,
         )
-        if sang.ly_do is not None:
+        bang_gia = str((request.metadata or {}).get("catalog_context") or "").strip()
+        if sang.ly_do is not None and not bang_gia:
             # Không đoạn nào đủ gần ⇒ từ chối NOT_COVERED, KHÔNG gọi LLM.
             return await self._tu_choi(
                 sang.ly_do,
@@ -273,10 +274,14 @@ class RagAnswerer:
         cau_hoi_gui_di, _ = mask_pii(request.message)
         try:
             ket_qua_llm = await self._llm.chat(
-                dung_loi_nhac(cau_hoi_gui_di, cac_doan, lich_su=request.history)
+                dung_loi_nhac(cau_hoi_gui_di, cac_doan, lich_su=request.history, bang_gia=bang_gia)
             )
         except LLMKhongKhaDung as loi:
             dong_ho.ghi("generate_ms")
+            if not cac_doan:
+                return await self._tu_choi(
+                    NOT_COVERED, tenant_id=tenant_id, request=request, dong_ho=dong_ho
+                )
             # Đoạn cosine cao nhất, không phải hạng 1 RRF: không có LLM chọn hộ thì một đoạn duy
             # nhất phải tự đứng được, và làn dense một mình trúng nhiều hơn hybrid (E3: 0,800 vs
             # 0,740). Đo 08/10: hạng 1 RRF của "mất hoá đơn còn bảo hành không" là đoạn xuất hoá
@@ -301,14 +306,17 @@ class RagAnswerer:
                 NOT_COVERED, tenant_id=tenant_id, request=request, dong_ho=dong_ho, **chung
             )
 
-        kiem = hau_kiem(ket_qua_llm.noi_dung, [d.content for d in cac_doan])
+        nguon_kiem = [d.content for d in cac_doan]
+        if bang_gia:
+            nguon_kiem.append(bang_gia)
+        kiem = hau_kiem(ket_qua_llm.noi_dung, nguon_kiem)
         dong_ho.ghi("postguard_ms")
         if kiem.so_trich_dan_bi_loai or kiem.so_pii_da_che:
             logger.warning(
                 "Hậu kiểm: bỏ %d trích dẫn sai, che %d PII lạ",
                 kiem.so_trich_dan_bi_loai, kiem.so_pii_da_che,
             )
-        if not kiem.trich_dan or kiem.khong_phai_tra_loi:
+        if (not kiem.trich_dan and not bang_gia) or kiem.khong_phai_tra_loi:
             # Mô hình không ghi đúng mã KHONG_DU_CAN_CU mà viết "Dạ cửa hàng chưa có thông tin…":
             # (a) không câu nào trích đoạn nào (G001, G004 đo 08/10), hoặc (b) có gắn trích dẫn
             # nhưng chỉ nói "chưa có thông tin" — hoặc nói vậy mà 0 câu bám nguồn (N005, N012,

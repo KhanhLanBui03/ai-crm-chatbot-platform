@@ -180,4 +180,8 @@ def decide_route(
         and o_tri_thuc >= handoff_human
     ):
         return _d(Branch.RAG, "KNOWLEDGE_BUYING_QUERY")
+    # Câu hỏi bắt đầu bằng lời chào ("Chào shop, máy lạnh giá bao nhiêu?") hay bị chia xác suất
+    # giữa GREETING và ô tri thức — nếu tổng đạt τ và có phần tri thức rõ ràng thì đi RAG.
+    if o_tri_thuc >= 0.2 and o_tri_thuc + o_mau_cau >= abstention_threshold:
+        return _d(Branch.RAG, "GREETING_KNOWLEDGE_QUERY")
     return _d(Branch.CLARIFY, "BELOW_ABSTENTION_THRESHOLD")

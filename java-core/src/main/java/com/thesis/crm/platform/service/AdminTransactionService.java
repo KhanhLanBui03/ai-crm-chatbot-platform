@@ -15,7 +15,6 @@ import com.thesis.crm.platform.repository.TenantSubscriptionRepository;
 import com.thesis.crm.security.TenantContextExecutor;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -67,25 +66,15 @@ public class AdminTransactionService {
         String normQ = q == null ? "" : q.trim().toLowerCase();
         String normStatus = status == null ? "" : status.trim().toUpperCase();
 
-        // Filter in JPQL/memory safely (admin transaction volume is bounded)
+        // Luong giao dich admin co han → loc trong bo nho an toan.
         TypedQuery<PaymentTransaction> query = em.createQuery(
                 "SELECT p FROM PaymentTransaction p ORDER BY p.createdAt DESC",
                 PaymentTransaction.class);
         List<PaymentTransaction> all = query.getResultList();
 
-        long tongDaThuVnd = 0L;
-        long soThanhCong = 0L;
-        long soCho = 0L;
-        for (PaymentTransaction p : all) {
-            if ("PAID".equals(p.getStatus())) {
-                tongDaThuVnd += p.getAmountVnd();
-                soThanhCong++;
-            } else if ("PENDING".equals(p.getStatus())) {
-                soCho++;
-            }
-        }
-
-        List<AdminTransactionItem> filtered = all.stream()
+        // Loc theo DUNG bo loc cua bang (trang thai + tim kiem) ROI MOI tinh the so. Truoc day the so
+        // tinh tren TOAN BO giao dich nen so tren the lech voi bang moi khi nguoi dung loc/tim.
+        List<PaymentTransaction> matched = all.stream()
                 .filter(p -> normStatus.isEmpty() || normStatus.equalsIgnoreCase(p.getStatus()))
                 .filter(p -> {
                     if (normQ.isEmpty()) {
@@ -96,20 +85,35 @@ public class AdminTransactionService {
                             || p.getPlanCode().toLowerCase().contains(normQ)
                             || tName.contains(normQ);
                 })
+                .toList();
+
+        long tongDaThuVnd = 0L;
+        long soThanhCong = 0L;
+        long soCho = 0L;
+        for (PaymentTransaction p : matched) {
+            if ("PAID".equals(p.getStatus())) {
+                tongDaThuVnd += p.getAmountVnd();
+                soThanhCong++;
+            } else if ("PENDING".equals(p.getStatus())) {
+                soCho++;
+            }
+        }
+
+        List<AdminTransactionItem> items = matched.stream()
                 .map(p -> toItem(p, tenantNames.getOrDefault(p.getTenantId(), "Không xác định")))
                 .toList();
 
         int safePage = Math.max(0, page);
         int safeSize = Math.max(1, Math.min(size, 100));
-        int fromIdx = Math.min(safePage * safeSize, filtered.size());
-        int toIdx = Math.min(fromIdx + safeSize, filtered.size());
-        List<AdminTransactionItem> slice = filtered.subList(fromIdx, toIdx);
+        int fromIdx = Math.min(safePage * safeSize, items.size());
+        int toIdx = Math.min(fromIdx + safeSize, items.size());
+        List<AdminTransactionItem> slice = items.subList(fromIdx, toIdx);
 
         return new AdminTransactionSummary(
                 tongDaThuVnd,
                 soThanhCong,
                 soCho,
-                PageResponse.of(slice, safePage, safeSize, filtered.size())
+                PageResponse.of(slice, safePage, safeSize, items.size())
         );
     }
 
@@ -147,7 +151,7 @@ public class AdminTransactionService {
         sub.setPlanId(plan.getId());
         sub.setStatus("ACTIVE");
         sub.setPeriodStart(now);
-        sub.setPeriodEnd(now.plus(Duration.ofDays(30)));
+        sub.setPeriodEnd(SubscriptionCycleService.hanChuKySau(now, SubscriptionCycleService.SO_THANG_MOT_CHU_KY));
         sub.setCanceledAt(null);
         sub.setScheduledPlanId(null);
         sub.setScheduledEffectiveAt(null);

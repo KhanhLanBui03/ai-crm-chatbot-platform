@@ -70,8 +70,8 @@ public class AfterSaleRepository {
     /** Chụp lại hạng mục của deal vào đơn; trả về tổng tiền các dòng. */
     public long snapshotItems(UUID tenantId, UUID dealId, UUID orderId) {
         em.createNativeQuery("""
-                INSERT INTO sales.order_items (tenant_id, order_id, product_name, quantity, unit_price_vnd, note)
-                SELECT tenant_id, :o, product_name, quantity, unit_price_vnd, note
+                INSERT INTO sales.order_items (tenant_id, order_id, catalog_item_id, product_name, quantity, unit_price_vnd, note)
+                SELECT tenant_id, :o, catalog_item_id, product_name, quantity, unit_price_vnd, note
                 FROM sales.deal_items WHERE tenant_id = :t AND deal_id = :d
                 """)
                 .setParameter("o", orderId)
@@ -84,6 +84,19 @@ public class AfterSaleRepository {
                 .setParameter("o", orderId)
                 .getSingleResult();
         return ((Number) sum).longValue();
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<Object[]> orderCatalogQuantities(UUID tenantId, UUID orderId) {
+        return em.createNativeQuery("""
+                SELECT catalog_item_id, coalesce(sum(quantity), 0)
+                FROM sales.order_items
+                WHERE tenant_id = :t AND order_id = :o AND catalog_item_id IS NOT NULL
+                GROUP BY catalog_item_id
+                """)
+                .setParameter("t", tenantId)
+                .setParameter("o", orderId)
+                .getResultList();
     }
 
     public void setOrderTotal(UUID tenantId, UUID orderId, long totalVnd) {
@@ -272,8 +285,8 @@ public class AfterSaleRepository {
 
     public void insertEmailActivity(UUID tenantId, UUID contactId, UUID dealId, String subject, String content, UUID actorUserId) {
         em.createNativeQuery("""
-                INSERT INTO sales.activities (id, tenant_id, contact_id, deal_id, type, subject, content, outcome, source, created_by)
-                VALUES (:id, :t, :c, :d, 'EMAIL', :sub, :cnt, 'DONE', 'AUTO', :by)
+                INSERT INTO sales.activities (id, tenant_id, contact_id, deal_id, type, subject, content, outcome, source, performed_by, performed_at)
+                VALUES (:id, :t, :c, :d, 'EMAIL', :sub, :cnt, 'DONE', 'AUTO', :by, now())
                 """)
                 .setParameter("id", UUID.randomUUID())
                 .setParameter("t", tenantId)

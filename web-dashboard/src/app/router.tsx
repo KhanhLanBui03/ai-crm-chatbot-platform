@@ -32,6 +32,7 @@ import { TopicsPage } from '@/features/analytics/TopicsPage'
 import { ContactDetailPage } from '@/features/contacts/ContactDetailPage'
 import { ContactsPage } from '@/features/contacts/ContactsPage'
 import { ActivitiesPage } from '@/features/deals/ActivitiesPage'
+import { CatalogPage } from '@/features/deals/CatalogPage'
 import { DealDetailPage } from '@/features/deals/DealDetailPage'
 import { DealsBoardPage } from '@/features/deals/DealsBoardPage'
 import { OrdersPage } from '@/features/deals/OrdersPage'
@@ -153,6 +154,7 @@ export function Router() {
         <Route path="/ban-hang/pheu/:id" element={<DealDetailPage />} />
         <Route path="/ban-hang/don-hang" element={<OrdersPage />} />
         <Route path="/ban-hang/ho-tro" element={<TicketsPage />} />
+        <Route path="/ban-hang/san-pham" element={<CatalogPage />} />
         <Route path="/ban-hang/hoat-dong" element={<ActivitiesPage />} />
         {/* C5 — kho tri thức. SCR029–SCR034 */}
         <Route path="/tri-thuc" element={<DocumentsPage />} />
