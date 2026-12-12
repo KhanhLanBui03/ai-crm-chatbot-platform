@@ -68,6 +68,7 @@ const MUC_BAN_HANG = [
   { duongDan: '/ban-hang/pheu', nhan: 'Phễu bán hàng' },
   { duongDan: '/ban-hang/don-hang', nhan: 'Đơn hàng' },
   { duongDan: '/ban-hang/ho-tro', nhan: 'Hỗ trợ sau bán' },
+  { duongDan: '/ban-hang/san-pham', nhan: 'Sản phẩm & Dịch vụ' },
   { duongDan: '/ban-hang/hoat-dong', nhan: 'Hoạt động' },
 ] as const
 

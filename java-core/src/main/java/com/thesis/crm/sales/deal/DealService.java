@@ -6,6 +6,8 @@ import com.thesis.crm.common.exception.BusinessException;
 import com.thesis.crm.common.response.PageResponse;
 import com.thesis.crm.engagement.realtime.RealtimeHub;
 import com.thesis.crm.sales.aftersale.AfterSaleService;
+import com.thesis.crm.sales.catalog.CatalogDtos.CatalogItemDto;
+import com.thesis.crm.sales.catalog.CatalogRepository;
 import com.thesis.crm.sales.deal.DealDtos.CreateDealItemRequest;
 import com.thesis.crm.sales.deal.DealDtos.CreateDealRequest;
 import com.thesis.crm.sales.deal.DealDtos.DealDetail;
@@ -84,9 +86,11 @@ public class DealService {
     private final ActivityService activities;
     private final RealtimeHub realtimeHub;
     private final AfterSaleService afterSale;
+    private final CatalogRepository catalog;
 
     public DealService(DealRepository repo, LeadRepository leads, TenantTransactionScope scope, AuditLogWriter audit,
-            ActivityService activities, RealtimeHub realtimeHub, AfterSaleService afterSale) {
+            ActivityService activities, RealtimeHub realtimeHub, AfterSaleService afterSale,
+            CatalogRepository catalog) {
         this.repo = repo;
         this.leads = leads;
         this.scope = scope;
@@ -94,6 +98,7 @@ public class DealService {
         this.activities = activities;
         this.realtimeHub = realtimeHub;
         this.afterSale = afterSale;
+        this.catalog = catalog;
     }
 
     // ── đọc ─────────────────────────────────────────────────────────────────────
@@ -179,12 +184,19 @@ public class DealService {
 
     /** Tự động tạo dòng sản phẩm ban đầu từ nhu cầu Lead trong cùng transaction. */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void seedInitialItem(UUID tenantId, UUID dealId, String productName, BigDecimal unitPriceVnd) {
+    public void seedInitialItem(UUID tenantId, UUID dealId, UUID catalogItemId, String productName,
+                                BigDecimal unitPriceVnd) {
         if (productName == null || productName.isBlank()) {
             return;
         }
         long price = unitPriceVnd != null && unitPriceVnd.signum() > 0 ? unitPriceVnd.longValue() : 0L;
-        repo.insertItem(tenantId, dealId, productName.trim(), 1, price, "Tự động trích từ nhu cầu Lead");
+        repo.insertItem(tenantId, dealId, catalogItemId, productName.trim(), 1, price,
+                "Tự động trích từ nhu cầu Lead");
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void seedInitialItem(UUID tenantId, UUID dealId, String productName, BigDecimal unitPriceVnd) {
+        seedInitialItem(tenantId, dealId, null, productName, unitPriceVnd);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -314,22 +326,42 @@ public class DealService {
             throw new BusinessException(HttpStatus.CONFLICT, "DEAL_CLOSED",
                     "Deal đã đóng — mở lại trước khi sửa sản phẩm.");
         }
-        if (req == null || req.productName() == null || req.productName().isBlank()) {
-            throw invalid("PRODUCT_REQUIRED", "Nhập tên sản phẩm / dịch vụ.");
-        }
-        int qty = req.quantity() == null ? 1 : req.quantity();
-        long price = req.unitPriceVnd() == null ? 0L : req.unitPriceVnd();
+        int qty = req == null || req.quantity() == null ? 1 : req.quantity();
         if (qty <= 0) {
             throw invalid("INVALID_QUANTITY", "Số lượng phải lớn hơn 0.");
         }
+        UUID catalogId = req == null ? null : req.catalogItemId();
+        String productName = req == null ? null : req.productName();
+        Long unitPrice = req == null ? null : req.unitPriceVnd();
+        if (catalogId != null) {
+            CatalogItemDto cat = catalog.findById(tenantId, catalogId)
+                    .orElseThrow(() -> invalid("CATALOG_NOT_FOUND", "Mục danh mục không tồn tại."));
+            if (!"ACTIVE".equals(cat.status())) {
+                throw invalid("CATALOG_INACTIVE", "Mục \"" + cat.name() + "\" đã ngừng kinh doanh.");
+            }
+            if (productName == null || productName.isBlank()) {
+                productName = cat.name();
+            }
+            if (unitPrice == null) {
+                unitPrice = cat.unitPriceVnd();
+            }
+            if (cat.trackInventory() && cat.stockQty() != null && qty > cat.stockQty()) {
+                throw invalid("INSUFFICIENT_STOCK",
+                        "Tồn kho \"" + cat.name() + "\" chỉ còn " + cat.stockQty() + " " + cat.unit() + ".");
+            }
+        }
+        if (productName == null || productName.isBlank()) {
+            throw invalid("PRODUCT_REQUIRED", "Nhập tên sản phẩm / dịch vụ.");
+        }
+        long price = unitPrice == null ? 0L : unitPrice;
         if (price < 0) {
             throw invalid("INVALID_PRICE", "Đơn giá không được âm.");
         }
-        String note = req.note() == null ? null : req.note().trim();
+        String note = req == null || req.note() == null ? null : req.note().trim();
         if (note != null && note.isEmpty()) {
             note = null;
         }
-        repo.insertItem(tenantId, dealId, req.productName().trim(), qty, price, note);
+        repo.insertItem(tenantId, dealId, catalogId, productName.trim(), qty, price, note);
         return repo.listItems(tenantId, dealId);
     }
 

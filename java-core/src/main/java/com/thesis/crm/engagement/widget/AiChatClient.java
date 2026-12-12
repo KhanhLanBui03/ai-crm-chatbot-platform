@@ -59,7 +59,15 @@ public class AiChatClient {
 
     public Optional<AiReply> chat(UUID tenantId, UUID conversationId, String message,
                                   List<Turn> history, String traceId) {
+        return chat(tenantId, conversationId, message, history, traceId, null);
+    }
+
+    public Optional<AiReply> chat(UUID tenantId, UUID conversationId, String message,
+                                  List<Turn> history, String traceId, String catalogContext) {
         try {
+            Map<String, Object> metadata = (catalogContext != null && !catalogContext.isBlank())
+                    ? Map.of("channel", "WEB_WIDGET", "catalog_context", catalogContext)
+                    : Map.of("channel", "WEB_WIDGET");
             JsonNode body = http.post()
                     .uri("/v1/ai/chat")
                     .contentType(MediaType.APPLICATION_JSON)
@@ -70,7 +78,7 @@ public class AiChatClient {
                             "message", message,
                             "history", history.stream()
                                     .map(t -> Map.of("role", t.role(), "content", t.content())).toList(),
-                            "metadata", Map.of("channel", "WEB_WIDGET")))
+                            "metadata", metadata))
                     .retrieve()
                     .body(JsonNode.class);
             if (body == null || !body.hasNonNull("answer")) {

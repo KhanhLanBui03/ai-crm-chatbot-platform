@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import { Eye, Mail, PackageCheck, Search, TicketPlus } from 'lucide-react'
+import { Eye, Mail, PackageCheck, Printer, Search, TicketPlus } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -15,6 +15,7 @@ import {
   type UuTienPhieu,
 } from '@/api/afterSales'
 import { laLoiTruyVan } from '@/api/baseQuery'
+import { useAppSelector } from '@/app/store/hooks'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -46,6 +47,7 @@ import {
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { tien } from '@/features/leads/nhan'
+import { inPhieuPdf } from '@/utils/inPhieu'
 
 const NHAN_TRANG_THAI: Record<TrangThaiDon, string> = {
   NEW: 'Mới tạo',
@@ -78,6 +80,7 @@ function HuyHieuDon({ status }: { status: TrangThaiDon }) {
 
 export function OrdersPage() {
   const dieuHuong = useNavigate()
+  const tenDoanhNghiep = useAppSelector((s) => s.auth.nguoiDung?.tenantName ?? 'Doanh nghiệp')
   const [tuKhoa, datTuKhoa] = useState('')
   const [trangThai, datTrangThai] = useState<'ALL' | TrangThaiDon>('ALL')
   const [trang, datTrang] = useState(0)
@@ -282,6 +285,26 @@ export function OrdersPage() {
                   <span className="text-lg font-bold tabular-nums">{tien(chiTiet.order.totalVnd)}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      inPhieuPdf({
+                        loai: 'DON_HANG',
+                        maPhieu: chiTiet.order.orderCode,
+                        tenDoanhNghiep,
+                        tenKhachHang: chiTiet.order.contactName,
+                        ngayTao: format(new Date(chiTiet.order.createdAt), 'dd/MM/yyyy HH:mm'),
+                        trangThai: NHAN_TRANG_THAI[chiTiet.order.status],
+                        ghiChu: chiTiet.order.note,
+                        tongTienVnd: chiTiet.order.totalVnd,
+                        hangMuc: chiTiet.items,
+                      })
+                    }
+                  >
+                    <Printer className="size-3.5 mr-1.5" />
+                    In / Lưu PDF
+                  </Button>
                   <Button
                     size="sm"
                     variant="outline"

@@ -1,7 +1,8 @@
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useDraggable,
   useDroppable,
   useSensor,
@@ -63,9 +64,13 @@ export function DealsBoardPage() {
   const deal = useDanhSachDealQuery({ pheuId: pheu.data?.[0]?.id, trangThai: undefined })
   const [keo, ketQuaKeo] = useKeoDealSangGiaiDoanMutation()
 
-  // Ngưỡng 6px: bấm để mở chi tiết và kéo để đổi giai đoạn dùng chung một cử chỉ chuột, không
-  // tách ngưỡng thì mọi cú bấm đều bị hiểu thành kéo.
-  const camBien = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  // Chuột: kéo sau khi dịch 6px — bấm để mở chi tiết vẫn chạy, không tách ngưỡng thì mọi cú bấm
+  // thành kéo. Cảm ứng: phải NHẤN-GIỮ ~200ms mới vào chế độ kéo; nhờ vậy vuốt nhanh trên điện thoại
+  // vẫn cuộn được bảng ngang thay vì bị cướp thành kéo thẻ (dung sai 6px khi đang giữ).
+  const camBien = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
+  )
 
   const giaiDoan = pheu.data?.[0]?.stages ?? []
   const theoGiaiDoan = useMemo(() => {

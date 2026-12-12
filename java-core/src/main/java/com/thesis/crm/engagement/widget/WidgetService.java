@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.thesis.crm.client.AiInteractionClient;
 import com.thesis.crm.client.AiServiceErrors;
 import com.thesis.crm.client.AiServiceException;
+import com.thesis.crm.sales.catalog.CatalogDtos.CatalogItemDto;
+import com.thesis.crm.sales.catalog.CatalogRepository;
 import com.thesis.crm.common.audit.AuditLogWriter;
 import com.thesis.crm.common.exception.AppException;
 import com.thesis.crm.common.exception.BusinessException;
@@ -85,11 +87,13 @@ public class WidgetService {
     private final AssignmentService assignment;
     private final AiInteractionClient danhGia;
     private final RealtimeInboxPublisher realtime;
+    private final CatalogRepository catalog;
 
     public WidgetService(WidgetRepository repo, WidgetTokenService tokens, WidgetRateLimiter limiter,
                          AiChatClient ai, TenantTransactionScope scope, AuditLogWriter audit,
                          TransactionTemplate tx, ObjectMapper json, AssignmentService assignment,
-                         AiInteractionClient danhGia, RealtimeInboxPublisher realtime) {
+                         AiInteractionClient danhGia, RealtimeInboxPublisher realtime,
+                         CatalogRepository catalog) {
         this.repo = repo;
         this.tokens = tokens;
         this.limiter = limiter;
@@ -101,6 +105,7 @@ public class WidgetService {
         this.assignment = assignment;
         this.danhGia = danhGia;
         this.realtime = realtime;
+        this.catalog = catalog;
     }
 
     // ── Mở phiên (UC009 bước 10–11) ─────────────────────────────────────────────
@@ -151,7 +156,7 @@ public class WidgetService {
     private enum Next { NONE, CALL_AI }
 
     private record Accepted(UUID conversationId, Next next, List<MessageDto> messages,
-                            List<Turn> history, String hoursNote) {}
+                            List<Turn> history, String hoursNote, String catalogContext) {}
 
     public TurnResponse sendMessage(String token, String origin, String rawContent, String traceId) {
         WidgetSession s = tokens.require(token);
@@ -203,15 +208,16 @@ public class WidgetService {
 
             String hoursNote = hours.isOpenNow() ? "" : outsideHoursNote(hours);
             if (WITH_AGENT.contains(status)) {
-                return new Accepted(conversationId, Next.NONE, out, history, hoursNote);   // 6.3–6.4
+                return new Accepted(conversationId, Next.NONE, out, history, hoursNote, "");   // 6.3–6.4
             }
             // UC006 4.2 — hết hội thoại (chỉ xét lúc mở hội thoại mới) HOẶC hết token AI (xét mọi lượt): tin của
             // khách đã lưu ở trên, chỉ ngừng phần trả lời tự động và đưa cho nhân viên.
             if (quotaExceeded || repo.aiTokenExhausted(s.tenantId())) {
                 handoffWithNotice(s.tenantId(), conversationId, "QUOTA_EXCEEDED", "SYSTEM", hoursNote, out);
-                return new Accepted(conversationId, Next.NONE, out, history, hoursNote);
+                return new Accepted(conversationId, Next.NONE, out, history, hoursNote, "");
             }
-            return new Accepted(conversationId, Next.CALL_AI, out, history, hoursNote);
+            return new Accepted(conversationId, Next.CALL_AI, out, history, hoursNote,
+                    catalogSummary(s.tenantId()));
         });
 
         // Khách vừa gửi tin → hộp thư nhân viên sáng lên ngay (CONVERSATION_UPDATED toàn tenant) và nếu
@@ -223,7 +229,8 @@ public class WidgetService {
         }
 
         // Ngoài transaction — xem chú thích lớp
-        Optional<AiReply> reply = ai.chat(s.tenantId(), acc.conversationId(), content, acc.history(), traceId);
+        Optional<AiReply> reply = ai.chat(s.tenantId(), acc.conversationId(), content, acc.history(),
+                traceId, acc.catalogContext());
 
         // (2) Lưu kết quả AI
         List<MessageDto> out = new ArrayList<>(acc.messages());
@@ -601,6 +608,28 @@ public class WidgetService {
         List<String> out = new ArrayList<>();
         config.path("allowedDomains").forEach(d -> out.add(d.asText()));
         return out;
+    }
+
+    private String catalogSummary(UUID tenantId) {
+        List<CatalogItemDto> items = catalog.search(tenantId, null, null, "ACTIVE", 0, 25);
+        if (items.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (CatalogItemDto item : items) {
+            sb.append("- ").append(item.name());
+            if (item.sku() != null && !item.sku().isBlank()) {
+                sb.append(" (SKU: ").append(item.sku()).append(")");
+            }
+            sb.append(": ").append(String.format("%,d", item.unitPriceVnd())).append(" ₫/").append(item.unit());
+            if ("SERVICE".equals(item.itemType())) {
+                sb.append(" [Dịch vụ]");
+            } else if (item.trackInventory() && item.stockQty() != null) {
+                sb.append(item.stockQty() > 0 ? " [Còn " + item.stockQty() + "]" : " [HẾT HÀNG]");
+            }
+            sb.append('\n');
+        }
+        return sb.toString().trim();
     }
 
     private JsonNode readJson(String raw) {
