@@ -12,24 +12,82 @@
 **/*.py[cod]
 **/*$py.class
 **/.pytest_cache/
+**/.ruff_cache/
 **/venv/
+**/.venv/
 **/env/
-**/.env
+**/*.egg-info/
 
-# Node.js / React
+# Node.js / Vite
 **/node_modules/
 **/dist/
-**/.env.local
-**/.env.development.local
-**/.env.test.local
-**/.env.production.local
+**/.vite/
+# `tsc -b` sinh ra để chạy tăng dần — máy nào cũng khác nhau, commit vào là xung đột vô ích
+**/tsconfig.tsbuildinfo
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# IDEs & System
+# Khoá bí mật sinh tại máy (scripts/dev-jwt.sh) — không bao giờ commit, kể cả khoá dev
+.secrets/
+
+# Biến môi trường — .env.example thì COMMIT, .env thì không
+**/.env
+**/.env.local
+**/.env.development.local
+**/.env.test.local
+**/.env.production.local
+
+# Ban sao .env ghi tay truoc khi doi cau hinh (vi du .env.bak-truoc-bat-embed) — chua
+# nguyen van bi mat that, de `git add .` nuot vao la ro khoa. Chan ca ho.
+**/.env.bak*
+**/.env.*.bak
+**/.env.backup*
+
+# docker-compose.override.yml la cau hinh rieng tung may, thuong chua bien bi mat.
+# Can chia se thi tao docker-compose.override.example.yml.
+docker-compose.override.yml
+**/docker-compose.override.yml
+
+# Kết quả sinh tự động — chép sang docs/report/ nếu cần giữ
+ai-service/tests/eval/reports/*
+!ai-service/tests/eval/reports/.gitkeep
+reports/eval/*
+!reports/eval/.gitkeep
+loadtest/results/
+
+# Mô hình và cache mô hình — nặng, tải lại được
+#
+# KHÔNG dùng `**/models/`: nó nuốt luôn package Python `src/ai/db/models/` (ORM model),
+# khiến file nguồn biến mất khỏi Git mà không báo gì. Chỉ chặn đúng chỗ CHỨA artifact.
+**/.cache/huggingface/
+artifacts/models/
+inference/models/
+notebooks/models/
+*.safetensors
+*.onnx
+# External data cua ONNX: model > 2 GB bi tach trong so ra file rieng, va chung
+# KHONG mang duoi .onnx. Do that (bge-m3, 26/09): quantize_dynamic sinh
+# "bge-m3-int8.onnx.data" (541 MB), con onnx.save_model sinh "bge-m3-fp32.data"
+# (2,16 GB) — ca hai deu lot qua "*.onnx" o dong tren.
+#
+# Bo export TorchScript con te hon: no rai 171 file dat ten theo TEN TENSOR, khong
+# duoi gi ca. Khong pattern nao bat het duoc — nen luat that la: MOI artifact model
+# nam trong artifacts/models/ (da chan o tren), khong bao gio o goc repo.
+*.onnx.data
+*.onnx_data
+*.data
+
+# Dữ liệu pilot — KHÔNG BAO GIỜ commit dữ liệu chưa ẩn danh hóa
+# (Nghị định 13/2023/NĐ-CP, bề mặt T8 trong docs/threat-model.md)
+data/raw/
+data/pilot/
+**/*.pii.*
+
+# IDE và hệ điều hành
 .idea/
 .vscode/
+*.iml
 *.suo
 *.ntvs*
 *.njsproj
@@ -37,3 +95,16 @@ yarn-error.log*
 *.swp
 .DS_Store
 Thumbs.db
+.agents/
+scratch/
+
+# Rac cua cong cu lap trinh / kiem thu tay — khong phai ma nguon du an
+.playwright-cli/
+.continue/
+
+# Tep khoa tam cua Microsoft Word (~$ten.docx) — sinh ra khi dang mo file
+~$*
+**/~$*
+
+# Log tunnel tam cua script demo
+scripts/demo/.runtime/
