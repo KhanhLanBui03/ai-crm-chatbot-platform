@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nhà Sách Trí Việt — Tuyển chọn sách hay &amp; ấn bản văn hóa đọc</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #f8f4ec;
+      --paper-card: #fffdf9;
+      --paper-muted: #efe8da;
+      --ink: #1f1b16;
+      --ink-2: #4f463b;
+      --ink-3: #837768;
+      --burgundy: #8c2f23;
+      --burgundy-dark: #6c2117;
+      --sage: #4a5d4e;
+      --sage-soft: #e6ece7;
+      --line: #ddd3c2;
+      --font-display: 'Newsreader', Georgia, serif;
+      --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Promo Bar */
+    .edition-bar {
+      border-bottom: 1px solid var(--line);
+      background: var(--paper-muted);
+      font-size: 12.5px;
+      color: var(--ink-2);
+      padding: 7px 0;
+    }
+
+    .edition-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Header */
+    header.site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(248, 244, 236, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 76px;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-seal {
+      width: 40px;
+      height: 40px;
+      border: 1.5px solid var(--burgundy);
+      color: var(--burgundy);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 20px;
+      background: var(--paper-card);
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--ink-3);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .nav-links a:hover {
+      color: var(--burgundy);
+    }
+
+    .cart-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      background: var(--ink);
+      color: var(--paper-card);
+      border: 0;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .cart-trigger:hover {
+      background: var(--burgundy);
+    }
+
+    .cart-badge {
+      font-family: var(--font-mono);
+      background: var(--burgundy);
+      color: #fff;
+      padding: 1px 7px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+
+    /* Editorial Hero */
+    .hero {
+      padding: 56px 0 64px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .issue-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--burgundy);
+      border-bottom: 1.5px solid var(--burgundy);
+      padding-bottom: 3px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 4.8vw, 56px);
+      line-height: 1.06;
+      font-weight: 600;
+      margin: 0 0 18px;
+      letter-spacing: -0.02em;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--burgundy);
+      font-weight: 500;
+    }
+
+    .hero-lead {
+      font-size: 16px;
+      color: var(--ink-2);
+      max-width: 520px;
+      margin: 0 0 28px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: var(--burgundy);
+      color: #fff;
+      border: 1px solid var(--burgundy);
+      padding: 12px 22px;
+      border-radius: 4px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: var(--burgundy-dark);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 12px 22px;
+      border-radius: 4px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--ink);
+    }
+
+    /* Sculpted Book Stack Showcase */
+    .shelf-stage {
+      background: var(--paper-muted);
+      border: 1px solid var(--line);
+      padding: 32px 26px 26px;
+      border-radius: 6px;
+      position: relative;
+    }
+
+    .shelf-caption {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .book-trio {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      align-items: end;
+    }
+
+    .cover-3d {
+      border-radius: 3px 6px 6px 3px;
+      padding: 18px 14px;
+      color: #fffdf9;
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: -6px 8px 18px rgba(31, 27, 22, 0.22);
+      border-left: 7px solid rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .cover-3d:hover {
+      transform: translateY(-6px);
+    }
+
+    .cover-3d .c-cat {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    .cover-3d .c-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      line-height: 1.22;
+      font-weight: 600;
+      margin: 10px 0 8px;
+    }
+
+    .cover-3d .c-author {
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    /* Catalog */
+    section {
+      padding: 60px 0;
+    }
+
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 24px;
+    }
+
+    h2 {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3vw, 38px);
+      font-weight: 600;
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      padding: 7px 14px;
+      border-radius: 4px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .tab.active,
+    .tab:hover {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+
+    .right-tools {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .right-tools input,
+    .right-tools select {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      background: var(--paper-card);
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    .book-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    .book-card {
+      background: var(--paper-card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .book-card:hover {
+      border-color: var(--burgundy);
+      box-shadow: 0 14px 30px -20px rgba(31, 27, 22, 0.3);
+    }
+
+    .book-thumb {
+      height: 162px;
+      border-radius: 3px 6px 6px 3px;
+      border-left: 6px solid rgba(0, 0, 0, 0.22);
+      padding: 16px 14px;
+      color: #fffdf9;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .book-thumb .bt-genre {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.85;
+    }
+
+    .book-thumb .bt-title {
+      font-family: var(--font-display);
+      font-size: 17px;
+      line-height: 1.24;
+      font-weight: 600;
+    }
+
+    .book-meta {
+      flex: 1;
+    }
+
+    .book-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+
+    .book-author {
+      font-size: 13px;
+      color: var(--ink-3);
+      margin-bottom: 8px;
+    }
+
+    .book-price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-family: var(--font-mono);
+    }
+
+    .price-now {
+      font-weight: 600;
+      font-size: 16px;
+      color: var(--burgundy);
+    }
+
+    .price-old {
+      font-size: 12.5px;
+      color: var(--ink-3);
+      text-decoration: line-through;
+    }
+
+    .book-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-sm {
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .btn-sm:hover {
+      border-color: var(--ink);
+    }
+
+    .btn-sm.add {
+      background: var(--burgundy);
+      border-color: var(--burgundy);
+      color: #fff;
+    }
+
+    .btn-sm.add:hover {
+      background: var(--burgundy-dark);
+    }
+
+    /* Policy & Club band */
+    .policy-band {
+      background: var(--sage-soft);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .policy-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .shelf-photo {
+      width: 100%;
+      height: 138px;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 18px;
+      border: 1px solid var(--line);
+    }
+
+    .shelf-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .policy-card {
+      background: var(--paper-card);
+      border: 1px solid var(--line);
+      padding: 22px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .policy-photo {
+      width: 100%;
+      height: 148px;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
+    }
+
+    .policy-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .policy-card h3 {
+      font-family: var(--font-display);
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    .policy-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+
+    footer {
+      background: var(--ink);
+      color: #ded6c8;
+      padding: 44px 0 30px;
+      font-size: 13.5px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 28px;
+    }
+
+    footer h4 {
+      color: #fffdf9;
+      margin: 0 0 10px;
+    }
+
+    /* Modal & Drawer */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 27, 22, 0.55);
+      display: none;
+      z-index: 60;
+    }
+
+    .overlay.open {
+      display: block;
+    }
+
+    .modal-center {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(560px, calc(100vw - 32px));
+      background: var(--paper-card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 28px;
+      z-index: 65;
+      display: none;
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.28);
+    }
+
+    .modal-center.open {
+      display: block;
+    }
+
+    .excerpt-quote {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 17px;
+      line-height: 1.65;
+      background: var(--paper);
+      border-left: 3px solid var(--burgundy);
+      padding: 16px 18px;
+      margin: 16px 0;
+      color: var(--ink-2);
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: min(410px, 100vw);
+      background: var(--paper-card);
+      border-left: 1px solid var(--line);
+      z-index: 70;
+      transform: translateX(100%);
+      transition: transform 0.24s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ship-meter {
+      padding: 12px 22px;
+      background: var(--paper-muted);
+      font-size: 13px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .ship-track {
+      height: 6px;
+      background: var(--line);
+      border-radius: 99px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .ship-fill {
+      height: 100%;
+      background: var(--sage);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow: auto;
+      padding: 18px 22px;
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .cart-row {
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .qty-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty-box button {
+      width: 26px;
+      height: 26px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      cursor: pointer;
+    }
+
+    .drawer-foot {
+      padding: 18px 22px;
+      border-top: 1px solid var(--line);
+      background: var(--paper);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      background: var(--ink);
+      color: var(--paper-card);
+      padding: 14px 18px;
+      border-radius: 4px;
+      font-size: 13.5px;
+      display: none;
+      z-index: 80;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    @media (max-width: 1000px) {
+      .book-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .hero-grid,
+      .policy-grid,
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+
+      .book-grid,
+      .book-trio {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="edition-bar">
+    <div class="wrap edition-inner">
+      <span><strong>Nhà Sách Trí Việt</strong> · Số phát hành Mùa Đông 2026 · Miễn phí vận chuyển đơn từ 250.000đ</span>
+      <span>Mở cửa: 08:00 – 21:30 mỗi ngày · 92 Đinh Lễ &amp; 215 Nguyễn Văn Cừ</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap nav-row">
+      <a class="brand" href="#">
+        <div class="brand-seal">TV</div>
+        <div>
+          <div class="brand-title">Nhà Sách Trí Việt</div>
+          <div class="brand-sub">Ấn phẩm &amp; Văn hóa đọc</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#tu-sach">Tủ sách chọn lọc</a>
+        <a href="#chinh-sach">Giao nhận &amp; Đổi trả</a>
+      </nav>
+
+      <button class="cart-trigger" type="button" id="open-cart">
+        Giỏ sách <span class="cart-badge" id="cart-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="issue-tag">TUYỂN TẬP ĐỌC CHẬM · THÁNG 12/2026</div>
+          <h1>Những cuốn sách <em>đáng giữ trên kệ</em> suốt nhiều năm.</h1>
+          <p class="hero-lead">
+            Sách bản quyền in giấy ngà chống lóa, chọn lọc kỹ qua 5 chủ đề: Văn học, Kinh tế, Tâm lý, Công nghệ và
+            Thiếu nhi. Đóng gói 3 lớp chống quăn góc trước khi giao toàn quốc.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#tu-sach">Khám phá tủ sách</a>
+            <button class="btn-ghost" type="button" id="btn-featured-read">Đọc thử ấn bản nổi bật</button>
+          </div>
+        </div>
+
+        <div class="shelf-stage">
+          <div class="shelf-caption">
+            <span>Gợi ý của biên tập viên</span>
+            <span>Bấm để đọc trích đoạn</span>
+          </div>
+          <div class="shelf-photo">
+            <img src="assets/triviet/hero-bookstore.jpg" alt="Không gian kệ sách gỗ tại Nhà Sách Trí Việt"
+              loading="eager" />
+          </div>
+          <div class="book-trio">
+            <div class="cover-3d" style="background:#8c2f23; min-height:232px" data-read-id="b1">
+              <div class="c-cat">KINH TẾ · QUẢN TRỊ</div>
+              <div>
+                <div class="c-title">Nghệ Thuật Vận Hành Tinh Gọn</div>
+                <div class="c-author">Trần Quốc Bảo</div>
+              </div>
+            </div>
+            <div class="cover-3d" style="background:#264653; min-height:208px" data-read-id="b2">
+              <div class="c-cat">VĂN HỌC</div>
+              <div>
+                <div class="c-title">Mùa Gió Chướng Qua Phố Cổ</div>
+                <div class="c-author">Nguyễn Ngọc Mai</div>
+              </div>
+            </div>
+            <div class="cover-3d" style="background:#4a5d4e; min-height:220px" data-read-id="b3">
+              <div class="c-cat">CÔNG NGHỆ</div>
+              <div>
+                <div class="c-title">Kiến Trúc Hệ Thống Dữ Liệu Lớn</div>
+                <div class="c-author">Martin Kleppmann</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tu-sach">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>Tủ sách Trí Việt</h2>
+          <span style="color:var(--ink-3); font-size:14px">Bấm <strong>Đọc thử</strong> để xem trích đoạn &amp; thông số
+            xuất bản</span>
+        </div>
+
+        <div class="controls">
+          <div class="tabs" id="genre-tabs">
+            <button class="tab active" type="button" data-genre="all">Tất cả</button>
+            <button class="tab" type="button" data-genre="Văn học">Văn học</button>
+            <button class="tab" type="button" data-genre="Kinh tế & Quản trị">Kinh tế &amp; Quản trị</button>
+            <button class="tab" type="button" data-genre="Tâm lý & Đời sống">Tâm lý &amp; Đời sống</button>
+            <button class="tab" type="button" data-genre="Công nghệ">Công nghệ</button>
+            <button class="tab" type="button" data-genre="Thiếu nhi">Thiếu nhi</button>
+          </div>
+
+          <div class="right-tools">
+            <input type="search" id="book-search" placeholder="Tìm tên sách hoặc tác giả..." />
+            <select id="book-sort">
+              <option value="featured">Nổi bật</option>
+              <option value="price-asc">Giá thấp đến cao</option>
+              <option value="price-desc">Giá cao đến thấp</option>
+              <option value="newest">Mới phát hành</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="book-grid" id="book-grid"></div>
+      </div>
+    </section>
+
+    <section id="chinh-sach" class="policy-band">
+      <div class="wrap policy-grid">
+        <div class="policy-card">
+          <div class="policy-photo">
+            <img src="assets/triviet/hero-bookstore.jpg" alt="Kệ sách bản quyền đóng gói cẩn thận tại Nhà Sách Trí Việt"
+              loading="lazy" />
+          </div>
+          <h3>Đóng gói 3 lớp chống ẩm</h3>
+          <p>Mỗi cuốn sách đều bọc màng co, chèn bìa carton cứng 2 đầu để giữ nguyên gáy sách khi giao xa.</p>
+        </div>
+        <div class="policy-card">
+          <div class="policy-photo">
+            <img src="assets/triviet/book-stack.jpg" alt="Sách bìa cứng chọn lọc kiểm tra chất lượng trước khi giao"
+              loading="lazy" />
+          </div>
+          <h3>Đổi mới trong 14 ngày</h3>
+          <p>Đổi ngay bản mới hoặc hoàn tiền 100% nếu sách gặp lỗi in ấn, thiếu trang hoặc móp góc vận chuyển.</p>
+        </div>
+        <div class="policy-card">
+          <div class="policy-photo">
+            <img src="assets/triviet/reading-table.jpg" alt="Bàn đọc sách, ghi chú và cà phê cuối tuần cùng Trí Việt"
+              loading="lazy" />
+          </div>
+          <h3>Câu lạc bộ bạn đọc</h3>
+          <p>Tích 5% giá trị đơn vào thẻ thành viên Trí Việt và nhận thư điểm sách mới vào sáng Thứ Bảy hàng tuần.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-grid">
+      <div>
+        <div class="brand-title" style="color:#fffdf9; margin-bottom:8px">Nhà Sách Trí Việt</div>
+        <p style="margin:0; max-width:360px">Chuyên phát hành sách bản quyền tiếng Việt &amp; ngoại văn chọn lọc từ năm
+          2014.</p>
+      </div>
+      <div>
+        <h4>Hệ thống cửa hàng</h4>
+        <div>CS1: 92 Đinh Lễ, Hoàn Kiếm, Hà Nội</div>
+        <div>CS2: 215 Nguyễn Văn Cừ, Q.5, TP.HCM</div>
+      </div>
+      <div>
+        <h4>Hỗ trợ bạn đọc</h4>
+        <div>Hotline: 1900 5454</div>
+        <div>Email: bandoc@trivietbooks.vn</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal đọc thử -->
+  <div class="overlay" id="overlay"></div>
+  <div class="modal-center" id="excerpt-modal" role="dialog" aria-modal="true">
+    <div style="display:flex; justify-content:space-between; align-items:start; gap:12px">
+      <div>
+        <div id="m-genre" style="font-family:var(--font-mono); font-size:11px; color:var(--burgundy)"></div>
+        <h3 id="m-title" style="font-family:var(--font-display); font-size:26px; margin:4px 0"></h3>
+        <div id="m-author" style="font-size:13.5px; color:var(--ink-3)"></div>
+      </div>
+      <button type="button" id="close-excerpt"
+        style="border:1px solid var(--line); background:var(--paper); width:34px; height:34px; cursor:pointer">&times;</button>
+    </div>
+    <blockquote class="excerpt-quote" id="m-excerpt"></blockquote>
+    <div id="m-specs" style="font-family:var(--font-mono); font-size:12px; color:var(--ink-3); margin-bottom:18px">
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center">
+      <span id="m-price"
+        style="font-family:var(--font-mono); font-size:20px; font-weight:600; color:var(--burgundy)"></span>
+      <button class="btn-primary" type="button" id="m-add-cart">Thêm vào giỏ sách</button>
+    </div>
+  </div>
+
+  <!-- Giỏ sách -->
+  <aside class="drawer" id="cart-drawer" aria-label="Giỏ sách">
+    <div class="drawer-head">
+      <strong style="font-family:var(--font-display); font-size:22px">Giỏ sách của bạn</strong>
+      <button type="button" id="close-cart"
+        style="border:1px solid var(--line); background:var(--paper); width:32px; height:32px; cursor:pointer">&times;</button>
+    </div>
+    <div class="ship-meter">
+      <div id="ship-text">Thêm 250.000đ để được miễn phí vận chuyển</div>
+      <div class="ship-track">
+        <div class="ship-fill" id="ship-fill"></div>
+      </div>
+    </div>
+    <div class="drawer-body" id="cart-items"></div>
+    <div class="drawer-foot">
+      <div style="display:flex; justify-content:space-between; margin-bottom:14px; font-weight:600">
+        <span>Tạm tính</span>
+        <span id="cart-total" style="font-family:var(--font-mono); color:var(--burgundy); font-size:18px">0đ</span>
+      </div>
+      <button class="btn-primary" type="button" id="checkout-btn" style="width:100%">Đặt mua ngay</button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const BOOKS = [
+        { id: 'b1', title: 'Nghệ Thuật Vận Hành Tinh Gọn', author: 'Trần Quốc Bảo', genre: 'Kinh tế & Quản trị', price: 165000, oldPrice: 198000, color: '#8c2f23', pages: 312, nxb: 'NXB Thế Giới', isbn: '978-604-77-1102', isNew: true, excerpt: '“Một đội ngũ giỏi không đo bằng số cuộc họp mỗi tuần, mà bằng việc mỗi thành viên biết rõ quyết định nào mình được tự quyền chốt trong 5 phút.”' },
+        { id: 'b2', title: 'Mùa Gió Chướng Qua Phố Cổ', author: 'Nguyễn Ngọc Mai', genre: 'Văn học', price: 118000, oldPrice: 140000, color: '#264653', pages: 248, nxb: 'NXB Hội Nhà Văn', isbn: '978-604-53-8910', isNew: true, excerpt: '“Tháng chạp năm ấy, mùi quế hồi từ hiệu thuốc bắc đầu ngõ vẫn thơm suốt buổi chiều có gió bấc lùa qua mái ngói âm dương.”' },
+        { id: 'b3', title: 'Kiến Trúc Hệ Thống Dữ Liệu Lớn', author: 'Martin Kleppmann', genre: 'Công nghệ', price: 345000, oldPrice: 390000, color: '#4a5d4e', pages: 614, nxb: 'NXB Bách Khoa', isbn: '978-604-95-4411', isNew: false, excerpt: '“Độ tin cậy không có nghĩa là phần cứng không bao giờ hỏng — mà là hệ thống vẫn phục vụ đúng khi một nút vừa sập giữa giờ cao điểm.”' },
+        { id: 'b4', title: 'Tĩnh Lặng Giữa Nhịp Sống Nhanh', author: 'Lê Minh Phương', genre: 'Tâm lý & Đời sống', price: 132000, oldPrice: 155000, color: '#6b4c3b', pages: 224, nxb: 'NXB Phụ Nữ', isbn: '978-604-56-3120', isNew: false, excerpt: '“Dành hai mươi phút buổi sáng không mở thông báo điện thoại là cách đơn giản nhất để trả lại chủ quyền cho sự chú ý của chính mình.”' },
+        { id: 'b5', title: 'Khu Rừng Bí Mật Của Sóc Nâu', author: 'Hoàng Lan Anh', genre: 'Thiếu nhi', price: 89000, oldPrice: 105000, color: '#a25f2a', pages: 128, nxb: 'NXB Kim Đồng', isbn: '978-604-21-7789', isNew: true, excerpt: '“Chiếc bản đồ vẽ trên vỏ cây sồi chỉ hiện mực vàng khi ánh nắng xiên qua tán lá lúc bốn giờ chiều.”' },
+        { id: 'b6', title: 'Tài Chính Cá Nhân Cho Người Đi Làm', author: 'Đặng Hoàng Nam', genre: 'Kinh tế & Quản trị', price: 149000, oldPrice: 175000, color: '#3b4d63', pages: 276, nxb: 'NXB Kinh Tế', isbn: '978-604-91-2240', isNew: false, excerpt: '“Quỹ dự phòng sáu tháng chi tiêu thiết yếu là nền móng đầu tiên trước khi nghĩ tới bất kỳ kênh đầu tư sinh lời nào.”' },
+        { id: 'b7', title: 'Thiết Kế Giao Diện Bền Vững', author: 'Vũ Thành Công', genre: 'Công nghệ', price: 215000, oldPrice: 250000, color: '#3c5a53', pages: 340, nxb: 'NXB Thông Tin', isbn: '978-604-80-6631', isNew: true, excerpt: '“Khoảng trắng tốt không phải phần bị bỏ trống; đó là nhịp thở giúp mắt người đọc nhận ra đâu là thông tin quan trọng nhất.”' },
+        { id: 'b8', title: 'Những Bức Thư Chưa Kịp Gửi', author: 'Trương Gia Hân', genre: 'Văn học', price: 125000, oldPrice: 145000, color: '#7a3b46', pages: 260, nxb: 'NXB Trẻ', isbn: '978-604-12-9904', isNew: false, excerpt: '“Có những điều ta chỉ viết ra được thật lòng nhất khi biết chắc lá thư ấy nằm yên trong ngăn kéo gỗ.”' }
+      ];
+
+      let activeGenre = 'all';
+      let searchText = '';
+      let sortBy = 'featured';
+      let currentBook = null;
+      const cart = [];
+
+      const fmt = (n) => n.toLocaleString('vi-VN') + 'đ';
+      const grid = document.getElementById('book-grid');
+      const overlay = document.getElementById('overlay');
+      const modal = document.getElementById('excerpt-modal');
+      const drawer = document.getElementById('cart-drawer');
+      const toast = document.getElementById('toast');
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => toast.classList.remove('show'), 3600);
+      }
+
+      function renderBooks() {
+        const q = searchText.trim().toLowerCase();
+        let list = BOOKS.filter((b) => {
+          const okG = activeGenre === 'all' || b.genre === activeGenre;
+          const okQ = !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
+          return okG && okQ;
+        });
+
+        if (sortBy === 'price-asc') list.sort((a, b) => a.price - b.price);
+        if (sortBy === 'price-desc') list.sort((a, b) => b.price - a.price);
+        if (sortBy === 'newest') list.sort((a, b) => Number(b.isNew) - Number(a.isNew));
+
+        if (!list.length) {
+          grid.innerHTML = '<div style="grid-column:1/-1; padding:32px; text-align:center; border:1px solid var(--line); background:var(--paper-card)">Không tìm thấy cuốn sách phù hợp. Bạn có thể hỏi trợ lý sách ở góc phải bên dưới.</div>';
+          return;
+        }
+
+        grid.innerHTML = list.map((b) => `
+          <article class="book-card">
+            <div class="book-thumb" style="background:${b.color}">
+              <div class="bt-genre">${b.genre}</div>
+              <div class="bt-title">${b.title}</div>
+            </div>
+            <div class="book-meta">
+              <div class="book-title">${b.title}</div>
+              <div class="book-author">${b.author}</div>
+              <div class="book-price-row">
+                <span class="price-now">${fmt(b.price)}</span>
+                <span class="price-old">${fmt(b.oldPrice)}</span>
+              </div>
+            </div>
+            <div class="book-actions">
+              <button class="btn-sm" type="button" data-read-id="${b.id}">Đọc thử</button>
+              <button class="btn-sm add" type="button" data-add-id="${b.id}">+ Giỏ sách</button>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      function openExcerpt(id) {
+        const b = BOOKS.find((x) => x.id === id);
+        if (!b) return;
+        currentBook = b;
+        document.getElementById('m-genre').textContent = `${b.genre.toUpperCase()} · ${b.nxb}`;
+        document.getElementById('m-title').textContent = b.title;
+        document.getElementById('m-author').textContent = 'Tác giả: ' + b.author;
+        document.getElementById('m-excerpt').textContent = b.excerpt;
+        document.getElementById('m-specs').textContent = `ISBN: ${b.isbn} · ${b.pages} trang · Khổ 14 x 20.5 cm`;
+        document.getElementById('m-price').textContent = fmt(b.price);
+        overlay.classList.add('open');
+        modal.classList.add('open');
+      }
+
+      function addToCart(id) {
+        const b = BOOKS.find((x) => x.id === id);
+        if (!b) return;
+        const found = cart.find((c) => c.id === id);
+        if (found) found.qty += 1;
+        else cart.push({ ...b, qty: 1 });
+        renderCart();
+        showToast(`Đã thêm "${b.title}" vào giỏ sách.`);
+      }
+
+      function renderCart() {
+        const totalQty = cart.reduce((s, c) => s + c.qty, 0);
+        const totalAmt = cart.reduce((s, c) => s + c.qty * c.price, 0);
+        document.getElementById('cart-count').textContent = totalQty;
+        document.getElementById('cart-total').textContent = fmt(totalAmt);
+
+        const pct = Math.min(100, Math.round((totalAmt / 250000) * 100));
+        document.getElementById('ship-fill').style.width = pct + '%';
+        document.getElementById('ship-text').textContent = totalAmt >= 250000
+          ? 'Đơn hàng đã đủ điều kiện miễn phí vận chuyển toàn quốc.'
+          : `Mua thêm ${fmt(250000 - totalAmt)} để được miễn phí vận chuyển.`;
+
+        const body = document.getElementById('cart-items');
+        if (!cart.length) {
+          body.innerHTML = '<div style="color:var(--ink-3); text-align:center; padding:32px 0">Giỏ sách đang trống.</div>';
+          return;
+        }
+        body.innerHTML = cart.map((c) => `
+          <div class="cart-row">
+            <div>
+              <div style="font-weight:600; font-size:14px">${c.title}</div>
+              <div style="font-family:var(--font-mono); font-size:12.5px; color:var(--burgundy)">${fmt(c.price)}</div>
+            </div>
+            <div class="qty-box">
+              <button type="button" data-qty-id="${c.id}" data-d="-1">−</button>
+              <span>${c.qty}</span>
+              <button type="button" data-qty-id="${c.id}" data-d="1">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function closeOverlays() {
+        overlay.classList.remove('open');
+        modal.classList.remove('open');
+        drawer.classList.remove('open');
+      }
+
+      document.getElementById('genre-tabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.tab');
+        if (!btn) return;
+        activeGenre = btn.dataset.genre;
+        document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === btn));
+        renderBooks();
+      });
+
+      document.getElementById('book-search').addEventListener('input', (e) => {
+        searchText = e.target.value;
+        renderBooks();
+      });
+
+      document.getElementById('book-sort').addEventListener('change', (e) => {
+        sortBy = e.target.value;
+        renderBooks();
+      });
+
+      document.addEventListener('click', (e) => {
+        const r = e.target.closest('[data-read-id]');
+        if (r) return openExcerpt(r.dataset.readId);
+        const a = e.target.closest('[data-add-id]');
+        if (a) return addToCart(a.dataset.addId);
+        const q = e.target.closest('[data-qty-id]');
+        if (q) {
+          const item = cart.find((c) => c.id === q.dataset.qtyId);
+          if (!item) return;
+          item.qty += Number(q.dataset.d);
+          if (item.qty <= 0) cart.splice(cart.indexOf(item), 1);
+          renderCart();
+        }
+      });
+
+      document.getElementById('btn-featured-read').addEventListener('click', () => openExcerpt('b1'));
+      document.getElementById('m-add-cart').addEventListener('click', () => {
+        if (!currentBook) return;
+        addToCart(currentBook.id);
+        closeOverlays();
+      });
+      document.getElementById('open-cart').addEventListener('click', () => {
+        overlay.classList.add('open');
+        drawer.classList.add('open');
+      });
+      document.getElementById('close-cart').addEventListener('click', closeOverlays);
+      document.getElementById('close-excerpt').addEventListener('click', closeOverlays);
+      overlay.addEventListener('click', closeOverlays);
+
+      document.getElementById('checkout-btn').addEventListener('click', () => {
+        if (!cart.length) return showToast('Vui lòng chọn ít nhất 1 cuốn sách.');
+        const code = 'TV-' + String(Math.floor(10000 + Math.random() * 89999));
+        cart.length = 0;
+        renderCart();
+        closeOverlays();
+        showToast(`Đã tạo đơn sách ${code}. Trí Việt sẽ xác nhận qua tin nhắn hoặc hotline.`);
+      });
+
+      renderBooks();
+      renderCart();
+    })();
+  </script>
+
+  <!-- Ma nhung widget that cho "Nha Sach Tri Viet" — tro toi mien con HTTPS cua nen tang -->
+<script src="https://widget.crmai.id.vn/widget.js" data-widget-key="wk_f4d72759598728560b48580d69418279" data-api-url="https://api.crmai.id.vn" async></script>
+</body>
+
+</html>

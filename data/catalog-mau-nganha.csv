@@ -1,0 +1,9 @@
+sku,name,item_type,unit,unit_price_vnd,stock_qty
+ML-INV-15,Máy lạnh Inverter 1.5HP,GOODS,Bộ,11500000,12
+ML-INV-20,Máy lạnh Inverter 2.0HP,GOODS,Bộ,15900000,6
+TL-450L,Tủ lạnh Inverter 450L,GOODS,Chiếc,13400000,5
+MG-10KG,Máy giặt lồng ngang 10kg,GOODS,Chiếc,9800000,8
+QD-MINI,Quạt điều hòa mini,GOODS,Chiếc,1500000,0
+LAP-01,Gói công lắp đặt & vật tư ống đồng,SERVICE,Gói,850000,
+BH-MR24,Gói bảo hành mở rộng 24 tháng,SERVICE,Gói,1200000,
+VS-ML01,Dịch vụ vệ sinh & bảo dưỡng máy lạnh,SERVICE,Lần,250000,

@@ -1,0 +1,74 @@
+# Deploy tu dong len AWS EC2 (CI/CD Muc A)
+#
+# Nguyen tac bao mat: bi mat cua app (.env, docker-compose.override.yml) nam yen
+# tren EC2, KHONG bao gio day len GitHub. Workflow nay chi can khoa SSH de dang
+# nhap vao may chu roi build lai bang docker compose.
+#
+# Can them 2 secret trong GitHub (Settings > Secrets and variables > Actions):
+#   EC2_SSH_KEY  = toan bo noi dung file khoa rieng crm-key.pem
+#   EC2_HOST     = dia chi IP cua EC2 (vi du 3.26.189.8)
+
+name: Deploy len AWS
+
+on:
+  # Nut bam chay tay trong tab Actions
+  workflow_dispatch:
+  # Tu dong chay khi code len nhanh main (ban sach, da qua develop)
+  push:
+    branches:
+      - main
+
+# Khong cho hai lan deploy chay chong len nhau
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lay ma nguon
+        uses: actions/checkout@v4
+
+      - name: Chuan bi khoa SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.EC2_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Dong bo ma nguon len EC2 (giu .env + override rieng cua may chu)
+        run: |
+          rsync -az --rsh="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            --exclude='.git' \
+            --exclude='*/node_modules' \
+            --exclude='*/target' \
+            --exclude='*/dist' \
+            --exclude='*/__pycache__' \
+            --exclude='.env' \
+            --exclude='ai-service/.env' \
+            --exclude='docker-compose.override.yml' \
+            --exclude='reports' \
+            --exclude='mobile-app' \
+            --exclude='docs' \
+            --exclude='artifacts' \
+            --exclude='notebooks' \
+            --exclude='data' \
+            ./ ubuntu@"${{ secrets.EC2_HOST }}":/home/ubuntu/crm/
+
+      - name: Build + khoi dong lai tren EC2
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no ubuntu@"${{ secrets.EC2_HOST }}" '
+            set -e
+            cd ~/crm
+            sudo docker compose up -d --build
+            sleep 25
+            echo "--- trang thai container ---"
+            sudo docker compose ps
+          '
+
+      - name: Kiem tra suc khoe
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no ubuntu@"${{ secrets.EC2_HOST }}" '
+            curl -sf http://localhost:5173 >/dev/null && echo "web-dashboard OK" || (echo "web-dashboard LOI" && exit 1)
+          '
