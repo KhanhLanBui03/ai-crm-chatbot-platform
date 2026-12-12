@@ -7,10 +7,14 @@ import com.thesis.crm.platform.service.EmailService;
 import com.thesis.crm.sales.aftersale.AfterSaleDtos.CreateTicketRequest;
 import com.thesis.crm.sales.aftersale.AfterSaleDtos.OrderDetail;
 import com.thesis.crm.sales.aftersale.AfterSaleDtos.OrderDto;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.thesis.crm.sales.aftersale.AfterSaleDtos.SendOrderEmailResponse;
 import com.thesis.crm.sales.aftersale.AfterSaleDtos.TicketDto;
 import com.thesis.crm.sales.aftersale.AfterSaleDtos.UpdateOrderRequest;
 import com.thesis.crm.sales.aftersale.AfterSaleDtos.UpdateTicketRequest;
+import com.thesis.crm.sales.catalog.CatalogDtos.CatalogItemDto;
+import com.thesis.crm.sales.catalog.CatalogRepository;
 import com.thesis.crm.sales.lead.LeadService.Actor;
 import com.thesis.crm.security.TenantTransactionScope;
 import java.math.BigDecimal;
@@ -43,6 +47,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AfterSaleService {
 
+    private static final Logger log = LoggerFactory.getLogger(AfterSaleService.class);
+
     static final Set<String> TICKET_TYPES = Set.of("AFTER_SALES", "WARRANTY", "RETURN", "COMPLAINT", "OTHER");
     static final Set<String> TICKET_STATUSES = Set.of("OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED");
     static final Set<String> PRIORITIES = Set.of("LOW", "NORMAL", "HIGH");
@@ -61,13 +67,15 @@ public class AfterSaleService {
     private final TenantTransactionScope scope;
     private final RealtimeHub realtimeHub;
     private final EmailService emailService;
+    private final CatalogRepository catalog;
 
     public AfterSaleService(AfterSaleRepository repo, TenantTransactionScope scope,
-                            RealtimeHub realtimeHub, EmailService emailService) {
+                            RealtimeHub realtimeHub, EmailService emailService, CatalogRepository catalog) {
         this.repo = repo;
         this.scope = scope;
         this.realtimeHub = realtimeHub;
         this.emailService = emailService;
+        this.catalog = catalog;
     }
 
     // ── sinh tự động khi deal Thắng ─────────────────────────────────────────────
@@ -88,12 +96,55 @@ public class AfterSaleService {
         if (tongHangMuc > 0) {
             repo.setOrderTotal(tenantId, orderId.get(), tongHangMuc);
         }
+        adjustInventoryForOrder(tenantId, orderId.get(), -1);
         UUID phuTrach = ownerUserId != null ? ownerUserId : actorUserId;
         repo.insertTicket(tenantId, orderId.get(), contactId, maPhieu(), "AFTER_SALES",
                 "Chăm sóc sau bán đơn " + code,
                 "Gọi hỏi thăm khách sau khi giao đơn \"" + dealTitle
                         + "\", xác nhận đã nhận đủ hàng, mức độ hài lòng và nhu cầu bảo hành.",
                 "NORMAL", phuTrach, Instant.now().plus(Duration.ofDays(7)), "AUTO", actorUserId);
+
+        // Chốt Thắng xong thì tự gửi email xác nhận đơn cho khách — dùng lại đúng mẫu thư của nút gửi tay.
+        guiEmailXacNhanTuDong(tenantId, orderId.get(), contactId, actorUserId);
+    }
+
+    /**
+     * Tự gửi email xác nhận đơn ngay khi deal chốt Thắng. Chạy trong transaction của
+     * {@code DealService.moveStage} nên chỉ đọc/ghi trong tenant đang mở.
+     *
+     * <p>Không được làm hỏng việc chốt deal: khách chưa có email thì bỏ qua lặng lẽ, mọi lỗi đọc dữ
+     * liệu chỉ ghi log. Bản thân {@code guiXacNhanDonHang} là {@code @Async} và đã tự nuốt lỗi gửi thư.
+     */
+    private void guiEmailXacNhanTuDong(UUID tenantId, UUID orderId, UUID contactId, UUID actorUserId) {
+        try {
+            var emailOpt = repo.contactEmail(tenantId, contactId);
+            if (emailOpt.isEmpty()) {
+                log.info("ℹ️ Deal chốt Thắng nhưng khách (contact {}) chưa có email — bỏ qua gửi xác nhận đơn.",
+                        contactId);
+                return;
+            }
+            OrderDto order = repo.findOrder(tenantId, orderId).orElse(null);
+            if (order == null) {
+                return;
+            }
+            String email = emailOpt.get();
+            String tenCty = repo.tenantName(tenantId);
+            List<EmailService.OrderItemSummary> emailItems = repo.orderItems(tenantId, orderId).stream()
+                    .map(i -> new EmailService.OrderItemSummary(
+                            i.productName(), i.quantity(), i.unitPriceVnd(), i.lineTotalVnd()))
+                    .toList();
+
+            emailService.guiXacNhanDonHang(email, order.contactName(), tenCty, order.orderCode(),
+                    order.title(), order.totalVnd(), emailItems);
+
+            repo.insertEmailActivity(tenantId, contactId, order.dealId(),
+                    "Tự động gửi email xác nhận đơn " + order.orderCode(),
+                    "Deal chốt Thắng — hệ thống tự gửi email xác nhận đơn " + order.orderCode()
+                            + " tới " + email + ".",
+                    actorUserId);
+        } catch (Exception e) {
+            log.error("❌ Lỗi khi tự gửi email xác nhận đơn (order {}): {}", orderId, e.getMessage());
+        }
     }
 
     // ── đơn hàng ────────────────────────────────────────────────────────────────
@@ -135,7 +186,28 @@ public class AfterSaleService {
             throw invalid("NOTE_TOO_LONG", "Ghi chú tối đa 500 ký tự.");
         }
         repo.updateOrder(tenantId, orderId, status, note == null || note.isEmpty() ? null : note);
+        if (!"CANCELED".equals(cur.status()) && "CANCELED".equals(status)) {
+            adjustInventoryForOrder(tenantId, orderId, 1);
+        }
         return orderDetail(tenantId, orderId);
+    }
+
+    private void adjustInventoryForOrder(UUID tenantId, UUID orderId, int sign) {
+        for (Object[] row : repo.orderCatalogQuantities(tenantId, orderId)) {
+            UUID catalogItemId = (UUID) row[0];
+            int qty = ((Number) row[1]).intValue();
+            if (qty <= 0) continue;
+            catalog.findByIdForUpdate(tenantId, catalogItemId).ifPresent(item -> {
+                if (!item.trackInventory() || item.stockQty() == null) return;
+                int next = item.stockQty() + sign * qty;
+                if (next < 0) {
+                    throw new BusinessException(HttpStatus.CONFLICT, "INSUFFICIENT_STOCK",
+                            "Không đủ tồn kho cho \"" + item.name() + "\" (còn " + item.stockQty()
+                                    + ", cần " + qty + ").");
+                }
+                catalog.updateStock(tenantId, catalogItemId, next);
+            });
+        }
     }
 
     @Transactional
