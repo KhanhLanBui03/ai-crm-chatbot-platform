@@ -46,6 +46,7 @@ export const apiSlice = createApi({
     'Deal',
     'GiaiDoanDeal',
     'HoatDong',
+    'Catalog',
     // Phân tích
     'BaoCao',
     // Quản trị nền tảng (Admin Portal)

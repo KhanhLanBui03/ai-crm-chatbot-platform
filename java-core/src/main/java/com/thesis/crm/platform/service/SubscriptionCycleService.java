@@ -8,7 +8,7 @@ import com.thesis.crm.platform.repository.SubscriptionPlanRepository;
 import com.thesis.crm.platform.repository.TenantSubscriptionRepository;
 import com.thesis.crm.platform.repository.UsageRecordRepository;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,6 +40,8 @@ public class SubscriptionCycleService {
 
     /** Giá gói ghi theo tháng ({@code monthly_price_vnd}) nên chu kỳ trả phí là một tháng. */
     static final int SO_THANG_MOT_CHU_KY = 1;
+    /** Mốc chu kỳ tính theo giờ Việt Nam để cộng đúng tháng dương lịch. */
+    private static final ZoneId MUI_GIO_VN = ZoneId.of("Asia/Ho_Chi_Minh");
     /** Doanh nghiệp bỏ quên nhiều tháng: lăn bù trong MỘT lượt, nhưng có trần để một dòng hỏng không thành vòng lặp vô tận. */
     static final int SO_CHU_KY_BU_TOI_DA = 24;
     /** Trạng thái còn sống — chỉ những dòng này mới được xét lăn chu kỳ. */
@@ -114,7 +116,7 @@ public class SubscriptionCycleService {
         moi.setPlanId(ke.getId());
         moi.setStatus("ACTIVE");
         moi.setPeriodStart(batDau);
-        moi.setPeriodEnd(batDau.plus(SO_THANG_MOT_CHU_KY * 30L, ChronoUnit.DAYS));
+        moi.setPeriodEnd(hanChuKySau(batDau, SO_THANG_MOT_CHU_KY));
         moi.setAutoRenew(cu.isAutoRenew());
         moi.setChangedBy(cu.getChangedBy());
         moi.setCreatedAt(now);
@@ -126,6 +128,14 @@ public class SubscriptionCycleService {
         log.info("Doanh nghiệp tenantId={} mở chu kỳ mới {} → {}, gói {}", cu.getTenantId(),
                 daLuu.getPeriodStart(), daLuu.getPeriodEnd(), ke.getCode());
         return daLuu;
+    }
+
+    /**
+     * Hạn chu kỳ = cộng đúng số tháng DƯƠNG LỊCH (tính theo giờ Việt Nam), không phải "30 ngày × số tháng".
+     * Nhờ vậy chu kỳ bắt đầu 31/01 kết thúc 28/02 (hoặc 29/02 năm nhuận), không trôi lệch sang đầu tháng sau.
+     */
+    public static Instant hanChuKySau(Instant batDau, int soThang) {
+        return batDau.atZone(MUI_GIO_VN).plusMonths(soThang).toInstant();
     }
 
     /**

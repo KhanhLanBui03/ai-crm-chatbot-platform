@@ -8,6 +8,8 @@ import com.thesis.crm.common.exception.BusinessException;
 import com.thesis.crm.common.response.PageResponse;
 import com.thesis.crm.engagement.realtime.RealtimeHub;
 import com.thesis.crm.engagement.util.ContactNormalizer;
+import com.thesis.crm.sales.catalog.CatalogDtos.CatalogItemDto;
+import com.thesis.crm.sales.catalog.CatalogRepository;
 import com.thesis.crm.sales.deal.DealDtos.ConvertRequest;
 import com.thesis.crm.sales.deal.DealDtos.ConvertResult;
 import com.thesis.crm.sales.deal.DealDtos.DealDto;
@@ -86,9 +88,10 @@ public class LeadService {
     private final JdbcTemplate jdbc;
     private final DealService deals;
     private final RealtimeHub realtimeHub;
+    private final CatalogRepository catalog;
 
     public LeadService(LeadRepository repo, TenantTransactionScope scope, AuditLogWriter audit, ObjectMapper json,
-                       JdbcTemplate jdbc, DealService deals, RealtimeHub realtimeHub) {
+                       JdbcTemplate jdbc, DealService deals, RealtimeHub realtimeHub, CatalogRepository catalog) {
         this.repo = repo;
         this.scope = scope;
         this.audit = audit;
@@ -96,6 +99,7 @@ public class LeadService {
         this.jdbc = jdbc;
         this.deals = deals;
         this.realtimeHub = realtimeHub;
+        this.catalog = catalog;
     }
 
     // ── đọc ─────────────────────────────────────────────────────────────────────
@@ -378,9 +382,13 @@ public class LeadService {
         DealDto deal = deals.createFromLead(tenantId, actor, cur.contactId(), leadId, req.pipelineId(),
                 req.stageId(), title, req.amount(), req.expectedCloseDate(), source, owner);
         if (cur.interestedProduct() != null && !cur.interestedProduct().isBlank()) {
+            var match = catalog.findBestMatchByName(tenantId, cur.interestedProduct());
+            UUID catId = match.map(CatalogItemDto::id).orElse(null);
+            String itemName = match.map(CatalogItemDto::name).orElse(cur.interestedProduct());
             BigDecimal initPrice = req.amount() != null ? req.amount()
-                    : (cur.budgetMax() != null ? cur.budgetMax() : cur.budgetMin());
-            deals.seedInitialItem(tenantId, deal.id(), cur.interestedProduct(), initPrice);
+                    : match.map(m -> BigDecimal.valueOf(m.unitPriceVnd()))
+                            .orElse(cur.budgetMax() != null ? cur.budgetMax() : cur.budgetMin());
+            deals.seedInitialItem(tenantId, deal.id(), catId, itemName, initPrice);
         }
         repo.markConverted(tenantId, leadId, owner);
 

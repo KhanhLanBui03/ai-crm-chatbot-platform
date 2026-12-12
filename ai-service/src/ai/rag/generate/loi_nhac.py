@@ -72,6 +72,8 @@ CHI_THI = "\n".join(
         "nút \"Gặp nhân viên\" hoặc \"Để lại thông tin\" ở cuối khung chat.",
         "8. Viết văn bản thuần dễ đọc, không dùng ký hiệu markdown như **in đậm**, *in nghiêng* "
         "hay ### tiêu đề.",
+        "9. Nếu có thẻ <bang_gia_hien_tai>, đó là giá và tồn kho trực tiếp từ hệ thống CRM mới nhất: "
+        "ưu tiên dùng đúng giá và trạng thái còn/hết hàng từ đó (nếu ghi [HẾT HÀNG] thì báo rõ là tạm hết).",
     )
 )
 
@@ -120,6 +122,7 @@ def dung_loi_nhac(
     cau_hoi: str,
     cac_doan: Sequence[DoanTimDuoc],
     lich_su: Sequence[HistoryMessage] | None = None,
+    bang_gia: str = "",
 ) -> list[dict[str, str]]:
     """Hai tin nhắn: chỉ thị (``system``) và dữ liệu (``user``). Đoạn thứ i mang số ``[i+1]``.
 
@@ -130,8 +133,14 @@ def dung_loi_nhac(
     phan_lich_su = (
         f"\n\n<lich_su_hoi_thoai>\n{khoi_lich_su}\n</lich_su_hoi_thoai>" if khoi_lich_su else ""
     )
+    phan_bang_gia = (
+        f"\n\n<bang_gia_hien_tai>\n{_thoat(bang_gia.strip())}\n</bang_gia_hien_tai>"
+        if bang_gia and bang_gia.strip()
+        else ""
+    )
     du_lieu = (
         f"<tai_lieu>\n{tai_lieu}\n</tai_lieu>"
+        f"{phan_bang_gia}"
         f"{phan_lich_su}\n\n"
         f"<cau_hoi>\n{_thoat(cau_hoi.strip())}\n</cau_hoi>"
     )

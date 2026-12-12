@@ -198,7 +198,7 @@ async def run_turn(
         and classification.intent != "HANDOFF_HUMAN"
         and (classification.probabilities is None or (
             classification.probabilities.get("HANDOFF_HUMAN", 0.0) < 0.35
-            and classification.probabilities.get("GREETING", 0.0) < 0.45
+            and (so_tu >= 7 or classification.probabilities.get("GREETING", 0.0) < 0.45)
         ))
     ):
         decision = RouteDecision(

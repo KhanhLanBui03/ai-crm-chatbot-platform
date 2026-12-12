@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { useDanhSachDanhMucQuery } from '@/api/catalog'
 import { useChuyenLeadThanhDealMutation } from '@/api/sales'
 import { FormDialog } from '@/components/layout/FormDialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -38,18 +39,26 @@ export function ChuyenDealDialog({
 }) {
   const dieuHuong = useNavigate()
   const [chuyen, ketQua] = useChuyenLeadThanhDealMutation()
+  const { data: danhMuc } = useDanhSachDanhMucQuery({ status: 'ACTIVE', size: 200 }, { skip: !mo })
   const form = useForm<GiaTri>({ resolver: zodResolver(luocDo) })
 
   useEffect(() => {
     if (!mo) return
+    const q = (lead.interestedProduct ?? '').trim().toLowerCase()
+    const khop = q
+      ? danhMuc?.items.find((m) => {
+          const n = m.name.trim().toLowerCase()
+          return n === q || n.includes(q) || q.includes(n)
+        })
+      : undefined
     form.reset({
       title: lead.interestedProduct ? `${lead.contactName} – ${lead.interestedProduct}` : lead.contactName,
-      amount: lead.budgetMax ?? lead.budgetMin ?? null,
+      amount: lead.budgetMax ?? lead.budgetMin ?? khop?.unitPriceVnd ?? null,
       expectedCloseDate: '',
     })
     ketQua.reset()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mo])
+  }, [mo, danhMuc])
 
   return (
     <FormDialog

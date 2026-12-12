@@ -273,7 +273,7 @@ public class DealRepository {
     @SuppressWarnings("unchecked")
     public List<DealItemDto> listItems(UUID tenantId, UUID dealId) {
         List<Object[]> rows = em.createNativeQuery("""
-                SELECT id, deal_id, product_name, quantity, unit_price_vnd, line_total_vnd, note, created_at
+                SELECT id, deal_id, catalog_item_id, product_name, quantity, unit_price_vnd, line_total_vnd, note, created_at
                 FROM sales.deal_items
                 WHERE tenant_id = :t AND deal_id = :d
                 ORDER BY created_at ASC
@@ -285,24 +285,27 @@ public class DealRepository {
                 .map(r -> new DealItemDto(
                         (UUID) r[0],
                         (UUID) r[1],
-                        (String) r[2],
-                        ((Number) r[3]).intValue(),
-                        ((Number) r[4]).longValue(),
+                        (UUID) r[2],
+                        (String) r[3],
+                        ((Number) r[4]).intValue(),
                         ((Number) r[5]).longValue(),
-                        (String) r[6],
-                        r[7] instanceof Instant i ? i : ((java.sql.Timestamp) r[7]).toInstant()))
+                        ((Number) r[6]).longValue(),
+                        (String) r[7],
+                        r[8] instanceof Instant i ? i : ((java.sql.Timestamp) r[8]).toInstant()))
                 .toList();
     }
 
-    public UUID insertItem(UUID tenantId, UUID dealId, String productName, int quantity, long unitPriceVnd, String note) {
+    public UUID insertItem(UUID tenantId, UUID dealId, UUID catalogItemId, String productName, int quantity,
+                           long unitPriceVnd, String note) {
         UUID id = UUID.randomUUID();
         em.createNativeQuery("""
-                INSERT INTO sales.deal_items (id, tenant_id, deal_id, product_name, quantity, unit_price_vnd, note)
-                VALUES (:id, :t, :d, :name, :qty, :price, :note)
+                INSERT INTO sales.deal_items (id, tenant_id, deal_id, catalog_item_id, product_name, quantity, unit_price_vnd, note)
+                VALUES (:id, :t, :d, :cat, :name, :qty, :price, :note)
                 """)
                 .setParameter("id", id)
                 .setParameter("t", tenantId)
                 .setParameter("d", dealId)
+                .setParameter("cat", catalogItemId)
                 .setParameter("name", productName)
                 .setParameter("qty", quantity)
                 .setParameter("price", unitPriceVnd)
@@ -310,6 +313,10 @@ public class DealRepository {
                 .executeUpdate();
         recalcAmount(tenantId, dealId);
         return id;
+    }
+
+    public UUID insertItem(UUID tenantId, UUID dealId, String productName, int quantity, long unitPriceVnd, String note) {
+        return insertItem(tenantId, dealId, null, productName, quantity, unitPriceVnd, note);
     }
 
     public boolean deleteItem(UUID tenantId, UUID dealId, UUID itemId) {
