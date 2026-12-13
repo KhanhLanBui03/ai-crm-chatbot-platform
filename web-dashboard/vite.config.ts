@@ -22,6 +22,13 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       host: true, // cần thiết khi chạy trong Docker
+      // Widget nhúng trên website doanh nghiệp (tên miền KHÁC) gọi API cross-origin → trình duyệt
+      // gửi preflight OPTIONS trước. Mặc định Vite bật cors middleware, nó TỰ trả lời OPTIONS bằng
+      // 204 (methods GET,HEAD,PUT,PATCH,POST,DELETE) và KHÔNG chuyển tiếp xuống proxy → thiếu
+      // Access-Control-Allow-Origin → trình duyệt chặn, widget báo "không kết nối được máy chủ".
+      // Tắt để OPTIONS được proxy xuống gateway — gateway mới là nơi lo CORS cho /api/v1/widget/**
+      // theo danh sách tên miền của từng widget (WidgetOriginPolicy). SPA chạy same-origin không cần cors.
+      cors: false,
       // Vite 6 chặn Host lạ (lỗi "Blocked request"). Cho phép tên miền demo/triển khai
       // qua biến VITE_ALLOWED_HOSTS (danh sách ngăn cách bằng dấu phẩy). localhost luôn
       // được Vite cho phép sẵn, nên 3 trang tenant chạy localhost không bị ảnh hưởng.
