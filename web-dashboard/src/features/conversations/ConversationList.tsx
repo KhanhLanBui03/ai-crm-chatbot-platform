@@ -133,27 +133,52 @@ function MucHoiThoai({
       aria-current={dangChon}
       className={cn(
         'flex w-full gap-2.5 border-b p-3 text-left transition-colors',
-        dangChon ? 'bg-muted shadow-[inset_3px_0_0_0_var(--primary)]' : 'hover:bg-muted/50',
+        dangChon
+          ? 'bg-muted shadow-[inset_3px_0_0_0_var(--primary)]'
+          : chuaDoc
+            ? 'bg-primary/5 hover:bg-primary/10 shadow-[inset_3px_0_0_0_var(--primary)]'
+            : 'hover:bg-muted/50',
       )}
     >
-      <div className="bg-secondary text-secondary-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-medium">
-        {chuCaiDau(hoiThoai.contactName)}
+      <div className="relative shrink-0 self-start">
+        <div
+          className={cn(
+            'flex size-8 items-center justify-center rounded-full text-[13px] font-medium',
+            chuaDoc ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground',
+          )}
+        >
+          {chuCaiDau(hoiThoai.contactName)}
+        </div>
+        {chuaDoc && (
+          <span
+            aria-hidden
+            className="ring-background absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-primary ring-2"
+          />
+        )}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-baseline gap-1.5">
           <span
-            className={cn('flex-1 truncate text-sm', chuaDoc ? 'font-semibold' : 'font-medium')}
+            className={cn('flex-1 truncate text-sm', chuaDoc ? 'font-semibold text-foreground' : 'font-medium')}
           >
             {hoiThoai.contactName}
           </span>
-          <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+          <span
+            className={cn(
+              'shrink-0 text-xs tabular-nums',
+              chuaDoc ? 'font-medium text-primary' : 'text-muted-foreground',
+            )}
+          >
             {formatDistanceToNowStrict(new Date(hoiThoai.lastMessageAt), { locale: vi })}
           </span>
         </div>
 
         <span
-          className={cn('truncate text-[13px]', chuaDoc ? 'text-foreground' : 'text-muted-foreground')}
+          className={cn(
+            'truncate text-[13px]',
+            chuaDoc ? 'font-medium text-foreground' : 'text-muted-foreground',
+          )}
         >
           {hoiThoai.lastMessagePreview}
         </span>
