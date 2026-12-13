@@ -179,8 +179,8 @@ function CapNhatHoatDongDialog({ h, mo, onDoiMo }: { h: HoatDong; mo: boolean; o
     if (!mo) return
     datKetQuaHd(h.outcome ?? 'KHONG')
     datNoiDung(h.content ?? '')
-    datHenLai('')
-  }, [mo, h.outcome, h.content])
+    datHenLai(h.remindAt ? format(new Date(h.remindAt), "yyyy-MM-dd'T'HH:mm") : '')
+  }, [mo, h.outcome, h.content, h.remindAt])
 
   return (
     <Dialog open={mo} onOpenChange={onDoiMo}>
