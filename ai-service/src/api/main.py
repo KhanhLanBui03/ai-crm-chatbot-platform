@@ -17,7 +17,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from prometheus_client import make_asgi_app
 
+import src.ai.telemetry.metrics  # noqa: F401 — đảm bảo các metric Prometheus được đăng ký khi khởi động
 from src.ai import service
 from src.ai.config import get_settings
 from src.ai.inference.clients import aclose_http_clients
@@ -74,8 +76,6 @@ def create_app() -> FastAPI:
     # Bề mặt vận hành — KHÔNG đánh phiên bản. Docker Compose gọi /health, Prometheus gọi
     # /metrics; hai đường dẫn này phải ổn định kể cả khi giao ước nghiệp vụ lên v2.
     app.include_router(health.router)
-    from prometheus_client import make_asgi_app
-    import src.ai.telemetry.metrics  # noqa: F401 — đảm bảo các metric Prometheus được đăng ký khi khởi động
     app.mount("/metrics", make_asgi_app())
 
     # Giao ước nghiệp vụ — có phiên bản.
