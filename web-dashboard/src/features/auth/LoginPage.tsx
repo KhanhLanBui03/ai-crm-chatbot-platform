@@ -30,8 +30,8 @@ function AdminAuthShell({
   children: React.ReactNode
 }) {
   return (
-    <div className="bg-background text-foreground flex min-h-screen">
-      <div className="bg-primary/6 hidden w-[520px] shrink-0 flex-col justify-between border-r p-12 lg:flex">
+    <div className="bg-background text-foreground flex min-h-screen overflow-x-hidden">
+      <div className="bg-primary/6 hidden w-[400px] shrink-0 flex-col justify-between border-r p-8 lg:flex xl:w-[500px] xl:p-12">
         <div className="flex items-center gap-2.5">
           <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-md">
             <ShieldCheck className="size-[18px]" />
@@ -62,8 +62,8 @@ function AdminAuthShell({
         </p>
       </div>
 
-      <div className="flex flex-1 items-center justify-center p-6 sm:p-12">
-        <div className="bg-card text-card-foreground w-full max-w-md rounded-xl border p-8 shadow-sm">
+      <div className="flex min-w-0 flex-1 items-center justify-center p-4 sm:p-6 xl:p-12">
+        <div className="bg-card text-card-foreground w-full max-w-md rounded-xl border p-6 shadow-sm sm:p-8">
           <div className="mb-6 flex flex-col gap-1.5">
             <div className="mb-1 flex items-center gap-2 text-xs font-medium text-amber-700 lg:hidden">
               <ShieldCheck className="size-4" />
