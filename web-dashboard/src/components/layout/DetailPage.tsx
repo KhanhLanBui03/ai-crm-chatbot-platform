@@ -116,7 +116,7 @@ export function DetailPage({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-          <div className="min-w-0 flex-1 p-4 lg:overflow-y-auto">
+          <div className="min-w-0 shrink-0 p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {tab.map((t) => (
               <TabsContent key={t.khoa} value={t.khoa} className="mt-0">
                 {t.noiDung}
