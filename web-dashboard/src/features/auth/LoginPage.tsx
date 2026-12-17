@@ -30,8 +30,8 @@ function AdminAuthShell({
   children: React.ReactNode
 }) {
   return (
-    <div className="bg-slate-950 text-slate-100 flex min-h-screen">
-      <div className="hidden w-[520px] shrink-0 flex-col justify-between border-r border-slate-800 bg-slate-900/70 p-12 lg:flex">
+    <div className="bg-background text-foreground flex min-h-screen">
+      <div className="bg-primary/6 hidden w-[520px] shrink-0 flex-col justify-between border-r p-12 lg:flex">
         <div className="flex items-center gap-2.5">
           <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-md">
             <ShieldCheck className="size-[18px]" />
@@ -40,39 +40,43 @@ function AdminAuthShell({
         </div>
 
         <div className="flex flex-col gap-4">
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-700">
             <ShieldCheck className="size-3.5" />
             SYSTEM ADMIN PORTAL · INTERNAL ONLY
           </span>
-          <h1 className="text-3xl leading-tight font-semibold tracking-tight text-white">
+          <h1 className="text-foreground text-3xl leading-tight font-semibold tracking-tight text-pretty">
             Cổng Quản trị & Vận hành Nền tảng SaaS
           </h1>
-          <p className="text-slate-400 max-w-[400px] text-sm leading-relaxed">
+          <p className="text-muted-foreground max-w-[400px] text-sm leading-relaxed text-pretty">
             Khu vực dành riêng cho Quản trị viên Hệ thống để giám sát doanh nghiệp thuê bao, gói
             dịch vụ, đối soát thanh toán VietQR và tài nguyên AI.
           </p>
         </div>
 
-        <p className="text-xs text-slate-500">
-          Doanh nghiệp thuê vui lòng đăng nhập tại cổng khách hàng <code className="text-slate-300">/dang-nhap</code>.
+        <p className="text-muted-foreground text-xs">
+          Doanh nghiệp thuê vui lòng đăng nhập tại cổng khách hàng{' '}
+          <Link to="/dang-nhap" className="text-primary font-medium hover:underline">
+            /dang-nhap
+          </Link>
+          .
         </p>
       </div>
 
       <div className="flex flex-1 items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
+        <div className="bg-card text-card-foreground w-full max-w-md rounded-xl border p-8 shadow-sm">
           <div className="mb-6 flex flex-col gap-1.5">
-            <div className="mb-1 flex items-center gap-2 text-xs font-medium text-amber-400 lg:hidden">
+            <div className="mb-1 flex items-center gap-2 text-xs font-medium text-amber-700 lg:hidden">
               <ShieldCheck className="size-4" />
               SYSTEM ADMIN PORTAL
             </div>
-            <h2 className="text-2xl font-semibold tracking-tight text-white">{tieuDe}</h2>
-            {phuDe && <div className="text-slate-400 text-sm">{phuDe}</div>}
+            <h2 className="text-foreground text-2xl font-semibold tracking-tight">{tieuDe}</h2>
+            {phuDe && <div className="text-muted-foreground text-sm">{phuDe}</div>}
           </div>
 
-          <div className="dark">{children}</div>
+          {children}
 
           {chanTrang && (
-            <p className="text-slate-500 mt-6 text-xs leading-relaxed">{chanTrang}</p>
+            <p className="text-muted-foreground mt-6 text-xs leading-relaxed">{chanTrang}</p>
           )}
         </div>
       </div>
@@ -117,13 +121,13 @@ export function LoginPage({ cheDo = 'TENANT' }: { cheDo?: CheDoDangNhap }) {
       kq.nguoiDung.roleCode === 'PLATFORM_ADMIN' || kq.nguoiDung.scope === 'PLATFORM'
 
     if (laCongAdmin && !laAdmin) {
-      void guiDangXuat().catch(() => {})
+      void guiDangXuat().catch(() => { })
       datLoiCong('Tài khoản này không có quyền Quản trị Nền tảng. Vui lòng đăng nhập tại cổng Doanh nghiệp.')
       datMfaToken(null)
       return
     }
     if (!laCongAdmin && laAdmin) {
-      void guiDangXuat().catch(() => {})
+      void guiDangXuat().catch(() => { })
       datLoiCong('Tài khoản Quản trị Nền tảng vui lòng đăng nhập tại cổng Quản trị (/admin/dang-nhap).')
       datMfaToken(null)
       return
