@@ -252,15 +252,15 @@ export function LeadDetailPage() {
                       </Alert>
                     )}
 
-                    <div className="flex items-center gap-4 rounded-lg border p-4">
-                      <div className="flex flex-col items-center gap-1">
+                    <div className="flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-center">
+                      <div className="flex items-center justify-between gap-2 sm:flex-col sm:items-center sm:gap-1">
                         <span className="text-3xl font-semibold tabular-nums">{diem.score}</span>
                         <StatusChip sacThai={sacThaiDiem(diem.score)}>
                           {diem.score >= 80 ? 'Ưu tiên cao' : diem.score >= 60 ? 'Cân nhắc' : 'Thấp'}
                         </StatusChip>
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col gap-2">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-muted-foreground text-xs">
                             {diem.modelVersion} · chấm{' '}
                             {formatDistanceToNowStrict(new Date(diem.computedAt), { locale: vi, addSuffix: true })}
@@ -398,7 +398,11 @@ function DongYeuTo({ yeuTo }: { yeuTo: YeuToDiem }) {
         {khong ? '–' : duong ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}
       </span>
       <span className="min-w-0 flex-1 truncate text-[13px]">{yeuTo.name}</span>
-      {yeuTo.value && <span className="text-muted-foreground text-xs">{yeuTo.value}</span>}
+      {yeuTo.value && (
+        <span className="text-muted-foreground max-w-[120px] truncate text-xs sm:max-w-none">
+          {yeuTo.value}
+        </span>
+      )}
       <span
         className={cn(
           'w-10 shrink-0 text-right text-[13px] font-medium tabular-nums',

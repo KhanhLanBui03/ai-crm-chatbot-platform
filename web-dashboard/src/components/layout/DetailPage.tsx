@@ -76,7 +76,7 @@ export function DetailPage({
             {phuDe && <p className="text-muted-foreground text-[13px]">{phuDe}</p>}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {thaoTacPhu?.map((t) => (
               <Button key={t.nhan} variant={t.bienThe ?? 'outline'} size="sm" onClick={t.onClick}>
                 {t.BieuTuong && <t.BieuTuong />}
@@ -102,7 +102,7 @@ export function DetailPage({
         onValueChange={onDoiTab}
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
-        <div className="shrink-0 border-b px-4">
+        <div className="shrink-0 overflow-x-auto border-b px-4">
           <TabsList>
             {tab.map((t) => (
               <TabsTrigger key={t.khoa} value={t.khoa}>
@@ -115,8 +115,8 @@ export function DetailPage({
           </TabsList>
         </div>
 
-        <div className="flex min-h-0 flex-1">
-          <div className="min-w-0 flex-1 overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+          <div className="min-w-0 flex-1 p-4 lg:overflow-y-auto">
             {tab.map((t) => (
               <TabsContent key={t.khoa} value={t.khoa} className="mt-0">
                 {t.noiDung}
@@ -125,7 +125,9 @@ export function DetailPage({
           </div>
 
           {cotPhu && (
-            <aside className="w-80 shrink-0 overflow-y-auto border-l p-4">{cotPhu}</aside>
+            <aside className="w-full shrink-0 border-t p-4 lg:w-80 lg:overflow-y-auto lg:border-t-0 lg:border-l">
+              {cotPhu}
+            </aside>
           )}
         </div>
       </Tabs>
@@ -135,7 +137,7 @@ export function DetailPage({
 
 function XuongChiTiet({ coCotPhu }: { coCotPhu: boolean }) {
   return (
-    <div className="flex min-h-0 flex-1">
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <div className="flex min-w-0 flex-1 flex-col gap-4 p-4">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-7 w-64" />
@@ -144,7 +146,7 @@ function XuongChiTiet({ coCotPhu }: { coCotPhu: boolean }) {
         <Skeleton className="h-40 w-full" />
       </div>
       {coCotPhu && (
-        <div className="flex w-80 shrink-0 flex-col gap-3 border-l p-4">
+        <div className="flex w-full shrink-0 flex-col gap-3 border-t p-4 lg:w-80 lg:border-t-0 lg:border-l">
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-32 w-full" />
         </div>
