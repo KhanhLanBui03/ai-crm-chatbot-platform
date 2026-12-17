@@ -68,15 +68,15 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # TODO: middleware gắn X-Trace-Id vào ContextVar cho mọi request
-    # TODO: /metrics cho Prometheus (prometheus-client)
-
     # AiServiceError → mã HTTP, lỗi validate → 422 kèm mã nghiệp vụ (src/api/errors.py).
     dang_ky_xu_ly_loi(app)
 
     # Bề mặt vận hành — KHÔNG đánh phiên bản. Docker Compose gọi /health, Prometheus gọi
     # /metrics; hai đường dẫn này phải ổn định kể cả khi giao ước nghiệp vụ lên v2.
     app.include_router(health.router)
+    from prometheus_client import make_asgi_app
+    import src.ai.telemetry.metrics  # noqa: F401 — đảm bảo các metric Prometheus được đăng ký khi khởi động
+    app.mount("/metrics", make_asgi_app())
 
     # Giao ước nghiệp vụ — có phiên bản.
     app.include_router(api_router, prefix="/v1")
