@@ -1,7 +1,8 @@
+import { ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
-import { useDangNhapMutation, useXacThucDangNhap2faMutation } from '@/api/auth'
+import { useDangNhapMutation, useDangXuatMutation, useXacThucDangNhap2faMutation } from '@/api/auth'
 import { laLoiTruyVan } from '@/api/baseQuery'
 import { dangNhap } from '@/app/store/authSlice'
 import { useAppDispatch } from '@/app/store/hooks'
@@ -15,18 +16,84 @@ import type { KetQuaDangNhap } from '@/types/schema'
 const KHOA_GHI_NHO_TRANG_THAI = 'auth_ghi_nho_dang_nhap'
 const KHOA_GHI_NHO_EMAIL = 'auth_ghi_nho_email'
 
+type CheDoDangNhap = 'TENANT' | 'ADMIN'
+
+function AdminAuthShell({
+  tieuDe,
+  phuDe,
+  chanTrang,
+  children,
+}: {
+  tieuDe: string
+  phuDe?: React.ReactNode
+  chanTrang?: React.ReactNode
+  children: React.ReactNode
+}) {
+  return (
+    <div className="bg-slate-950 text-slate-100 flex min-h-screen">
+      <div className="hidden w-[520px] shrink-0 flex-col justify-between border-r border-slate-800 bg-slate-900/70 p-12 lg:flex">
+        <div className="flex items-center gap-2.5">
+          <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-md">
+            <ShieldCheck className="size-[18px]" />
+          </div>
+          <span className="text-base font-semibold tracking-tight">CRM AI · Platform Admin</span>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+            <ShieldCheck className="size-3.5" />
+            SYSTEM ADMIN PORTAL · INTERNAL ONLY
+          </span>
+          <h1 className="text-3xl leading-tight font-semibold tracking-tight text-white">
+            Cổng Quản trị & Vận hành Nền tảng SaaS
+          </h1>
+          <p className="text-slate-400 max-w-[400px] text-sm leading-relaxed">
+            Khu vực dành riêng cho Quản trị viên Hệ thống để giám sát doanh nghiệp thuê bao, gói
+            dịch vụ, đối soát thanh toán VietQR và tài nguyên AI.
+          </p>
+        </div>
+
+        <p className="text-xs text-slate-500">
+          Doanh nghiệp thuê vui lòng đăng nhập tại cổng khách hàng <code className="text-slate-300">/dang-nhap</code>.
+        </p>
+      </div>
+
+      <div className="flex flex-1 items-center justify-center p-6 sm:p-12">
+        <div className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
+          <div className="mb-6 flex flex-col gap-1.5">
+            <div className="mb-1 flex items-center gap-2 text-xs font-medium text-amber-400 lg:hidden">
+              <ShieldCheck className="size-4" />
+              SYSTEM ADMIN PORTAL
+            </div>
+            <h2 className="text-2xl font-semibold tracking-tight text-white">{tieuDe}</h2>
+            {phuDe && <div className="text-slate-400 text-sm">{phuDe}</div>}
+          </div>
+
+          <div className="dark">{children}</div>
+
+          {chanTrang && (
+            <p className="text-slate-500 mt-6 text-xs leading-relaxed">{chanTrang}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** SCR003 — bản chuyển từ artboard "Đăng nhập" ở canvas Nền tảng và tài khoản. */
-export function LoginPage() {
+export function LoginPage({ cheDo = 'TENANT' }: { cheDo?: CheDoDangNhap }) {
+  const laCongAdmin = cheDo === 'ADMIN'
   const [ghiNho, datGhiNho] = useState<boolean>(() => {
     try {
       // Dọn dẹp key mật khẩu cũ nếu còn sót từ phiên trước
       localStorage.removeItem('auth_ghi_nho_mat_khau')
-      return localStorage.getItem(KHOA_GHI_NHO_TRANG_THAI) === 'true'
+      return !laCongAdmin && localStorage.getItem(KHOA_GHI_NHO_TRANG_THAI) === 'true'
     } catch {
       return false
     }
   })
   const [email, datEmail] = useState(() => {
+    if (laCongAdmin) return ''
     try {
       return localStorage.getItem(KHOA_GHI_NHO_EMAIL) || ''
     } catch {
@@ -36,17 +103,36 @@ export function LoginPage() {
   const [matKhau, datMatKhau] = useState('')
   const [mfaToken, datMfaToken] = useState<string | null>(null)
   const [ma2fa, datMa2fa] = useState('')
+  const [loiCong, datLoiCong] = useState<string | null>(null)
   const dispatch = useAppDispatch()
   const dieuHuong = useNavigate()
   const viTri = useLocation()
 
   const [guiDangNhap, ketQua] = useDangNhapMutation()
   const [xacThuc2fa, ketQua2fa] = useXacThucDangNhap2faMutation()
+  const [guiDangXuat] = useDangXuatMutation()
 
   function hoanTatSauDangNhap(kq: KetQuaDangNhap) {
+    const laAdmin =
+      kq.nguoiDung.roleCode === 'PLATFORM_ADMIN' || kq.nguoiDung.scope === 'PLATFORM'
+
+    if (laCongAdmin && !laAdmin) {
+      void guiDangXuat().catch(() => {})
+      datLoiCong('Tài khoản này không có quyền Quản trị Nền tảng. Vui lòng đăng nhập tại cổng Doanh nghiệp.')
+      datMfaToken(null)
+      return
+    }
+    if (!laCongAdmin && laAdmin) {
+      void guiDangXuat().catch(() => {})
+      datLoiCong('Tài khoản Quản trị Nền tảng vui lòng đăng nhập tại cổng Quản trị (/admin/dang-nhap).')
+      datMfaToken(null)
+      return
+    }
+
+    datLoiCong(null)
     try {
       localStorage.removeItem('auth_ghi_nho_mat_khau')
-      if (ghiNho) {
+      if (!laCongAdmin && ghiNho) {
         localStorage.setItem(KHOA_GHI_NHO_TRANG_THAI, 'true')
         localStorage.setItem(KHOA_GHI_NHO_EMAIL, email)
       } else {
@@ -58,8 +144,6 @@ export function LoginPage() {
     }
 
     dispatch(dangNhap({ accessToken: kq.accessToken, nguoiDung: kq.nguoiDung, ghiNho }))
-    const laAdmin =
-      kq.nguoiDung.roleCode === 'PLATFORM_ADMIN' || kq.nguoiDung.scope === 'PLATFORM'
     const tu = (viTri.state as { tu?: string } | null)?.tu
     const dichDen = laAdmin
       ? (tu && tu.startsWith('/admin') ? tu : '/admin/tong-quan')
@@ -69,6 +153,7 @@ export function LoginPage() {
 
   async function xuLyGui(su: React.FormEvent) {
     su.preventDefault()
+    datLoiCong(null)
     try {
       const kq = await guiDangNhap({ email, password: matKhau, rememberMe: ghiNho }).unwrap()
       if (kq.mfaRequired && kq.mfaToken) {
@@ -85,6 +170,7 @@ export function LoginPage() {
   async function xuLyXacThuc2fa(su: React.FormEvent) {
     su.preventDefault()
     if (!mfaToken) return
+    datLoiCong(null)
     try {
       const kq = await xacThuc2fa({ mfaToken, code: ma2fa.trim() }).unwrap()
       hoanTatSauDangNhap(kq)
@@ -93,9 +179,18 @@ export function LoginPage() {
     }
   }
 
+  const KhungBao = laCongAdmin ? AdminAuthShell : AuthLayout
+  const thongBaoLoiDangNhap =
+    loiCong ??
+    (ketQua.isError
+      ? laLoiTruyVan(ketQua.error)
+        ? ketQua.error.message
+        : 'Không đăng nhập được. Thử lại sau ít phút.'
+      : null)
+
   if (mfaToken) {
     return (
-      <AuthLayout
+      <KhungBao
         tieuDe="Xác thực 2 lớp (2FA)"
         phuDe="Mở ứng dụng Google Authenticator / Microsoft Authenticator trên điện thoại và nhập mã 6 chữ số."
         chanTrang="Mã đổi mỗi 30 giây. Tối đa 5 lần nhập sai trước khi phiên hết hiệu lực."
@@ -145,30 +240,39 @@ export function LoginPage() {
             Quay lại đăng nhập bằng mật khẩu
           </Button>
         </form>
-      </AuthLayout>
+      </KhungBao>
     )
   }
 
   return (
-    <AuthLayout
-      tieuDe="Đăng nhập"
+    <KhungBao
+      tieuDe={laCongAdmin ? 'Đăng nhập Quản trị Hệ thống' : 'Đăng nhập'}
       phuDe={
-        <>
-          Chưa có tài khoản?{' '}
-          <Link to="/dang-ky" className="text-primary hover:underline">
-            Đăng ký doanh nghiệp
-          </Link>
-        </>
+        laCongAdmin ? (
+          'Nhập tài khoản Quản trị viên Nền tảng để tiếp tục.'
+        ) : (
+          <>
+            Chưa có tài khoản?{' '}
+            <Link to="/dang-ky" className="text-primary hover:underline">
+              Đăng ký doanh nghiệp
+            </Link>
+          </>
+        )
       }
-      chanTrang="Phiên đăng nhập ghi lại địa chỉ IP và trình duyệt để bạn tự thu hồi được ở mục Bảo mật."
+      chanTrang={
+        laCongAdmin
+          ? 'Mọi phiên truy cập Cổng Quản trị đều được ghi nhận vào nhật ký bảo mật hệ thống.'
+          : 'Phiên đăng nhập ghi lại địa chỉ IP và trình duyệt để bạn tự thu hồi được ở mục Bảo mật.'
+      }
     >
       <form className="flex flex-col gap-4" onSubmit={xuLyGui} noValidate>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="email">Email công việc</Label>
+          <Label htmlFor="email">{laCongAdmin ? 'Email quản trị viên' : 'Email công việc'}</Label>
           <Input
             id="email"
             type="email"
             autoComplete="username"
+            placeholder={laCongAdmin ? 'admin@platform.vn' : undefined}
             value={email}
             onChange={(e) => datEmail(e.target.value)}
           />
@@ -184,40 +288,48 @@ export function LoginPage() {
             autoComplete="current-password"
             value={matKhau}
             onChange={(e) => datMatKhau(e.target.value)}
-            aria-invalid={ketQua.isError}
+            aria-invalid={Boolean(thongBaoLoiDangNhap)}
           />
-          {ketQua.isError && (
+          {thongBaoLoiDangNhap && (
             <span className="text-destructive text-xs leading-relaxed">
-              {laLoiTruyVan(ketQua.error)
-                ? ketQua.error.message
-                : 'Không đăng nhập được. Thử lại sau ít phút.'}
+              {thongBaoLoiDangNhap}
             </span>
           )}
         </div>
 
-        <div className="flex items-center justify-between pt-0.5">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="ghi-nho-tai-khoan"
-              checked={ghiNho}
-              onCheckedChange={(checked) => datGhiNho(checked === true)}
-            />
-            <Label
-              htmlFor="ghi-nho-tai-khoan"
-              className="text-xs font-normal text-muted-foreground cursor-pointer select-none leading-none"
-            >
-              Ghi nhớ đăng nhập
-            </Label>
+        {!laCongAdmin && (
+          <div className="flex items-center justify-between pt-0.5">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="ghi-nho-tai-khoan"
+                checked={ghiNho}
+                onCheckedChange={(checked) => datGhiNho(checked === true)}
+              />
+              <Label
+                htmlFor="ghi-nho-tai-khoan"
+                className="text-xs font-normal text-muted-foreground cursor-pointer select-none leading-none"
+              >
+                Ghi nhớ đăng nhập
+              </Label>
+            </div>
+            <Link to="/quen-mat-khau" className="text-primary text-[13px] hover:underline">
+              Quên mật khẩu?
+            </Link>
           </div>
-          <Link to="/quen-mat-khau" className="text-primary text-[13px] hover:underline">
-            Quên mật khẩu?
-          </Link>
-        </div>
+        )}
 
         <Button type="submit" size="lg" className="w-full mt-1" disabled={ketQua.isLoading}>
-          {ketQua.isLoading ? 'Đang đăng nhập…' : 'Đăng nhập'}
+          {ketQua.isLoading
+            ? 'Đang đăng nhập…'
+            : laCongAdmin
+              ? 'Đăng nhập Cổng Quản trị'
+              : 'Đăng nhập'}
         </Button>
       </form>
-    </AuthLayout>
+    </KhungBao>
   )
+}
+
+export function AdminLoginPage() {
+  return <LoginPage cheDo="ADMIN" />
 }

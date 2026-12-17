@@ -137,6 +137,7 @@ public class AfterSaleService {
             emailService.guiXacNhanDonHang(email, order.contactName(), tenCty, order.orderCode(),
                     order.title(), order.totalVnd(), emailItems);
 
+            repo.markEmailSent(tenantId, orderId);
             repo.insertEmailActivity(tenantId, contactId, order.dealId(),
                     "Tự động gửi email xác nhận đơn " + order.orderCode(),
                     "Deal chốt Thắng — hệ thống tự gửi email xác nhận đơn " + order.orderCode()
@@ -229,6 +230,7 @@ public class AfterSaleService {
                 email, order.contactName(), tenCty, order.orderCode(), order.title(),
                 order.totalVnd(), emailItems);
 
+        repo.markEmailSent(tenantId, orderId);
         repo.insertEmailActivity(
                 tenantId, order.contactId(), order.dealId(),
                 "Gửi email xác nhận đơn " + order.orderCode(),

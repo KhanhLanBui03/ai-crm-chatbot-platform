@@ -22,7 +22,8 @@ public class AfterSaleRepository {
 
     private static final String ORDER_SELECT = """
             SELECT o.id, o.deal_id, o.contact_id, coalesce(c.full_name, 'Khách chưa có tên'), o.order_code,
-                   o.title, o.total_vnd, o.status, o.owner_user_id, u.full_name, o.note, o.created_at, o.updated_at
+                   o.title, o.total_vnd, o.status, o.owner_user_id, u.full_name, o.note, o.created_at, o.updated_at,
+                   o.confirmation_email_sent_at
             FROM sales.orders o
             LEFT JOIN engagement.contacts c ON c.id = o.contact_id AND c.tenant_id = o.tenant_id
             LEFT JOIN platform.users u ON u.id = o.owner_user_id AND u.tenant_id = o.tenant_id
@@ -102,6 +103,15 @@ public class AfterSaleRepository {
     public void setOrderTotal(UUID tenantId, UUID orderId, long totalVnd) {
         em.createNativeQuery("UPDATE sales.orders SET total_vnd = :v WHERE tenant_id = :t AND id = :o")
                 .setParameter("v", totalVnd)
+                .setParameter("t", tenantId)
+                .setParameter("o", orderId)
+                .executeUpdate();
+    }
+
+    /** Đánh dấu đã gửi email xác nhận cho đơn (giữ thời điểm gửi gần nhất). */
+    public void markEmailSent(UUID tenantId, UUID orderId) {
+        em.createNativeQuery(
+                        "UPDATE sales.orders SET confirmation_email_sent_at = now() WHERE tenant_id = :t AND id = :o")
                 .setParameter("t", tenantId)
                 .setParameter("o", orderId)
                 .executeUpdate();
@@ -345,7 +355,7 @@ public class AfterSaleRepository {
     private static OrderDto toOrder(Object[] r) {
         return new OrderDto((UUID) r[0], (UUID) r[1], (UUID) r[2], (String) r[3], (String) r[4], (String) r[5],
                 ((Number) r[6]).longValue(), (String) r[7], (UUID) r[8], (String) r[9], (String) r[10],
-                toInstant(r[11]), toInstant(r[12]));
+                toInstant(r[11]), toInstant(r[12]), toInstant(r[13]));
     }
 
     private static TicketDto toTicket(Object[] r) {
