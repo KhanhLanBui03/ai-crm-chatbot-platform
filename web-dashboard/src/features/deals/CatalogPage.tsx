@@ -15,6 +15,7 @@ import {
 } from '@/api/catalog'
 import { useAppSelector } from '@/app/store/hooks'
 import { Badge } from '@/components/ui/badge'
+import { StatusChip } from '@/components/ui/status-chip'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -50,6 +51,9 @@ import { tien } from '@/features/leads/nhan'
 const CSV_MAU = `sku,name,item_type,unit,unit_price_vnd,stock_qty
 ML-INV-15,Máy lạnh Inverter 1.5HP,GOODS,Bộ,11500000,12
 LAP-01,Gói công lắp đặt & vật tư ống đồng,SERVICE,Gói,850000,`;
+
+/** Ngưỡng cảnh báo sắp hết hàng — áp cho hàng hóa có theo dõi kho (tồn 1..NGUONG_SAP_HET). */
+const NGUONG_SAP_HET = 5
 
 export function CatalogPage() {
   const laAdmin = useAppSelector((s) => s.auth.nguoiDung?.roleCode === 'TENANT_ADMIN')
@@ -291,15 +295,26 @@ export function CatalogPage() {
                           {m.itemType === 'SERVICE' || !m.trackInventory ? (
                             <span className="text-xs text-muted-foreground">Không tính kho</span>
                           ) : (
-                            <Badge variant={(m.stockQty ?? 0) > 0 ? 'outline' : 'destructive'}>
-                              {m.stockQty ?? 0}
-                            </Badge>
+                            <div className="flex justify-end">
+                              {(() => {
+                                const ton = m.stockQty ?? 0
+                                if (ton === 0)
+                                  return <StatusChip sacThai="destructive">Hết hàng</StatusChip>
+                                if (ton <= NGUONG_SAP_HET)
+                                  return <StatusChip sacThai="warning">Sắp hết ({ton})</StatusChip>
+                                return <span className="text-foreground">{ton}</span>
+                              })()}
+                            </div>
                           )}
                         </TableCell>
                         <TableCell>
-                          <Badge variant={m.status === 'ACTIVE' ? 'default' : 'secondary'}>
-                            {m.status === 'ACTIVE' ? 'Đang bán' : 'Ngừng bán'}
-                          </Badge>
+                          {m.status !== 'ACTIVE' ? (
+                            <Badge variant="secondary">Ngừng bán</Badge>
+                          ) : m.itemType === 'GOODS' && m.trackInventory && (m.stockQty ?? 0) === 0 ? (
+                            <Badge variant="destructive">Hết hàng</Badge>
+                          ) : (
+                            <Badge variant="default">Đang bán</Badge>
+                          )}
                         </TableCell>
                         {laAdmin && (
                           <TableCell className="text-right space-x-1">
