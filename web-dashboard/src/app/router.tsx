@@ -5,7 +5,7 @@ import { useAppSelector } from '@/app/store/hooks'
 import { AdminShell } from '@/components/layout/AdminShell'
 import { AppShell } from '@/components/layout/AppShell'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
-import { LoginPage } from '@/features/auth/LoginPage'
+import { AdminLoginPage, LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage'
@@ -63,7 +63,8 @@ function CanDangNhap({ children }: { children: React.ReactNode }) {
   const viTri = useLocation()
 
   if (!daDangNhap) {
-    return <Navigate to="/dang-nhap" replace state={{ tu: viTri.pathname }} />
+    const dichDangNhap = viTri.pathname.startsWith('/admin') ? '/admin/dang-nhap' : '/dang-nhap'
+    return <Navigate to={dichDangNhap} replace state={{ tu: viTri.pathname }} />
   }
   return <>{children}</>
 }
@@ -108,6 +109,7 @@ export function Router() {
 
       {/* C2 — vòng đời tài khoản, nằm NGOÀI `AppShell` vì chưa có phiên đăng nhập */}
       <Route path="/dang-nhap" element={<LoginPage />} />
+      <Route path="/admin/dang-nhap" element={<AdminLoginPage />} />
       <Route path="/dang-ky" element={<RegisterPage />} />
       <Route path="/xac-thuc-thu" element={<VerifyEmailPage />} />
       <Route path="/quen-mat-khau" element={<ForgotPasswordPage />} />

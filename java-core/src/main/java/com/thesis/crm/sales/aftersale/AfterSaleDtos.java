@@ -12,7 +12,7 @@ public final class AfterSaleDtos {
     public record OrderDto(
             UUID id, UUID dealId, UUID contactId, String contactName, String orderCode, String title,
             long totalVnd, String status, UUID ownerUserId, String ownerName, String note,
-            Instant createdAt, Instant updatedAt) {}
+            Instant createdAt, Instant updatedAt, Instant confirmationEmailSentAt) {}
 
     public record OrderItemDto(
             UUID id, String productName, int quantity, long unitPriceVnd, long lineTotalVnd, String note) {}

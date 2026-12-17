@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import { Eye, Mail, PackageCheck, Printer, Search, TicketPlus } from 'lucide-react'
+import { Eye, Mail, MailCheck, PackageCheck, Printer, Search, TicketPlus } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -311,8 +311,16 @@ export function OrdersPage() {
                     disabled={dangGuiEmail}
                     onClick={xuLyGuiEmail}
                   >
-                    <Mail className="size-3.5 mr-1.5" />
-                    {dangGuiEmail ? 'Đang gửi…' : 'Gửi email xác nhận'}
+                    {chiTiet.order.confirmationEmailSentAt ? (
+                      <MailCheck className="size-3.5 mr-1.5 text-success" />
+                    ) : (
+                      <Mail className="size-3.5 mr-1.5" />
+                    )}
+                    {dangGuiEmail
+                      ? 'Đang gửi…'
+                      : chiTiet.order.confirmationEmailSentAt
+                        ? 'Gửi lại email'
+                        : 'Gửi email xác nhận'}
                   </Button>
                   <Button
                     size="sm"
@@ -334,6 +342,16 @@ export function OrdersPage() {
                   ))}
                 </div>
               </div>
+
+              {chiTiet.order.confirmationEmailSentAt && (
+                <div className="flex items-center gap-1.5 text-[13px] text-success">
+                  <MailCheck className="size-3.5" />
+                  <span>
+                    Đã gửi email xác nhận cho khách lúc{' '}
+                    {format(new Date(chiTiet.order.confirmationEmailSentAt), 'HH:mm dd/MM/yyyy')}
+                  </span>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">

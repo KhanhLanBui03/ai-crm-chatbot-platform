@@ -27,6 +27,8 @@ export interface DonHang {
   note: string | null
   createdAt: string
   updatedAt: string
+  /** Thời điểm gửi email xác nhận gần nhất; null nếu chưa từng gửi. */
+  confirmationEmailSentAt: string | null
 }
 
 export interface HangMucDon {
@@ -146,7 +148,7 @@ export const afterSalesApi = apiSlice.injectEndpoints({
 
     guiEmailDonHang: build.mutation<{ orderCode: string; sentTo: string }, string>({
       query: (orderId) => ({ url: `/api/v1/orders/${orderId}/send-email`, method: 'POST' }),
-      invalidatesTags: ['HoatDong'],
+      invalidatesTags: (_kq, _loi, orderId) => ['HoatDong', { type: 'Deal', id: `DON-${orderId}` }],
     }),
   }),
 })
